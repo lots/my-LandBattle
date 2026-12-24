@@ -13,6 +13,12 @@ export type SoundName =
   | 'move'
   | 'clash'
   | 'explosion'
+  | 'hit'
+  | 'block'
+  | 'retreat'
+  | 'mine-clear'
+  | 'mine-hit'
+  | 'capture'
   | 'reveal'
   | 'win'
   | 'lose'
@@ -85,7 +91,10 @@ export class SoundKit {
           this.tone(ctx, 150, 105, 0.14, 'sine', 0.05, t + 0.1);
           break;
         case 'clash':
-          this.noise(ctx, 0.2, 0.12, 1300, 420, t);
+          // Collision contact: a bright snap + metal ring over a low body thud.
+          this.noise(ctx, 0.09, 0.1, 3000, 1400, t);
+          this.noise(ctx, 0.2, 0.14, 1300, 420, t);
+          this.tone(ctx, 760, 300, 0.11, 'square', 0.028, t);
           this.tone(ctx, 135, 52, 0.28, 'triangle', 0.17, t);
           this.tone(ctx, 72, 40, 0.38, 'sine', 0.12, t + 0.02);
           break;
@@ -93,6 +102,41 @@ export class SoundKit {
           this.noise(ctx, 0.65, 0.22, 900, 90, t);
           this.tone(ctx, 95, 33, 0.65, 'sine', 0.22, t);
           this.tone(ctx, 48, 28, 0.8, 'triangle', 0.16, t + 0.02);
+          break;
+        case 'hit':
+          // Combat result: attacker wins — a crisp upward strike.
+          this.noise(ctx, 0.12, 0.11, 2800, 900, t);
+          this.tone(ctx, 300, 760, 0.22, 'triangle', 0.075, t);
+          this.tone(ctx, 620, 1240, 0.16, 'sine', 0.04, t + 0.025);
+          break;
+        case 'block':
+          // Combat result: defender holds — a dull, downward clang.
+          this.noise(ctx, 0.16, 0.09, 1150, 280, t);
+          this.tone(ctx, 240, 105, 0.22, 'sawtooth', 0.05, t);
+          this.tone(ctx, 470, 300, 0.13, 'triangle', 0.055, t);
+          break;
+        case 'retreat':
+          // Modern Rules: a wounded defender falls back toward its camp.
+          this.noise(ctx, 0.3, 0.065, 1600, 180, t);
+          this.tone(ctx, 520, 190, 0.32, 'sine', 0.055, t);
+          break;
+        case 'mine-clear':
+          // Engineer clears a mine: metallic clink followed by a clean ping.
+          this.noise(ctx, 0.14, 0.085, 2400, 500, t);
+          this.tone(ctx, 880, 880, 0.13, 'sine', 0.05, t);
+          this.tone(ctx, 1320, 1320, 0.16, 'sine', 0.045, t + 0.08);
+          break;
+        case 'mine-hit':
+          // Mine kills the attacker: bright metal ring with a heavy thud.
+          this.noise(ctx, 0.18, 0.1, 1900, 320, t);
+          this.tone(ctx, 1040, 420, 0.12, 'square', 0.03, t);
+          this.tone(ctx, 220, 70, 0.3, 'triangle', 0.15, t);
+          break;
+        case 'capture':
+          // Flag captured: a quick rising flourish (the win fanfare follows).
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            this.tone(ctx, freq, freq, 0.28, 'triangle', 0.065, t + i * 0.075);
+          });
           break;
         case 'reveal':
           [0, 0.07, 0.14].forEach((offset, i) => {

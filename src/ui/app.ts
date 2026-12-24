@@ -109,7 +109,7 @@ import {
 } from '../engine/setup';
 import type { GameState, Move, MoveOutcome, Piece, Ruleset, Side } from '../engine/types';
 import { other } from '../engine/types';
-import { SoundKit } from './audio';
+import { SoundKit, type SoundName } from './audio';
 import { renderBoardInner } from './boardView';
 import {
   animateClash,
@@ -1284,6 +1284,7 @@ export class App {
     if (outcome.modern) {
       const m = outcome.modern;
       spawnBurst(boardEl, target, 'clash');
+      this.playCombatResultSound(outcome, 'clash');
       const aName = kindName(outcome.attacker.kind, this.lang);
       const dName = kindName(defender.kind, this.lang);
       if (m.attackerDied) {
@@ -1311,6 +1312,7 @@ export class App {
       variant = 'bomb';
     }
     spawnBurst(boardEl, target, variant);
+    this.playCombatResultSound(outcome, variant);
     if (variant === 'bomb') boardEl.classList.add('board--shake-after');
     if (variant === 'flag') {
       spawnVictoryRays(boardEl);
@@ -1329,6 +1331,37 @@ export class App {
       flyScore(boardEl, target, localize(this.lang, '夺旗！', 'Flag captured!'), outcome.attacker.side);
     }
     this.showCombatCallout(boardEl, outcome);
+  }
+
+  /**
+   * Result cue layered over the collision impact. `runMove()` plays the contact
+   * sound (`clash`, or `explosion` for bombs) the moment the pieces meet; this
+   * second cue is chosen after the outcome is known so the player can hear who
+   * came out on top. Bombs already have their explosion, so they stay silent
+   * here.
+   */
+  private playCombatResultSound(outcome: MoveOutcome, variant: BurstVariant): void {
+    if (variant === 'bomb') return;
+    let name: SoundName;
+    if (variant === 'mine-clear') {
+      name = 'mine-clear';
+    } else if (variant === 'mine-hit') {
+      name = 'mine-hit';
+    } else if (variant === 'flag') {
+      name = 'capture';
+    } else if (outcome.modern) {
+      const m = outcome.modern;
+      if (m.attackerDied && m.defenderDied) name = 'hit';
+      else if (m.defenderRetreatedTo !== null) name = 'retreat';
+      else if (m.attackerDied || m.winner === outcome.defender!.side) name = 'block';
+      else name = 'hit';
+    } else if (outcome.result === 'defenderWins') {
+      name = 'block';
+    } else {
+      // attackerWins and bothDie in Classic Rules.
+      name = 'hit';
+    }
+    this.sound.play(name);
   }
 
   /**
