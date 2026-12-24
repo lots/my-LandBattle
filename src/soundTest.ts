@@ -2,7 +2,7 @@
  * Sound audition page (sound-test.html).
  *
  * Lists every `SoundName` from the real SoundKit and plays them through the
- * same Web Audio recipes used in-game. "Play all" spaces each effect one
+ * same CC0 sample buffers and synth recipes used in-game. "Play all" spaces each effect
  * three seconds apart; individual cards can also be auditioned on their own. The
  * `npm run test:sound` launcher opens this page in a visible Chrome window and
  * clicks "Play all" for an automatic 45-second listen-through.
@@ -27,25 +27,29 @@ const GROUP_LABEL: Record<Group, string> = {
 };
 
 const META: Record<SoundName, SoundMeta> = {
-  select: { zh: '选子', group: 'flow', desc: 'Short chirp when a piece is selected.' },
-  move: { zh: '走子', group: 'flow', desc: 'Soft whoosh and landing thump.' },
+  select: { zh: '选子', group: 'flow', desc: 'Soft confirming blip when a piece is selected.' },
+  move: { zh: '走子', group: 'flow', desc: 'Soft drop/place sound as a piece lands.' },
   clash: {
     zh: '两子交火',
     group: 'combat',
     desc: 'Battle clash: a blast, a rapid machine-gun burst and bullets whizzing past.',
   },
-  explosion: { zh: '炸弹爆炸', group: 'combat', desc: 'A bomb detonates in battle.' },
+  explosion: {
+    zh: '炸弹爆炸',
+    group: 'combat',
+    desc: 'Deep, boomy low-frequency bomb explosion.',
+  },
   hit: { zh: '进攻得手', group: 'combat', desc: 'Result cue when the attacker wins.' },
-  block: { zh: '防守成功', group: 'combat', desc: 'Result cue when the defender holds.' },
+  block: { zh: '防守成功', group: 'combat', desc: 'Metal clang when the defender holds.' },
   retreat: { zh: '负伤退守', group: 'combat', desc: 'A wounded defender falls back to camp.' },
   'mine-clear': { zh: '工兵排雷', group: 'combat', desc: 'An engineer clears a mine.' },
   'mine-hit': { zh: '触雷阵亡', group: 'combat', desc: 'An attacker hits a mine.' },
-  capture: { zh: '夺旗', group: 'combat', desc: 'Quick rising flourish when the flag falls.' },
-  reveal: { zh: '翻子揭示', group: 'result', desc: 'A hidden piece becomes public.' },
-  win: { zh: '胜利', group: 'result', desc: 'Ascending victory fanfare.' },
-  lose: { zh: '失败', group: 'result', desc: 'Descending defeat motif.' },
-  click: { zh: '界面点击', group: 'system', desc: 'Light interface click.' },
-  error: { zh: '无效操作', group: 'system', desc: 'Buzz for an illegal action.' },
+  capture: { zh: '夺旗', group: 'combat', desc: 'Positive rising two-part chime when the flag is captured.' },
+  reveal: { zh: '翻子揭示', group: 'result', desc: 'Glassy ping when a hidden piece is revealed.' },
+  win: { zh: '胜利', group: 'result', desc: 'Rising orchestral/percussive victory jingle.' },
+  lose: { zh: '失败', group: 'result', desc: 'Falling orchestral/percussive defeat jingle.' },
+  click: { zh: '界面点击', group: 'system', desc: 'Short crisp interface click.' },
+  error: { zh: '无效操作', group: 'system', desc: 'Negative falling buzz for an illegal action.' },
 };
 
 const SLOT_MS = 3000;
@@ -75,7 +79,7 @@ const cardsMarkup = SOUND_NAMES.map((name, index) => {
 root.innerHTML = `
   <header class="sound-test__top">
     <a class="text-link" href="./">← Back to the game</a>
-    <span class="chip">Web Audio API · Live synthesis</span>
+    <span class="chip">Web Audio API · CC0 samples + synth</span>
   </header>
 
   <section class="sound-test__hero">
@@ -83,8 +87,8 @@ root.innerHTML = `
     <h1 class="sound-test__title">Sound effect test</h1>
     <p class="sound-test__lede">
       All ${TOTAL} sounds from Land Battle Chess. Press <strong>Play all</strong> and each effect plays
-      in turn, about ${SLOT_SECONDS} seconds apart. Every sound is synthesized live in the browser — there are no
-      audio files to download.
+      in turn, about ${SLOT_SECONDS} seconds apart. Ten effects use bundled CC0 clips from Kenney; the other
+      five are synthesized live in the browser.
     </p>
   </section>
 
@@ -161,6 +165,8 @@ function sleep(ms: number): Promise<void> {
 async function playSingle(name: SoundName): Promise<void> {
   const current = ++run;
   kit.enabled = true;
+  await kit.ready();
+  if (current !== run) return;
   kit.unlock();
   document.body.dataset.auditionState = 'playing';
   highlight(name);
@@ -180,6 +186,8 @@ async function playSingle(name: SoundName): Promise<void> {
 async function playAll(): Promise<void> {
   const current = ++run;
   kit.enabled = true;
+  await kit.ready();
+  if (current !== run) return;
   kit.unlock();
   document.body.dataset.auditionState = 'playing';
   console.log(`[sound-test] start — ${TOTAL} effects, ${SLOT_MS / 1000} s each`);
