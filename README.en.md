@@ -1,16 +1,21 @@
 # Land Battle Chess · 陆战军棋
 
-A local two-player and AI **Luzhanqi (Land Battle Chess)** game built with **HTML5 + CSS + TypeScript**. It supports both **Classic Rules** and **Modern Rules (军种2)**, and the whole interface switches instantly between **English** and **Simplified Chinese**. There is no UI framework, no external image/font dependency, and all artwork, animation, sound and AI run locally.
+An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **HTML5 + CSS + TypeScript**. It supports **Classic Rules** and **Modern Rules (军种2)**, a **Game01–Game99 online lobby** with nicknames and spectating, and instant switching between **English** and **Simplified Chinese**. There is no UI framework; artwork, animation, sound and AI run in the browser, and online rooms are relayed through a public MQTT broker.
 
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+
+**Current release: v1.1.0** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
 ## Features
 
-- **Local two-player**
-  - **Open**: both armies are visible; ideal for learning and tactical discussion.
-  - **Hidden**: players take turns on one device behind an opaque hand-off curtain. Only your own pieces and already-revealed enemies are visible; combat reveals both participants, and a fallen Commander exposes its own flag.
+- **Online Man-vs-Man Duel**
+  - Play against another commander on a different device or browser through the **Game01–Game99** lobby. The old local hot-seat entry has been replaced by this online mode; the local hidden-play engine code remains for development.
+  - **Nicknames are required for players**: pick one of 35 suggested WWII commanders (including Chinese commanders) or type a custom nickname (up to 24 characters).
+  - **Red hosts, Blue joins**: click a free GameXX slot to host as Red and wait for a named Blue opponent; Blue joins a waiting `红方等待蓝方` slot. Games start immediately with randomised deployments; Red moves first.
+  - **Spectators**: enter the lobby without a nickname and pick any live game. Spectators see **all pieces on both sides except pieces standing in 大本营 (Headquarters)**, which stay face-down, and cannot select or move pieces.
+  - Nicknames appear in the top bar and both player cards. Online rooms support both rule sets and use `wss://broker.emqx.io:8084/mqtt` for relayed messages; the Red host browser is authoritative while the room is open.
 - **Versus AI**
   - Three difficulties: **Recruit / Veteran / Master**.
   - Runs in a Web Worker so animations stay responsive.
@@ -28,8 +33,11 @@ A local two-player and AI **Luzhanqi (Land Battle Chess)** game built with **HTM
   - Full deployment constraints, combat, bomb/mine/engineer/flag rules.
   - Combat reveal, Commander-death flag reveal, no-moves loss, 160-ply battle-free draw.
 - **Animation & accessibility**
-  - Scatter-in, swap flips, lift/selection, route-following moves and railway trails, clashes, bursts, floating damage labels, callouts, hand-off curtains, victory rays and confetti.
-  - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a synthesized sound toggle.
+  - Scatter-in, swap flips, lift/selection, route-following moves and railway trails, clashes, bursts, **in-situ blast + rolling smoke overlays** on every combat (heavier for bombs), floating damage labels, callouts, victory rays and confetti.
+  - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
+  - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
+  - **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **2 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork appears as a dimmed, softly blurred background behind the home screen, whose footer shows the app version (`Ver. 1.1.0`, injected from `package.json`).
+  - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
 - **Responsive** across desktop, tablet and 390px phones.
 
 ## Quick start
@@ -42,7 +50,7 @@ npm run dev
 # Open the printed URL, normally http://127.0.0.1:5173/
 ```
 
-On Windows you can double-click `play.bat`; it installs missing dependencies, starts Vite and opens the browser. Use `play.bat --no-open` to only start the server.
+On Windows you can double-click `play.bat`; it installs missing dependencies, starts Vite and opens the browser. **Closing the game page stops the server after a 2-second reload grace period and closes the `play.bat` window automatically.** Use `play.bat --no-open` to only start the server.
 
 Production build and preview:
 
@@ -55,9 +63,9 @@ npm run preview
 
 ## How to play
 
-1. Choose **Local Duel** or **Versus AI** on the home screen. Use the `EN` / `中文` button (home header or in-game topbar) to switch language at any time.
-2. In the options dialog choose **Classic Rules** or **Modern Rules** at the top, then choose visibility/difficulty.
-3. Deploy: click one of your pieces and then another own piece to swap them, or use **Shuffle setup**. Confirm when satisfied. Local play alternates Red → Blue deployment; Hidden mode uses a privacy curtain for every hand-off.
+1. Choose **Man-vs-Man · Online** (`人人对战 · 联机`) or **Versus AI** on the home screen. Use the `EN` / `中文` button (home header or in-game topbar) to switch language at any time.
+2. Choose **Classic Rules** or **Modern Rules** in the online entry or AI options dialog. For online play, enter or pick a nickname and enter the lobby; skip the nickname to enter as a spectator.
+3. Online: click a free **GameXX** slot to host as Red, or join a waiting Red slot as Blue. Games start immediately with random deployments. AI mode: in the options dialog choose a difficulty, then deploy by swapping your own pieces or using **Shuffle setup**, and confirm when satisfied.
 4. Move: select your piece, then click a gold marker (empty target) or a red ring (legal attack). Hover/focus previews the route. In Modern Rules, clicking an own camp cycles through selectable pieces in that stack.
 5. Use the sidebars for turn/AI state, living-piece counts and battle report; the topbar opens the manual, restarts or exits and toggles sound/language.
 
@@ -92,7 +100,7 @@ The numerals are comparable strength ranks (9 strongest → 1 weakest); they are
 - A bomb destroys itself and any opposing piece except a flag; bombing a flag still wins. Only an Engineer clears a mine; every other attacker dies to a mine and the mine survives. Engineer-vs-mine leaves the Engineer alive in the mine's cell.
 - Every combat reveals both participants. If a Commander dies, its side's flag is revealed.
 - Capture the enemy flag to win. A side with no legal move when its turn arrives loses. 160 consecutive battle-free plies (80 per side) draw.
-- Hidden play is a shared-device display layer, not an anti-cheat/online security model.
+- Online play hides unrevealed pieces per player in the UI and in relayed snapshots; spectators receive all non-Headquarters pieces face-up. The public MQTT relay and host-authoritative room are a lightweight casual-play solution, not a hardened anti-cheat server.
 
 ## Modern Rules (军种2) summary
 
@@ -146,10 +154,12 @@ src/
     i18n.ts           all EN/中文 UI copy, language persistence, labels, log text
     boardView.ts      board SVG + piece/node/marker markup, bilingual ARIA labels
     effects.ts        movement, clashes, bursts, callouts, route preview
-    audio.ts / ambient.ts / icons.ts
-  styles/             design tokens, home, board, game, overlays
-scripts/              Playwright verification + AI benchmark
-docs/                 maintainer guide + curated screenshots
+    audio.ts / ambient.ts / icons.ts / splash.ts
+  net/online.ts       MQTT lobby presence, room protocol, hidden-info redaction, general-name list
+  styles/             design tokens, home, board, game, overlays, online lobby, splash
+  scripts/              Playwright verification + AI benchmark
+  docs/                 maintainer guide + curated screenshots
+  public/sounds/        10 CC0 clips + source/license notes
 ```
 
 ## Commands & verification
@@ -159,21 +169,27 @@ npm run dev           # Vite dev server, normally 127.0.0.1:5173
 npm run build         # tsc --noEmit + vite build
 npm run preview       # preview dist
 npm test              # 77 Vitest tests
-npm run test:sound    # opens the sound audition page and plays all 15 effects, 3 s apart
+npm run test:sound    # opens the sound audition page and plays all 15 effects 3 s apart
 npm run ai:bench      # AI latency and self-play
 npm run verify:ui     # Classic browser regressions (dev server + system Chrome)
 npm run verify:modern # Modern rules UI: options, health, combat, camps, AI, mobile
 npm run verify:language # EN/中文 switching, English battle copy, persistence, English mobile
 ```
 
-All browser scripts use `playwright-core` with the locally installed Chrome; override `CHROME_PATH` if needed. They write process screenshots to ignored `shots/`; selected final images are kept in `docs/screenshots/`. `npm run test:sound` is the exception to the verification scripts' `--mute-audio`: it opens `sound-test.html` in a visible Chrome window, plays every recipe through the real `SoundKit` at 3-second intervals, and closes after about 46 seconds. The same page is also built to the deployed site at `/sound-test.html`. Production verification: `npm run build`, `npm run preview -- --port 4173`, then `node scripts/verify-prod.mjs` (Classic and Modern AI against the built Worker chunk).
+All browser scripts use `playwright-core` with the locally installed Chrome; override `CHROME_PATH` if needed. They write process screenshots to ignored `shots/`; selected final images are kept in `docs/screenshots/`. `npm run test:sound` is the exception to the verification scripts' `--mute-audio`: it opens `sound-test.html` in a visible Chrome window, plays every effect through the real `SoundKit` at 3-second intervals, and closes after about 46 seconds. The same page is also built to the deployed site at `/sound-test.html`.
 
-Latest verified results: `npm test` **77/77 passed**; `tsc --noEmit` passed; production build passed; Classic UI, Modern UI, bilingual UI and production verification scripts passed.
+The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (77 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
+
+Latest verified results for **v1.1.0**: `npm test` **77/77 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions.
 
 ## More screenshots
 
 | | |
 |---|---|
+| ![Launch splash](docs/screenshots/splash.png) | ![Online lobby](docs/screenshots/online-lobby.png) |
+| Launch splash (≈2 s; click/tap to skip) | Online lobby with Game01–Game99 |
+| ![Online battle](docs/screenshots/online-battle.png) | ![Spectator view](docs/screenshots/online-spectator.png) |
+| Online duel: nicknames in the topbar and player cards | Spectator: all pieces visible except Headquarters |
 | ![English options](docs/screenshots/en-options.png) | ![English deployment](docs/screenshots/en-setup.png) |
 | English options dialog | English Modern deployment screen |
 | ![English field manual](docs/screenshots/en-rules.png) | ![English AI options](docs/screenshots/en-ai-options.png) |
@@ -185,7 +201,7 @@ More images (all in `docs/screenshots/`): `home.png`, `rules.png`, `setup.png`, 
 
 ## Scope & notes
 
-- Included: local two-player open/hidden, AI hidden play at three levels, Classic and Modern Rules, live English/Chinese switching, animation/audio, responsive layout, static build.
-- Not included: online play, accounts/rooms/reconnect, save/resume, flip-chess mode, replay export, board editor.
-- Local hidden play only hides information in the UI; DevTools/memory can still see it. Online competitive play would need authoritative server state and a private/public event protocol.
+- Included: online man-vs-man duel (Game01–Game99, nickname picker/custom names, Blue join, live spectators with HQ-only hiding), AI hidden play at three levels, Classic and Modern Rules, live English/Chinese switching, splash screen, dimmed home backdrop, version in the home footer, layered combat sound/visual effects, sound audition page, responsive layout, static build, GitHub Pages deployment, auto-closing `play.bat`.
+- Not included: accounts/authentication, reconnect/resync after a page reload, private/self-hosted game servers, turn timers, anti-cheat guarantees, save/resume, flip-chess mode, replay export, board editor. Changing the commander suggestion list is server-free: edit `GENERAL_NAMES` in `src/net/online.ts`.
+- Online rooms rely on the public MQTT broker `broker.emqx.io`: both players need internet access, the Red host must keep the page open, and closing the page ends the room. Snapshots sent to Blue and spectators are redacted by role, but the host browser holds the full state and there is no authenticated server arbiter.
 - Fonts prefer installed Chinese brush/Kai fonts for the calligraphy; Latin UI falls back to serif stacks. Decorative brand seal and tile calligraphy are part of the visual identity; functional text is localized through `src/ui/i18n.ts`.

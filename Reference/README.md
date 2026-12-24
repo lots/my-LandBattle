@@ -14,6 +14,7 @@
 | [pieces/junqi-pieces-contact-sheet.png](pieces/junqi-pieces-contact-sheet.png) | 红、黑两方全部棋子的速查总览 |
 | [pieces/](pieces/) | 24 张独立棋子 PNG：红/黑 × 12 种棋子，命名规则见下 |
 | [rules/junqi-2p-competition-rules.docx](rules/junqi-2p-competition-rules.docx) | 《二人军棋项目规则》原文（Word 文档，内含棋盘图与碰子胜负表） |
+| [splash-screen/](splash-screen/) | 三张竖版启动画面候选图（`陆军棋1/2/3.jpeg`）；应用采用 `陆军棋3.jpeg`，打包副本位于 `src/assets/splash-screen.jpg`，同时作为首页调暗背景 |
 
 ## 棋盘图
 

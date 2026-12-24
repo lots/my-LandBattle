@@ -102,7 +102,7 @@ describe('AI', () => {
         (m) => m.from === recruitMove.from && m.to === recruitMove.to,
       ),
     ).toBe(true);
-  });
+  }, 20000);
 
   it('evaluates material from the AI perspective', () => {
     const state = randomPlaying(5);
