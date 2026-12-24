@@ -424,6 +424,18 @@ export class App {
     return `<button type="button" class="icon-btn lang-btn" data-action="toggle-language" aria-label="${c.switchLanguage}" title="${c.switchLanguage}">${c.languageButton}</button>`;
   }
 
+  /**
+   * Fresh-visitor prompt: once the launch splash has gone, every device starts
+   * with the nickname / room-entry dialog. Closing it (or choosing AI mode from
+   * the home screen afterwards) still reaches the normal home screen; this just
+   * makes sure a second player arriving on another device gets the same
+   * nickname-and-room process as the host instead of silently landing on home.
+   */
+  promptOnlineEntry(): void {
+    if (this.screen !== 'home' || this.session || this.modal) return;
+    this.openModal({ type: 'online-entry' });
+  }
+
   /* ------------------------------------------------------------------ */
   /*  Events                                                             */
   /* ------------------------------------------------------------------ */

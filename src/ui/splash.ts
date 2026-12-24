@@ -12,9 +12,12 @@ export const SPLASH_MS = 2000;
 /** Keep in sync with `.splash` transition duration in splash.css. */
 const SPLASH_FADE_MS = 340;
 
-export function initSplash(): void {
+export function initSplash(onDismissed?: () => void): void {
   const splash = document.getElementById('splash');
-  if (!splash) return;
+  if (!splash) {
+    onDismissed?.();
+    return;
+  }
 
   document.documentElement.classList.add('splash-active');
   let dismissed = false;
@@ -27,7 +30,10 @@ export function initSplash(): void {
     splash.setAttribute('aria-hidden', 'true');
     splash.removeAttribute('tabindex');
     document.documentElement.classList.remove('splash-active');
-    window.setTimeout(() => splash.remove(), SPLASH_FADE_MS);
+    window.setTimeout(() => {
+      splash.remove();
+      onDismissed?.();
+    }, SPLASH_FADE_MS);
   };
 
   const autoTimer = window.setTimeout(dismiss, SPLASH_MS);

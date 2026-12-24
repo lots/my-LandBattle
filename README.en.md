@@ -1,10 +1,10 @@
-# Land Battle Chess · 陆战军棋
+﻿# Land Battle Chess · 陆战军棋
 
 An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **HTML5 + CSS + TypeScript**. It supports **Classic Rules** and **Modern Rules (军种2)**, a **Game01–Game99 online lobby** with nicknames and spectating, and instant switching between **English** and **Simplified Chinese**. There is no UI framework; artwork, animation, sound and AI run in the browser, and online rooms are relayed through a public MQTT broker.
 
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
-**Current release: v1.1.0** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
+**Current release: v1.1.1** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
@@ -36,7 +36,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
   - Scatter-in, swap flips, lift/selection, route-following moves and railway trails, clashes, bursts, **in-situ blast + rolling smoke overlays** on every combat (heavier for bombs), floating damage labels, callouts, victory rays and confetti.
   - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
   - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
-  - **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **2 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork appears as a dimmed, softly blurred background behind the home screen, whose footer shows the app version (`Ver. 1.1.0`, injected from `package.json`).
+  - **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **2 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork appears as a dimmed, softly blurred background behind the home screen, whose footer shows the app version (`Ver. 1.1.1`, injected from `package.json`).
   - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
 - **Responsive** across desktop, tablet and 390px phones.
 
@@ -63,7 +63,7 @@ npm run preview
 
 ## How to play
 
-1. Choose **Man-vs-Man · Online** (`人人对战 · 联机`) or **Versus AI** on the home screen. Use the `EN` / `中文` button (home header or in-game topbar) to switch language at any time.
+1. After the launch splash, **every fresh page load automatically opens the Man-vs-Man online entry dialog**: choose/type a nickname to enter the lobby, or leave it blank and click the spectator button. Close it to reach the home screen and choose **Versus AI**. Use the `EN` / `中文` button (home header or in-game topbar) to switch language at any time.
 2. Choose **Classic Rules** or **Modern Rules** in the online entry or AI options dialog. For online play, enter or pick a nickname and enter the lobby; skip the nickname to enter as a spectator.
 3. Online: click a free **GameXX** slot to host as Red, or join a waiting Red slot as Blue. Games start immediately with random deployments. AI mode: in the options dialog choose a difficulty, then deploy by swapping your own pieces or using **Shuffle setup**, and confirm when satisfied.
 4. Move: select your piece, then click a gold marker (empty target) or a red ring (legal attack). Hover/focus previews the route. In Modern Rules, clicking an own camp cycles through selectable pieces in that stack.
@@ -180,7 +180,7 @@ All browser scripts use `playwright-core` with the locally installed Chrome; ove
 
 The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (77 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
 
-Latest verified results for **v1.1.0**: `npm test` **77/77 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions.
+Latest verified results for **v1.1.1**: `npm test` **77/77 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions.
 
 ## More screenshots
 

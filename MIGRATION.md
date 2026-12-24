@@ -1,6 +1,6 @@
-# Migration Guide — 陆战军棋 / Land Battle Chess
+﻿# Migration Guide — 陆战军棋 / Land Battle Chess
 
-> **Historical note (updated 2026-12-24):** this guide describes the original source-only migration archive. The repository has since gained online man-vs-man rooms, the launch splash/home backdrop, sampled + synthesized sound effects, the sound audition page, the home-footer version (`Ver. 1.1.0`), and the auto-closing `play.bat`. Use [README.md](README.md), [README.en.md](README.en.md) and [docs/MAINTENANCE.md](docs/MAINTENANCE.md) for the current feature set, commands and verification; the extraction/install steps below remain valid.
+> **Historical note (updated 2026-12-24):** this guide describes the original source-only migration archive. The repository has since gained online man-vs-man rooms, the launch splash/home backdrop, sampled + synthesized sound effects, the sound audition page, the home-footer version (`Ver. 1.1.1`), and the auto-closing `play.bat`. Use [README.md](README.md), [README.en.md](README.en.md) and [docs/MAINTENANCE.md](docs/MAINTENANCE.md) for the current feature set, commands and verification; the extraction/install steps below remain valid.
 
 This archive is a **source-only snapshot** for continuing development on another device. It contains the complete application source, automated tests, verification scripts, documentation screenshots and the external reference material.
 
@@ -38,7 +38,7 @@ On Windows you can also double-click `play.bat`. On macOS/Linux use the npm comm
 - Modern health, random battle power, damage, own-half camp stacks/immunity, automatic retreat, full-round healing. Retreat threshold is **30%**; camp leave/attack gate remains **50%**.
 - Language-neutral upper-left badges on face-up pieces: ranked `9` Commander … `1` Engineer; `B` Bomb, `M` Mine, `F` Flag.
 - Bilingual UI: **English / 简体中文**, switchable with the `EN` / `中文` button on the home header and in-game topbar. Preference persists in `localStorage["luzhanqi-lang"]`; default is Chinese.
-- AI at three levels in a Web Worker, online man-vs-man rooms (Game01–Game99, nicknames, spectators), Classic/Modern rules, animation/audio, splash screen, responsive layout (see the current READMEs for v1.1.0 details).
+- AI at three levels in a Web Worker, online man-vs-man rooms (Game01–Game99, nicknames, spectators), Classic/Modern rules, animation/audio, splash screen, responsive layout (see the current READMEs for v1.1.1 details).
 - Documentation: `README.md`, `README.en.md`, `docs/MAINTENANCE.md`, `docs/screenshots/`, plus in-app field manual in both languages.
 - Reference material: `Reference/` (`军种2.md`, `军种.md`, rules DOCX, board diagrams, piece icon PNGs; see `Reference/CREDITS.md` for licences).
 
