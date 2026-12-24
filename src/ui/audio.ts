@@ -98,12 +98,25 @@ export class SoundKit {
           this.tone(ctx, 150, 105, 0.14, 'sine', 0.05, t + 0.1);
           break;
         case 'clash':
-          // Collision contact: a bright snap + metal ring over a low body thud.
-          this.noise(ctx, 0.09, 0.1, 3000, 1400, t);
-          this.noise(ctx, 0.2, 0.14, 1300, 420, t);
-          this.tone(ctx, 760, 300, 0.11, 'square', 0.028, t);
-          this.tone(ctx, 135, 52, 0.28, 'triangle', 0.17, t);
-          this.tone(ctx, 72, 40, 0.38, 'sine', 0.12, t + 0.02);
+          // Battle clash: a blast, a rapid machine-gun burst and bullets
+          // whizzing past, all synthesized within a single ~0.8 s slot.
+          // 1) Blast — initial crack, fireball noise and a sub-bass shockwave.
+          this.noise(ctx, 0.1, 0.16, 4200, 700, t);
+          this.noise(ctx, 0.5, 0.17, 950, 70, t);
+          this.tone(ctx, 110, 32, 0.6, 'sine', 0.15, t);
+          this.tone(ctx, 58, 27, 0.75, 'triangle', 0.11, t + 0.02);
+          // 2) Machine-gun burst — nine tight rounds with alternating stereo
+          // placement, each a short bright crack over a low gunshot body.
+          for (let i = 0; i < 9; i++) {
+            const shot = t + 0.09 + i * 0.064;
+            const pan = i % 2 === 0 ? -0.22 : 0.22;
+            this.noise(ctx, 0.04, 0.095, 2600, 650, shot, 0.9, pan, pan);
+            this.tone(ctx, 185, 65, 0.06, 'square', 0.04, shot);
+          }
+          // 3) Flying bullets — resonant high-to-low whips crossing the stereo
+          // field from left to right, then back again.
+          this.noise(ctx, 0.24, 0.06, 5200, 800, t + 0.04, 3.2, -0.9, 0.9);
+          this.noise(ctx, 0.22, 0.05, 4400, 650, t + 0.3, 3.4, 0.85, -0.85);
           break;
         case 'explosion':
           this.noise(ctx, 0.65, 0.22, 900, 90, t);
@@ -190,7 +203,11 @@ export class SoundKit {
     osc.stop(when + duration + 0.03);
   }
 
-  /** Short band-pass filtered white-noise burst for whooshes/impacts. */
+  /**
+   * Short band-pass filtered white-noise burst for whooshes/impacts.
+   * Optional `q` sharpens the resonance (bullet whips), and `panFrom`/`panTo`
+   * sweep a stereo panner across the field when the browser supports one.
+   */
   private noise(
     ctx: AudioContext,
     duration: number,
@@ -198,6 +215,9 @@ export class SoundKit {
     startFreq: number,
     endFreq: number,
     when: number,
+    q = 0.8,
+    panFrom?: number,
+    panTo?: number,
   ): void {
     const frames = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
@@ -207,13 +227,21 @@ export class SoundKit {
     source.buffer = buffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.Q.value = 0.8;
+    filter.Q.value = q;
     filter.frequency.setValueAtTime(startFreq, when);
     filter.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), when + duration);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(Math.max(0.0001, volume), when);
     gain.gain.exponentialRampToValueAtTime(0.0001, when + duration);
-    source.connect(filter).connect(gain).connect(ctx.destination);
+    source.connect(filter).connect(gain);
+    if (panFrom !== undefined && panTo !== undefined && typeof ctx.createStereoPanner === 'function') {
+      const panner = ctx.createStereoPanner();
+      panner.pan.setValueAtTime(panFrom, when);
+      panner.pan.linearRampToValueAtTime(panTo, when + duration);
+      gain.connect(panner).connect(ctx.destination);
+    } else {
+      gain.connect(ctx.destination);
+    }
     source.start(when);
     source.stop(when + duration + 0.03);
   }

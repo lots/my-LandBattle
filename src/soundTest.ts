@@ -29,7 +29,11 @@ const GROUP_LABEL: Record<Group, string> = {
 const META: Record<SoundName, SoundMeta> = {
   select: { zh: '选子', group: 'flow', desc: 'Short chirp when a piece is selected.' },
   move: { zh: '走子', group: 'flow', desc: 'Soft whoosh and landing thump.' },
-  clash: { zh: '两子相撞', group: 'combat', desc: 'Contact impact: a bright snap over a low thud.' },
+  clash: {
+    zh: '两子交火',
+    group: 'combat',
+    desc: 'Battle clash: a blast, a rapid machine-gun burst and bullets whizzing past.',
+  },
   explosion: { zh: '炸弹爆炸', group: 'combat', desc: 'A bomb detonates in battle.' },
   hit: { zh: '进攻得手', group: 'combat', desc: 'Result cue when the attacker wins.' },
   block: { zh: '防守成功', group: 'combat', desc: 'Result cue when the defender holds.' },
