@@ -109,6 +109,28 @@ import {
 } from '../engine/setup';
 import type { GameState, Move, MoveOutcome, Piece, Ruleset, Side } from '../engine/types';
 import { other } from '../engine/types';
+import {
+  GENERAL_NAMES,
+  GAME_IDS,
+  OnlineNet,
+  PRESENCE_STALE_MS,
+  blueTopic,
+  guestFilter,
+  guestTopic,
+  parseJsonObject,
+  presenceFilter,
+  presenceTopic,
+  redactForSide,
+  redactForSpectator,
+  spectateTopic,
+  type GamePresence,
+  type GameStatus,
+  type GuestToHostMessage,
+  type HostToGuestMessage,
+  type NetStatus,
+  type OnlineRole,
+  type RemoteStateMessage,
+} from '../net/online';
 import { SoundKit, type SoundName } from './audio';
 import { renderBoardInner } from './boardView';
 import {
@@ -186,7 +208,7 @@ interface Curtain {
  * - `enter` / `flips` are one-shot visual queues consumed by the next `render()`.
  */
 interface Session {
-  mode: 'local' | 'ai';
+  mode: 'local' | 'ai' | 'online';
   visibility: Visibility;
   difficulty: Difficulty;
   state: GameState;
@@ -208,6 +230,24 @@ interface Session {
   enter: boolean;
   /** Piece ids that should flip in on the next render. */
   flips: Set<string>;
+  /** Present only in an online room (host Red, guest Blue or spectator). */
+  online?: OnlineContext;
+}
+
+/** Transport + identity for one online room membership. */
+interface OnlineContext {
+  role: OnlineRole;
+  gameId: string;
+  hostId: string;
+  /** This browser's MQTT client id (also the Blue guest id when role === 'blue'). */
+  clientId: string;
+  selfNick: string;
+  redNick: string;
+  blueNick: string;
+  /** Host only: the currently seated Blue client id, or null while waiting. */
+  blueClientId: string | null;
+  status: GameStatus;
+  seq: number;
 }
 
 /**
@@ -219,6 +259,8 @@ type Modal =
   | { type: 'rules' }
   | { type: 'local-options' }
   | { type: 'ai-options' }
+  | { type: 'online-entry' }
+  | { type: 'online-lobby' }
   | {
       type: 'confirm';
       title: string;
@@ -294,6 +336,29 @@ export class App {
    * afterRender(). This preserves keyboard focus across full re-renders.
    */
   private focusCell: number | null = null;
+  /* ---------------- Online man-vs-man rooms ---------------- */
+  private onlineNet: OnlineNet | null = null;
+  private onlineConnecting: Promise<OnlineNet> | null = null;
+  private readonly onlineClientId = `lzq-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
+  private readonly presence = new Map<string, GamePresence>();
+  private presenceStarted = false;
+  private presenceSweep: number | null = null;
+  private nicknameDraft = (() => {
+    try {
+      return localStorage.getItem('luzhanqi-nickname') ?? '';
+    } catch {
+      return '';
+    }
+  })();
+  private lobbyNickname = '';
+  private lobbyAsSpectator = false;
+  private lobbyBusy = false;
+  private lobbyMessage: string | null = null;
+  private lobbyError: string | null = null;
+  private lobbyStatus: NetStatus = 'offline';
+  private hostHeartbeat: number | null = null;
+  private joinTimer: number | null = null;
+  private watchTimer: number | null = null;
 
   /**
    * Resolves the three mount points from index.html, registers delegated
@@ -309,7 +374,9 @@ export class App {
     this.appRoot.addEventListener('pointerout', this.onPointerOut);
     this.appRoot.addEventListener('focusin', this.onFocusIn);
     this.appRoot.addEventListener('focusout', this.onFocusOut);
+    this.overlayRoot.addEventListener('input', this.onOverlayInput);
     window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('beforeunload', () => this.leaveOnline());
     this.applyDocumentLanguage();
     this.render();
   }
@@ -387,6 +454,12 @@ export class App {
     }
   };
 
+  /** Keeps the lobby nickname draft current without rebuilding the modal. */
+  private onOverlayInput = (event: Event): void => {
+    const target = event.target as HTMLInputElement | null;
+    if (target?.id === 'online-nickname') this.nicknameDraft = target.value;
+  };
+
   /** Hover over a node → optionally draw the route preview; touch pointers skipped. */
   private onPointerOver = (event: PointerEvent): void => {
     if (event.pointerType === 'touch') return;
@@ -446,10 +519,9 @@ export class App {
     const c = this.copy;
     switch (action) {
       case 'open-local':
-        // Local two-player is not ready for release yet; every entry point is
-        // blocked here as well as marked "Under construction" on the home card.
-        this.sound.play('error');
-        this.toast(c.home.localUnavailable, 'warn');
+      case 'open-online':
+        this.sound.play('click');
+        this.openModal({ type: 'online-entry' });
         break;
       case 'open-ai':
         this.sound.play('click');
@@ -511,12 +583,14 @@ export class App {
         this.sound.play('click');
         this.openModal({
           type: 'confirm',
-          title: c.confirm.newTitle,
+          title: this.session?.mode === 'online' ? c.online.leaveTitle : c.confirm.newTitle,
           message:
-            this.session?.mode === 'ai'
+            this.session?.mode === 'online'
+              ? c.online.leaveMessage
+              : this.session?.mode === 'ai'
               ? c.confirm.newMessageAi
               : c.confirm.newMessageLocal,
-          confirmLabel: c.confirm.newConfirm,
+          confirmLabel: this.session?.mode === 'online' ? c.confirm.leaveConfirm : c.confirm.newConfirm,
           action: 'confirm-new',
         });
         break;
@@ -543,7 +617,11 @@ export class App {
         const config = this.session;
         this.closeModal();
         if (config) {
-          this.startGame(config.mode, config.visibility, config.difficulty, config.state.ruleset);
+          if (config.mode === 'online') {
+            this.goHome();
+          } else {
+            this.startGame(config.mode, config.visibility, config.difficulty, config.state.ruleset);
+          }
         }
         break;
       }
@@ -555,12 +633,65 @@ export class App {
         // Same settings (mode, visibility, difficulty), fresh random setup.
         const config = this.session;
         this.closeModal();
-        if (config) this.startGame(config.mode, config.visibility, config.difficulty, config.state.ruleset);
+        if (config) {
+          if (config.mode === 'online') {
+            this.goHome();
+          } else {
+            this.startGame(config.mode, config.visibility, config.difficulty, config.state.ruleset);
+          }
+        }
         break;
       }
       case 'go-home':
         this.closeModal();
         this.goHome();
+        break;
+      case 'pick-general': {
+        const name = el.dataset.name ?? '';
+        const input = document.getElementById('online-nickname') as HTMLInputElement | null;
+        if (input) {
+          input.value = name;
+          this.nicknameDraft = name;
+          input.focus();
+        }
+        break;
+      }
+      case 'online-continue': {
+        const input = document.getElementById('online-nickname') as HTMLInputElement | null;
+        this.nicknameDraft = (input?.value ?? this.nicknameDraft).trim().slice(0, 24);
+        try {
+          localStorage.setItem('luzhanqi-nickname', this.nicknameDraft);
+        } catch {
+          /* storage unavailable: nickname still works for this page load */
+        }
+        void this.enterOnlineLobby(this.nicknameDraft, !this.nicknameDraft);
+        break;
+      }
+      case 'online-spectate':
+        void this.enterOnlineLobby('', true);
+        break;
+      case 'online-back':
+        this.lobbyBusy = false;
+        this.lobbyMessage = null;
+        this.lobbyError = null;
+        this.openModal({ type: 'online-entry' });
+        break;
+      case 'online-retry':
+        this.lobbyError = null;
+        this.lobbyStatus = 'connecting';
+        this.refreshOnlineModal();
+        void this.ensureOnline()
+          .then(() => this.refreshOnlineModal())
+          .catch(() => this.refreshOnlineModal());
+        break;
+      case 'host-game':
+        void this.hostOnlineGame(el.dataset.game ?? '');
+        break;
+      case 'join-game':
+        void this.joinOnlineGame(el.dataset.game ?? '');
+        break;
+      case 'watch-game':
+        void this.watchOnlineGame(el.dataset.game ?? '');
         break;
       default:
         break;
@@ -614,6 +745,726 @@ export class App {
       el.classList.add('is-out');
       window.setTimeout(() => el.remove(), 320);
     }, 2600);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Online man-vs-man rooms (MQTT relay)                               */
+  /* ------------------------------------------------------------------ */
+
+  /** Connects once and keeps the retained presence directory subscribed. */
+  private ensureOnline(): Promise<OnlineNet> {
+    if (this.onlineNet?.status === 'online') return Promise.resolve(this.onlineNet);
+    if (this.onlineConnecting) return this.onlineConnecting;
+    let net = this.onlineNet;
+    if (!net) {
+      net = new OnlineNet(this.onlineClientId);
+      this.onlineNet = net;
+      net.onStatus((status) => {
+        this.lobbyStatus = status;
+        this.refreshOnlineModal();
+      });
+    }
+    const currentNet = net;
+    this.lobbyStatus = currentNet.status;
+    const attempt = currentNet
+      .connect()
+      .then(() => {
+        this.lobbyStatus = 'online';
+        this.lobbyError = null;
+        if (!this.presenceStarted) {
+          this.presenceStarted = true;
+          void currentNet.subscribe(presenceFilter, (text, topic) => this.onPresenceMessage(text, topic));
+          if (this.presenceSweep === null) {
+            this.presenceSweep = window.setInterval(() => {
+              if (this.modal?.type === 'online-lobby') this.renderModal();
+            }, 5000);
+          }
+        }
+        return currentNet;
+      })
+      .catch((error: unknown) => {
+        this.lobbyStatus = 'offline';
+        this.lobbyError = this.copy.online.lobbyConnectFailed;
+        throw error;
+      })
+      .finally(() => {
+        this.onlineConnecting = null;
+      });
+    this.onlineConnecting = attempt;
+    return attempt;
+  }
+
+  private refreshOnlineModal(): void {
+    if (this.modal?.type === 'online-lobby') this.renderModal();
+  }
+
+  private onPresenceMessage(text: string, topic: string): void {
+    const gameId = topic.split('/').pop() ?? '';
+    if (!GAME_IDS.includes(gameId)) return;
+    if (!text.trim()) {
+      if (this.presence.delete(gameId)) this.refreshOnlineModal();
+      return;
+    }
+    const presence = parseJsonObject<GamePresence>(text);
+    if (!presence || presence.gameId !== gameId) return;
+    this.presence.set(gameId, presence);
+    this.refreshOnlineModal();
+  }
+
+  private activePresence(gameId: string): GamePresence | null {
+    const presence = this.presence.get(gameId);
+    if (!presence || Date.now() - presence.updatedAt > PRESENCE_STALE_MS) return null;
+    return presence;
+  }
+
+  private async enterOnlineLobby(nickname: string, spectator: boolean): Promise<void> {
+    if (this.lobbyBusy) return;
+    this.lobbyNickname = spectator ? '' : nickname.trim().slice(0, 24);
+    this.lobbyAsSpectator = spectator || !this.lobbyNickname;
+    this.lobbyBusy = true;
+    this.lobbyError = null;
+    this.lobbyMessage = this.copy.online.lobbyConnecting;
+    this.openModal({ type: 'online-lobby' });
+    try {
+      await this.ensureOnline();
+    } catch {
+      /* ensureOnline already sets lobbyError */
+    }
+    this.lobbyBusy = false;
+    this.lobbyMessage = null;
+    this.refreshOnlineModal();
+  }
+
+  /**
+   * Opens a free GameXX slot as Red host. Online games start immediately with
+   * a random deployment for both sides; the host waits on its board until a
+   * named Blue joins from the lobby.
+   */
+  private async hostOnlineGame(gameId: string): Promise<void> {
+    if (!GAME_IDS.includes(gameId) || this.lobbyBusy) return;
+    const nickname = this.lobbyNickname.trim().slice(0, 24);
+    if (!nickname) {
+      this.toast(this.copy.online.invalidNickname, 'warn');
+      return;
+    }
+    this.lobbyBusy = true;
+    this.lobbyError = null;
+    this.lobbyMessage = this.copy.online.hosting(gameId);
+    this.refreshOnlineModal();
+    try {
+      const net = await this.ensureOnline();
+      if (this.activePresence(gameId)) {
+        this.lobbyError = this.copy.online.hostFailed;
+        return;
+      }
+      const generated = randomGameState(mulberry32(randomSeed()), 'setup', this.pendingRuleset);
+      const state: GameState = {
+        ...generated,
+        phase: 'playing',
+        turn: 'red',
+        moveNo: 0,
+        idlePlies: 0,
+        lastMove: null,
+        winner: null,
+        reason: null,
+      };
+      this.generation++;
+      this.pendingAI = null;
+      const online: OnlineContext = {
+        role: 'red',
+        gameId,
+        hostId: this.onlineClientId,
+        clientId: this.onlineClientId,
+        selfNick: nickname,
+        redNick: nickname,
+        blueNick: '',
+        blueClientId: null,
+        status: 'waiting-blue',
+        seq: 0,
+      };
+      const session: Session = {
+        mode: 'online',
+        visibility: 'hidden',
+        difficulty: 'veteran',
+        state,
+        setupSide: null,
+        viewSide: 'red',
+        curtain: null,
+        selected: null,
+        selectedPieceId: null,
+        legalMoves: [],
+        swapTargets: new Set(),
+        busy: true,
+        thinking: false,
+        log: [],
+        logSeq: 0,
+        enter: true,
+        flips: new Set(),
+        online,
+      };
+      this.session = session;
+      this.modal = null;
+      this.renderModal();
+      this.screen = 'game';
+      this.focusCell = null;
+      this.lobbyBusy = false;
+      this.lobbyMessage = null;
+      await net.subscribe(guestFilter(gameId), (text, topic) => {
+        this.onGuestMessage(gameId, topic.split('/').pop() ?? '', text);
+      });
+      this.startHostHeartbeat();
+      this.publishPresence();
+      this.sound.play('click');
+      this.render();
+      this.scrollToTop();
+    } catch {
+      if (!this.lobbyError) this.lobbyError = this.copy.online.lobbyConnectFailed;
+    } finally {
+      this.lobbyBusy = false;
+      this.lobbyMessage = null;
+      this.refreshOnlineModal();
+    }
+  }
+
+  /** Joins a waiting GameXX as Blue and waits for the host's welcome snapshot. */
+  private async joinOnlineGame(gameId: string): Promise<void> {
+    if (!GAME_IDS.includes(gameId) || this.lobbyBusy) return;
+    const nickname = this.lobbyNickname.trim().slice(0, 24);
+    if (!nickname) {
+      this.toast(this.copy.online.invalidNickname, 'warn');
+      return;
+    }
+    const presence = this.activePresence(gameId);
+    if (!presence || presence.status !== 'waiting-blue') {
+      this.lobbyError = this.copy.online.joinFailed;
+      this.refreshOnlineModal();
+      return;
+    }
+    this.lobbyBusy = true;
+    this.lobbyError = null;
+    this.lobbyMessage = this.copy.online.joining(gameId);
+    this.refreshOnlineModal();
+    try {
+      const net = await this.ensureOnline();
+      const clientId = this.onlineClientId;
+      const topic = blueTopic(gameId, clientId);
+      net.unsubscribe(topic);
+      await net.subscribe(topic, (text) => this.onBlueMessage(gameId, clientId, text));
+      if (this.joinTimer !== null) window.clearTimeout(this.joinTimer);
+      this.joinTimer = window.setTimeout(() => {
+        this.joinTimer = null;
+        if (this.session?.online?.role === 'blue' && this.session.online.gameId === gameId) return;
+        net.unsubscribe(topic);
+        this.lobbyBusy = false;
+        this.lobbyMessage = null;
+        this.lobbyError = this.copy.online.joinFailed;
+        this.refreshOnlineModal();
+      }, 7000);
+      net.publishJson(guestTopic(gameId, clientId), {
+        kind: 'join',
+        gameId,
+        clientId,
+        nickname,
+      } satisfies GuestToHostMessage);
+    } catch {
+      this.lobbyBusy = false;
+      this.lobbyMessage = null;
+      if (!this.lobbyError) this.lobbyError = this.copy.online.lobbyConnectFailed;
+      this.refreshOnlineModal();
+    }
+  }
+
+  /** Subscribes to a live game's retained public snapshot as a spectator. */
+  private async watchOnlineGame(gameId: string): Promise<void> {
+    if (!GAME_IDS.includes(gameId) || this.lobbyBusy) return;
+    const presence = this.activePresence(gameId);
+    if (!presence || (presence.status !== 'playing' && presence.status !== 'over')) {
+      this.lobbyError = this.copy.online.notStarted;
+      this.refreshOnlineModal();
+      return;
+    }
+    this.lobbyBusy = true;
+    this.lobbyError = null;
+    this.lobbyMessage = this.copy.online.watching(gameId);
+    this.refreshOnlineModal();
+    try {
+      const net = await this.ensureOnline();
+      const topic = spectateTopic(gameId);
+      net.unsubscribe(topic);
+      await net.subscribe(topic, (text) => this.onSpectateMessage(gameId, text));
+      if (this.watchTimer !== null) window.clearTimeout(this.watchTimer);
+      this.watchTimer = window.setTimeout(() => {
+        this.watchTimer = null;
+        if (this.session?.online?.role === 'spectator' && this.session.online.gameId === gameId) return;
+        net.unsubscribe(topic);
+        this.lobbyBusy = false;
+        this.lobbyMessage = null;
+        this.lobbyError = this.copy.online.watchFailed;
+        this.refreshOnlineModal();
+      }, 5000);
+    } catch {
+      this.lobbyBusy = false;
+      this.lobbyMessage = null;
+      if (!this.lobbyError) this.lobbyError = this.copy.online.lobbyConnectFailed;
+      this.refreshOnlineModal();
+    }
+  }
+
+  private onGuestMessage(gameId: string, clientId: string, text: string): void {
+    const s = this.session;
+    const o = s?.online;
+    const net = this.onlineNet;
+    if (!s || s.mode !== 'online' || o?.role !== 'red' || o.gameId !== gameId || !net || !clientId) return;
+    const msg = parseJsonObject<GuestToHostMessage>(text);
+    if (!msg) return;
+    if (msg.gameId !== undefined && msg.gameId !== gameId) return;
+    if (msg.clientId !== clientId) return;
+
+    if (msg.kind === 'join') {
+      if (o.blueClientId) {
+        net.publishJson(blueTopic(gameId, clientId), { kind: 'reject', reason: 'full' });
+        return;
+      }
+      if (o.status !== 'waiting-blue') {
+        net.publishJson(blueTopic(gameId, clientId), { kind: 'reject', reason: 'closed' });
+        return;
+      }
+      const nick = msg.nickname.trim().slice(0, 24);
+      if (!nick) {
+        net.publishJson(blueTopic(gameId, clientId), { kind: 'reject', reason: 'invalid' });
+        return;
+      }
+      o.blueClientId = clientId;
+      o.blueNick = nick;
+      o.status = 'playing';
+      s.busy = false;
+      s.selected = null;
+      s.legalMoves = [];
+      this.appendLog((lang) => LOG_TEXT[lang].battleStart, 'gold');
+      this.appendLog(
+        (lang) => localize(lang, `蓝方 ${nick} 已入座。`, `Blue ${nick} has joined.`),
+        'system',
+      );
+      this.sound.play('click');
+      this.render();
+      this.publishPresence();
+      net.publishJson(blueTopic(gameId, clientId), {
+        kind: 'welcome',
+        seq: ++o.seq,
+        status: 'playing',
+        state: redactForSide(s.state, 'blue'),
+        redNick: o.redNick,
+        blueNick: o.blueNick,
+        gameId,
+        hostId: o.hostId,
+      } satisfies HostToGuestMessage);
+      this.publishOnlineState();
+      this.toast(this.copy.online.blueJoined(nick), 'success');
+      return;
+    }
+
+    if (msg.kind === 'move') {
+      if (
+        o.status !== 'playing' ||
+        o.blueClientId !== clientId ||
+        s.busy ||
+        s.state.phase !== 'playing' ||
+        s.state.turn !== 'blue'
+      ) {
+        return;
+      }
+      const wanted = msg.move;
+      const matched = allLegalMoves(s.state, 'blue').find(
+        (move) =>
+          move.from === wanted.from &&
+          move.to === wanted.to &&
+          (move.pieceId ?? null) === (wanted.pieceId ?? null),
+      );
+      if (!matched) {
+        this.publishOnlineState();
+        return;
+      }
+      void this.runMove(matched);
+      return;
+    }
+
+    if (msg.kind === 'resign') {
+      if (o.blueClientId === clientId) this.hostApplyResign('blue');
+      return;
+    }
+
+    if (msg.kind === 'leave') this.handleGuestLeave(clientId);
+  }
+
+  private onBlueMessage(gameId: string, clientId: string, text: string): void {
+    const net = this.onlineNet;
+    if (!net) return;
+    const msg = parseJsonObject<HostToGuestMessage>(text);
+    if (!msg) return;
+    if (msg.kind === 'reject') {
+      if (this.joinTimer !== null) {
+        window.clearTimeout(this.joinTimer);
+        this.joinTimer = null;
+      }
+      if (
+        this.session?.mode === 'online' &&
+        this.session.online?.role === 'blue' &&
+        this.session.online.gameId === gameId &&
+        this.screen === 'game'
+      ) {
+        net.unsubscribe(blueTopic(gameId, clientId));
+        this.toast(this.copy.online.roomClosed, 'warn');
+        this.goHome();
+        return;
+      }
+      net.unsubscribe(blueTopic(gameId, clientId));
+      this.lobbyBusy = false;
+      this.lobbyMessage = null;
+      this.lobbyError = this.copy.online.joinFailed;
+      this.refreshOnlineModal();
+      return;
+    }
+    if (msg.kind === 'welcome') {
+      if (this.joinTimer !== null) {
+        window.clearTimeout(this.joinTimer);
+        this.joinTimer = null;
+      }
+      if (msg.gameId !== gameId) return;
+      this.generation++;
+      const online: OnlineContext = {
+        role: 'blue',
+        gameId,
+        hostId: msg.hostId,
+        clientId,
+        selfNick: this.lobbyNickname.trim().slice(0, 24),
+        redNick: msg.redNick,
+        blueNick: msg.blueNick,
+        blueClientId: clientId,
+        status: msg.status,
+        seq: msg.seq,
+      };
+      const session: Session = {
+        mode: 'online',
+        visibility: 'hidden',
+        difficulty: 'veteran',
+        state: msg.state,
+        setupSide: null,
+        viewSide: 'blue',
+        curtain: null,
+        selected: null,
+        selectedPieceId: null,
+        legalMoves: [],
+        swapTargets: new Set(),
+        busy: false,
+        thinking: false,
+        log: [],
+        logSeq: 0,
+        enter: true,
+        flips: new Set(),
+        online,
+      };
+      this.session = session;
+      this.modal = null;
+      this.renderModal();
+      this.screen = 'game';
+      this.focusCell = null;
+      this.lobbyBusy = false;
+      this.lobbyMessage = null;
+      this.appendLog((lang) => LOG_TEXT[lang].battleStart, 'gold');
+      this.appendLog(
+        (lang) =>
+          localize(
+            lang,
+            `红方 ${msg.redNick} 对阵 蓝方 ${msg.blueNick}`,
+            `Red ${msg.redNick} vs Blue ${msg.blueNick}`,
+          ),
+        'system',
+      );
+      this.sound.play('click');
+      this.render();
+      this.scrollToTop();
+      return;
+    }
+    if (msg.kind === 'state') {
+      if (
+        this.session?.mode !== 'online' ||
+        this.session.online?.role !== 'blue' ||
+        this.session.online.gameId !== gameId
+      ) {
+        return;
+      }
+      this.applyRemoteState(msg, false);
+    }
+  }
+
+  private onSpectateMessage(gameId: string, text: string): void {
+    if (!text.trim()) {
+      if (this.session?.online?.role === 'spectator' && this.session.online.gameId === gameId) {
+        this.toast(this.copy.online.roomClosed, 'warn');
+      }
+      return;
+    }
+    const msg = parseJsonObject<RemoteStateMessage>(text);
+    if (!msg || msg.kind !== 'state') return;
+    const existing = this.session;
+    if (
+      existing?.mode === 'online' &&
+      existing.online?.role === 'spectator' &&
+      existing.online.gameId === gameId
+    ) {
+      this.applyRemoteState(msg, true);
+      return;
+    }
+    if (this.watchTimer !== null) {
+      window.clearTimeout(this.watchTimer);
+      this.watchTimer = null;
+    }
+    const presence = this.activePresence(gameId);
+    const online: OnlineContext = {
+      role: 'spectator',
+      gameId,
+      hostId: presence?.hostId ?? '',
+      clientId: this.onlineClientId,
+      selfNick: '',
+      redNick: msg.redNick || presence?.hostNick || 'Red',
+      blueNick: msg.blueNick || presence?.guestNick || 'Blue',
+      blueClientId: null,
+      status: msg.status,
+      seq: msg.seq,
+    };
+    const session: Session = {
+      mode: 'online',
+      visibility: 'hidden',
+      difficulty: 'veteran',
+      state: msg.state,
+      setupSide: null,
+      viewSide: null,
+      curtain: null,
+      selected: null,
+      selectedPieceId: null,
+      legalMoves: [],
+      swapTargets: new Set(),
+      busy: true,
+      thinking: false,
+      log: [],
+      logSeq: 0,
+      enter: true,
+      flips: new Set(),
+      online,
+    };
+    this.session = session;
+    this.modal = null;
+    this.renderModal();
+    this.screen = 'game';
+    this.focusCell = null;
+    this.lobbyBusy = false;
+    this.lobbyMessage = null;
+    this.appendLog(
+      (lang) => localize(lang, '旁观模式 · 双方棋子明示（大本营除外）', 'Spectating · all pieces visible except HQ'),
+      'system',
+    );
+    this.sound.play('click');
+    this.render();
+    this.scrollToTop();
+  }
+
+  /** Applies a host snapshot for Blue or a spectator (no local engine call). */
+  private applyRemoteState(msg: RemoteStateMessage, spectator: boolean): void {
+    const s = this.session;
+    const o = s?.online;
+    if (!s || s.mode !== 'online' || !o) return;
+    if (msg.seq <= o.seq) return;
+    o.seq = msg.seq;
+    o.status = msg.status;
+    o.redNick = msg.redNick;
+    o.blueNick = msg.blueNick;
+    s.state = msg.state;
+    s.setupSide = null;
+    s.selected = null;
+    s.selectedPieceId = null;
+    s.legalMoves = [];
+    s.swapTargets = new Set();
+    s.thinking = false;
+    s.busy = false;
+    if (spectator) {
+      s.viewSide = null;
+    } else {
+      s.viewSide = s.state.phase === 'over' ? null : 'blue';
+    }
+    if (s.state.phase === 'over' && !spectator) {
+      s.busy = true;
+      this.render();
+      this.showGameOverModal();
+      return;
+    }
+    this.render();
+  }
+
+  /** Host: applies a resignation (local Red or remote Blue) and finishes the room. */
+  private hostApplyResign(side: Side): void {
+    const s = this.session;
+    const o = s?.online;
+    if (!s || s.mode !== 'online' || o?.role !== 'red' || s.state.phase !== 'playing') return;
+    this.generation++;
+    this.pendingAI = null;
+    s.state = resign(s.state, side);
+    s.busy = true;
+    s.thinking = false;
+    s.selected = null;
+    s.selectedPieceId = null;
+    s.legalMoves = [];
+    s.swapTargets = new Set();
+    this.appendLog(
+      (lang) => LOG_TEXT[lang].resign(sideName(side, lang), sideName(other(side), lang)),
+      'gold',
+    );
+    this.revealEverything(s);
+    o.status = 'over';
+    this.render();
+    if (o.role === 'red') this.publishOnlineState();
+    this.showGameOverModal();
+  }
+
+  private handleGuestLeave(clientId: string): void {
+    const s = this.session;
+    const o = s?.online;
+    if (!s || s.mode !== 'online' || o?.role !== 'red' || o.blueClientId !== clientId) return;
+    o.blueClientId = null;
+    o.blueNick = '';
+    if (s.state.phase === 'playing') {
+      this.hostApplyResign('blue');
+      this.toast(this.copy.online.opponentLeft, 'warn');
+      return;
+    }
+    if (s.state.phase === 'over') {
+      this.publishPresence();
+      return;
+    }
+  }
+
+  private startHostHeartbeat(): void {
+    if (this.hostHeartbeat !== null) window.clearInterval(this.hostHeartbeat);
+    this.hostHeartbeat = window.setInterval(() => {
+      if (this.session?.online?.role === 'red') {
+        this.publishPresence();
+        // A new spectator may not get a broker-retained snapshot immediately;
+        // re-broadcast the current public view at the same seq every tick so it
+        // appears within one heartbeat. Existing spectators ignore equal seq.
+        this.publishSpectatorSnapshot();
+      }
+    }, 3000);
+  }
+
+  private publishPresence(): void {
+    const s = this.session;
+    const o = s?.online;
+    const net = this.onlineNet;
+    if (!s || s.mode !== 'online' || o?.role !== 'red' || !net) return;
+    const presence: GamePresence = {
+      gameId: o.gameId,
+      status: o.status,
+      hostId: o.hostId,
+      hostNick: o.redNick,
+      guestNick: o.blueNick || null,
+      ruleset: s.state.ruleset,
+      updatedAt: Date.now(),
+    };
+    this.presence.set(o.gameId, presence);
+    net.publishJson(presenceTopic(o.gameId), presence, true);
+  }
+
+  /** Host: sends the current snapshot to Blue and to the retained spectator topic. */
+  private publishOnlineState(): void {
+    const s = this.session;
+    const o = s?.online;
+    const net = this.onlineNet;
+    if (!s || s.mode !== 'online' || o?.role !== 'red' || !net) return;
+    const status: 'playing' | 'over' = s.state.phase === 'over' ? 'over' : 'playing';
+    o.status = status;
+    const seq = ++o.seq;
+    if (o.blueClientId) {
+      const stateForBlue = status === 'over' ? s.state : redactForSide(s.state, 'blue');
+      net.publishJson(blueTopic(o.gameId, o.blueClientId), {
+        kind: 'state',
+        seq,
+        status,
+        state: stateForBlue,
+        redNick: o.redNick,
+        blueNick: o.blueNick,
+      } satisfies RemoteStateMessage);
+    }
+    net.publishJson(
+      spectateTopic(o.gameId),
+      {
+        kind: 'state',
+        seq,
+        status,
+        state: redactForSpectator(s.state),
+        redNick: o.redNick,
+        blueNick: o.blueNick,
+      } satisfies RemoteStateMessage,
+      true,
+    );
+    this.publishPresence();
+  }
+
+  /** Host: re-broadcasts the public spectator snapshot without advancing seq. */
+  private publishSpectatorSnapshot(): void {
+    const s = this.session;
+    const o = s?.online;
+    const net = this.onlineNet;
+    if (!s || s.mode !== 'online' || o?.role !== 'red' || !net || !o.blueClientId) return;
+    const status: 'playing' | 'over' = s.state.phase === 'over' ? 'over' : 'playing';
+    net.publishJson(
+      spectateTopic(o.gameId),
+      {
+        kind: 'state',
+        seq: o.seq,
+        status,
+        state: redactForSpectator(s.state),
+        redNick: o.redNick,
+        blueNick: o.blueNick,
+      } satisfies RemoteStateMessage,
+      true,
+    );
+  }
+
+  /** Leaves the current online room (host closes it, Blue tells the host, spectator unsubscribes). */
+  private leaveOnline(): void {
+    const s = this.session;
+    const o = s?.online;
+    const net = this.onlineNet;
+    if (this.hostHeartbeat !== null) {
+      window.clearInterval(this.hostHeartbeat);
+      this.hostHeartbeat = null;
+    }
+    if (this.joinTimer !== null) {
+      window.clearTimeout(this.joinTimer);
+      this.joinTimer = null;
+    }
+    if (this.watchTimer !== null) {
+      window.clearTimeout(this.watchTimer);
+      this.watchTimer = null;
+    }
+    if (!o || !net) return;
+    if (o.role === 'red') {
+      net.clearRetained(presenceTopic(o.gameId));
+      net.clearRetained(spectateTopic(o.gameId));
+      net.unsubscribe(guestFilter(o.gameId));
+      if (o.blueClientId) {
+        net.publishJson(blueTopic(o.gameId, o.blueClientId), { kind: 'reject', reason: 'closed' });
+      }
+      this.presence.delete(o.gameId);
+    } else if (o.role === 'blue') {
+      net.publishJson(guestTopic(o.gameId, o.clientId), {
+        kind: 'leave',
+        gameId: o.gameId,
+        clientId: o.clientId,
+      } satisfies GuestToHostMessage);
+      net.unsubscribe(blueTopic(o.gameId, o.clientId));
+    } else {
+      net.unsubscribe(spectateTopic(o.gameId));
+    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -672,6 +1523,7 @@ export class App {
    * in-flight moves/worker replies become stale. Session is not persisted.
    */
   private goHome(): void {
+    this.leaveOnline();
     this.generation++;
     this.pendingAI = null;
     this.modal = null;
@@ -825,6 +1677,26 @@ export class App {
   private resignCurrent(): void {
     const s = this.session;
     if (!s || s.state.phase !== 'playing') return;
+    if (s.mode === 'online') {
+      const o = s.online;
+      if (!o || o.role === 'spectator') return;
+      if (o.role === 'blue') {
+        s.busy = true;
+        s.selected = null;
+        s.selectedPieceId = null;
+        s.legalMoves = [];
+        s.swapTargets = new Set();
+        this.render();
+        this.onlineNet?.publishJson(guestTopic(o.gameId, o.clientId), {
+          kind: 'resign',
+          gameId: o.gameId,
+          clientId: o.clientId,
+        } satisfies GuestToHostMessage);
+        return;
+      }
+      this.hostApplyResign('red');
+      return;
+    }
     // Invalidate any in-flight move animation / AI response so it cannot
     // overwrite the resigned position when it finishes.
     this.generation++;
@@ -872,6 +1744,17 @@ export class App {
     if (board) spawnVictoryRays(board);
     if (s.mode === 'ai') {
       this.sound.play(s.state.winner === 'red' ? 'win' : 'lose');
+    } else if (s.mode === 'online') {
+      const role = s.online?.role;
+      this.sound.play(
+        role === 'red' || role === 'blue'
+          ? s.state.winner === role
+            ? 'win'
+            : 'lose'
+          : s.state.winner === null
+            ? 'reveal'
+            : 'win',
+      );
     } else {
       this.sound.play(s.state.winner === null ? 'reveal' : 'win');
     }
@@ -901,12 +1784,18 @@ export class App {
   private handleCellClick(cell: number): void {
     const s = this.session;
     if (!s || s.curtain || s.busy || s.thinking) return;
+    if (s.mode === 'online') {
+      const o = s.online;
+      if (!o || o.role === 'spectator') return;
+      if (s.state.phase === 'setup' && s.setupSide !== o.role) return;
+    }
     if (s.state.phase === 'setup') {
       this.handleSetupClick(cell);
       return;
     }
     if (s.state.phase !== 'playing') return;
     if (s.mode === 'ai' && s.state.turn === 'blue') return;
+    if (s.mode === 'online' && s.online?.role !== s.state.turn) return;
 
     const existingMove = s.legalMoves.find((m) => m.to === cell);
     if (existingMove) {
@@ -914,6 +1803,23 @@ export class App {
       s.selected = null;
       s.selectedPieceId = null;
       s.legalMoves = [];
+      if (s.mode === 'online' && s.online?.role === 'blue') {
+        // Blue never mutates the authoritative position locally: send the
+        // intended move to the Red host and wait for the next snapshot.
+        s.busy = true;
+        const net = this.onlineNet;
+        this.sound.play('click');
+        this.render();
+        if (net) {
+          net.publishJson(guestTopic(s.online.gameId, s.online.clientId), {
+            kind: 'move',
+            gameId: s.online.gameId,
+            clientId: s.online.clientId,
+            move: existingMove,
+          } satisfies GuestToHostMessage);
+        }
+        return;
+      }
       this.sound.play('click');
       void this.runMove(existingMove);
       return;
@@ -1504,6 +2410,21 @@ export class App {
     if (!s) return;
     const gen = this.generation;
 
+    if (s.mode === 'online') {
+      s.thinking = false;
+      if (s.state.phase === 'over') {
+        s.busy = true;
+        if (s.online?.role === 'red') this.publishOnlineState();
+        this.render();
+        this.showGameOverModal();
+        return;
+      }
+      if (s.online?.role === 'red') this.publishOnlineState();
+      s.busy = false;
+      this.render();
+      return;
+    }
+
     if (s.state.phase === 'over') {
       s.busy = true;
       this.render();
@@ -1877,20 +2798,24 @@ export class App {
     // not waiting for AI, and either local (current turn player may click) or
     // AI mode while it is red's (human's) turn. This flag only influences CSS
     // affordances/aria labels; handleCellClick performs the authoritative guard.
+    const isSpectator = s.mode === 'online' && s.online?.role === 'spectator';
     const canControl =
       state.phase === 'playing' &&
       !s.busy &&
       !s.curtain &&
       !s.thinking &&
-      (s.mode === 'local' || state.turn === 'red');
+      (s.mode === 'local' ||
+        (s.mode === 'ai' && state.turn === 'red') ||
+        (s.mode === 'online' && !isSpectator && s.online?.role === state.turn));
     const boardInner = renderBoardInner({
       state,
-      viewSide: s.viewSide,
+      viewSide: isSpectator ? null : s.viewSide,
+      spectator: isSpectator,
       lang: this.lang,
-      selected: s.selected,
-      selectedPieceId: s.selectedPieceId,
-      legalMoves: state.phase === 'playing' ? s.legalMoves : null,
-      swapTargets: state.phase === 'setup' ? s.swapTargets : null,
+      selected: isSpectator ? null : s.selected,
+      selectedPieceId: isSpectator ? null : s.selectedPieceId,
+      legalMoves: state.phase === 'playing' && !isSpectator ? s.legalMoves : null,
+      swapTargets: state.phase === 'setup' && !isSpectator ? s.swapTargets : null,
       flipIds: flips,
       entering: enter,
       canControl,
@@ -1955,14 +2880,23 @@ export class App {
     if (phase === 'setup') status = tb.statusSetup(sideName(s.setupSide ?? 'red', this.lang));
     else if (phase === 'over') status = tb.statusOver;
     else status = tb.statusTurn(sideName(s.state.turn, this.lang), s.state.moveNo + 1);
+    if (s.mode === 'online' && s.online?.status === 'waiting-blue') {
+      status = this.copy.online.waitingBlueShort;
+    }
     const ruleTag = s.state.ruleset === 'modern' ? c.ruleset.modernShort : c.ruleset.classicShort;
     const aiName = aiCopy(AI_LEVELS[s.difficulty], this.lang).name;
     const modeLabel =
       s.mode === 'ai'
         ? tb.modeAi(ruleTag, aiName)
-        : s.visibility === 'open'
-          ? tb.modeLocal(ruleTag, tb.open)
-          : tb.modeLocal(ruleTag, tb.hidden);
+        : s.mode === 'online' && s.online
+          ? tb.modeOnline(
+              s.online.gameId,
+              s.online.redNick || this.copy.online.waitingNick,
+              s.online.blueNick || this.copy.online.waitingNick,
+            )
+          : s.visibility === 'open'
+            ? tb.modeLocal(ruleTag, tb.open)
+            : tb.modeLocal(ruleTag, tb.hidden);
     return `
       <header class="topbar">
         <button type="button" class="brand brand--button" data-action="request-home" aria-label="${tb.ariaHome}">
@@ -1997,6 +2931,19 @@ export class App {
         <span>${u.setup(sideName(side, this.lang), ruleTag)}</span>
         <span class="under-board__sep"></span>
         <span class="under-board__muted">${u.swapHint}</span>
+      </div>`;
+    }
+    if (s.mode === 'online' && s.online) {
+      const spectator = s.online.role === 'spectator';
+      const text =
+        s.online.status === 'waiting-blue'
+          ? this.copy.online.waitingBlueShort
+          : spectator
+            ? this.copy.online.spectatorHint
+            : u.hidden;
+      return `<div class="under-board">
+        ${icon(spectator ? 'eye' : 'eyeOff')}
+        <span>${ruleTag} · ${s.online.gameId} · ${text}</span>
       </div>`;
     }
     let text = '';
@@ -2142,20 +3089,29 @@ export class App {
     const active = s.state.phase === 'playing' && s.state.turn === side;
     const setting = s.state.phase === 'setup' && s.setupSide === side;
     const isAi = s.mode === 'ai' && side === 'blue';
+    const online = s.mode === 'online' ? s.online : undefined;
     const c = this.copy.player;
     const ai = aiCopy(AI_LEVELS[s.difficulty], this.lang);
     const name = isAi
       ? c.blueAi(ai.name)
-      : side === 'red'
-        ? s.mode === 'ai'
-          ? c.redYou
-          : c.redHuman
-        : c.blueHuman;
+      : online
+        ? (side === 'red' ? online.redNick : online.blueNick) || c.waitingNick
+        : side === 'red'
+          ? s.mode === 'ai'
+            ? c.redYou
+            : c.redHuman
+          : c.blueHuman;
     const role = isAi
       ? `${ai.tagline} · ${ai.rank}`
-      : side === 'red'
-        ? c.roleRed
-        : c.roleBlue;
+      : online
+        ? online.role === side
+          ? localize(this.lang, '这是你 · 联机对局', 'This is you · Online duel')
+          : side === 'red'
+            ? c.roleRed
+            : c.roleBlue
+        : side === 'red'
+          ? c.roleRed
+          : c.roleBlue;
     const thinking = active && isAi && s.thinking;
     return `
       <div class="player-card player-card--${side}${active ? ' is-active' : ''}${setting ? ' is-setting' : ''}">
@@ -2181,6 +3137,9 @@ export class App {
     const state = s.state;
     const c = this.copy.battle;
     const activeSide = state.turn;
+    const online = s.mode === 'online' ? s.online : undefined;
+    const spectating = online?.role === 'spectator';
+    const waitingBlue = online?.role === 'red' && online.status === 'waiting-blue';
     const isAiThinking = s.mode === 'ai' && s.thinking && activeSide === 'blue' && state.phase === 'playing';
     let title = '';
     let hint = '';
@@ -2190,12 +3149,22 @@ export class App {
     } else if (isAiThinking) {
       title = c.titleAiThinking;
       hint = c.hintAiThinking;
+    } else if (spectating) {
+      title = this.copy.online.spectatorTitle;
+      hint = this.copy.online.spectatorHint;
+    } else if (waitingBlue) {
+      title = this.copy.online.waitingBlueTitle;
+      hint = this.copy.online.waitingBlueText;
     } else if (s.mode === 'ai') {
       title = c.titleYourMove;
       hint = c.hintYourMove;
     } else {
       title = c.titleTurn(sideName(activeSide, this.lang));
-      hint = s.visibility === 'hidden' ? c.hintHidden : c.hintOpen;
+      hint = online
+        ? localize(this.lang, '联机暗棋 · 只有你能看到己方棋子。', 'Online hidden play · only you can see your own pieces.')
+        : s.visibility === 'hidden'
+          ? c.hintHidden
+          : c.hintOpen;
     }
     // Selection can point at a Modern camp stack; look up the exact piece id
     // there instead of reading state.cells (which is null for camps).
@@ -2231,10 +3200,23 @@ export class App {
           <span class="selection-chip__meta">${c.moveCount(s.legalMoves.length)}${inCampStack ? c.cycleHint : ''}</span>
         </div>
       `;
+    } else if (spectating || waitingBlue) {
+      selectionHtml = `<div class="turn-hint turn-hint--subtle">${icon(spectating ? 'eye' : 'eyeOff')} ${hint}</div>`;
     } else if (!isAiThinking && state.phase === 'playing') {
       selectionHtml = `<div class="turn-hint turn-hint--subtle">${icon('hand')} ${hint}</div>`;
     }
     const turn = state.phase === 'playing' ? activeSide : 'red';
+    const actionsHtml =
+      spectating || waitingBlue
+        ? ''
+        : `<div class="battle-actions">
+        <button type="button" class="btn btn--ghost btn--danger-ghost" data-action="request-resign">${icon('flag')}<span>${c.resign}</span></button>
+        ${
+          s.mode === 'online'
+            ? ''
+            : `<button type="button" class="btn btn--ghost" data-action="request-new">${icon('retry')}<span>${c.redeploy}</span></button>`
+        }
+      </div>`;
     return `
       <section class="panel panel--turn panel--enter panel--turn-${turn}${isAiThinking ? ' is-thinking' : ''}">
         <p class="panel__eyebrow"><span class="eyebrow-line"></span>${isAiThinking ? 'ENEMY THINKING' : 'CURRENT TURN'}</p>
@@ -2251,10 +3233,7 @@ export class App {
         <div class="player-stack__vs">VS<span>${c.moveLabel(state.moveNo)}</span></div>
         ${this.playerCardMarkup('red')}
       </div>
-      <div class="battle-actions">
-        <button type="button" class="btn btn--ghost btn--danger-ghost" data-action="request-resign">${icon('flag')}<span>${c.resign}</span></button>
-        <button type="button" class="btn btn--ghost" data-action="request-new">${icon('retry')}<span>${c.redeploy}</span></button>
-      </div>
+      ${actionsHtml}
       <section class="panel panel--saying">
         <span class="saying__tag">${icon('swords')} ${c.sayingTag}</span>
         <p>${TIPS[this.lang][(state.moveNo + 1) % TIPS[this.lang].length]}</p>
@@ -2324,7 +3303,7 @@ export class App {
             ${this.languageButtonMarkup()}
             <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="${this.sound.enabled ? c.common.soundMute : c.common.soundUnmute}" aria-pressed="${this.sound.enabled}">${icon(this.sound.enabled ? 'sound' : 'mute')}</button>
             <button type="button" class="nav-link" data-action="open-rules">${icon('book')}<span>${h.manual}</span></button>
-            <button type="button" class="nav-link nav-link--accent" data-action="open-ai"><span>${h.startGame}</span>${icon('arrowRight')}</button>
+            <button type="button" class="nav-link nav-link--accent" data-action="open-online"><span>${h.startGame}</span>${icon('arrowRight')}</button>
           </nav>
         </header>
         <main class="hero">
@@ -2336,12 +3315,11 @@ export class App {
             </h1>
             <p class="hero__lede">${h.lede}</p>
             <div class="hero__modes">
-              <button type="button" class="mode-card mode-card--local mode-card--construction" disabled aria-disabled="true" title="${h.localUnavailable}">
+              <button type="button" class="mode-card mode-card--online" data-action="open-online">
                 <span class="mode-card__icon">${icon('swords')}</span>
                 <span class="mode-card__body">
                   <span class="mode-card__kicker">${h.localKicker}</span>
                   <span class="mode-card__desc">${h.localDesc}</span>
-                  <span class="mode-card__sign">${icon('cone')}<span>${h.underConstruction}</span></span>
                 </span>
                 <span class="mode-card__arrow">${icon('arrowRight')}</span>
               </button>
@@ -2435,6 +3413,12 @@ export class App {
     } else if (modal.type === 'ai-options') {
       body = this.aiOptionsMarkup();
       extraClass = 'modal--options';
+    } else if (modal.type === 'online-entry') {
+      body = this.onlineEntryMarkup();
+      extraClass = 'modal--online';
+    } else if (modal.type === 'online-lobby') {
+      body = this.onlineLobbyMarkup();
+      extraClass = 'modal--online modal--online-lobby';
     } else if (modal.type === 'confirm') {
       body = `
         <div class="modal__confirm-icon">${icon(modal.danger ? 'info' : 'shield')}</div>
@@ -2470,6 +3454,123 @@ export class App {
       window.setTimeout(() => dialog.focus({ preventScroll: true }), 20);
     }
     if (modal.type === 'gameover') this.launchOverlayConfetti();
+  }
+
+  /** Online entry: nickname (suggested WWII commanders or free text) + role choice. */
+  private onlineEntryMarkup(): string {
+    const c = this.copy.online;
+    const options = GENERAL_NAMES.map((general) => {
+      const name = this.lang === 'zh' ? general.zh : general.en;
+      return `<option value="${escapeHtml(name)}"></option>`;
+    }).join('');
+    const chips = GENERAL_NAMES.map((general) => {
+      const name = this.lang === 'zh' ? general.zh : general.en;
+      const title = this.lang === 'zh' ? general.zhTitle : general.enTitle;
+      return `<button type="button" class="general-chip" data-action="pick-general" data-name="${escapeHtml(name)}" title="${escapeHtml(title)}">
+        <strong>${escapeHtml(name)}</strong><small>${escapeHtml(title)}</small>
+      </button>`;
+    }).join('');
+    return `
+      <button type="button" class="modal__close" data-action="close-modal" aria-label="${this.copy.common.close}">${icon('close')}</button>
+      <p class="modal__eyebrow"><span class="eyebrow-line"></span>ONLINE MAN-VS-MAN</p>
+      <h2 class="modal__title" id="modal-title">${c.entryTitle}</h2>
+      <p class="modal__desc">${c.entryDesc}</p>
+      ${this.rulesetPickerMarkup()}
+      <div class="online-nick">
+        <label class="online-nick__label" for="online-nickname">${c.nickLabel}</label>
+        <input
+          id="online-nickname"
+          class="online-nick__input"
+          type="text"
+          maxlength="24"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="${escapeHtml(c.nickPlaceholder)}"
+          value="${escapeHtml(this.nicknameDraft)}"
+          list="online-general-names"
+        />
+        <datalist id="online-general-names">${options}</datalist>
+        <p class="online-nick__hint">${icon('info')} ${c.nickHint}</p>
+      </div>
+      <div class="online-generals__head">
+        <strong>${c.generalsLabel}</strong>
+        <span>${c.generalsHint}</span>
+      </div>
+      <div class="general-list" role="group" aria-label="${c.generalsLabel}">${chips}</div>
+      <div class="modal__actions online-entry__actions">
+        <button type="button" class="btn btn--primary" data-action="online-continue">${icon('swords')}<span>${c.enterAsPlayer}</span></button>
+        <button type="button" class="btn btn--ghost" data-action="online-spectate">${icon('eye')}<span>${c.enterAsSpectator}</span></button>
+      </div>
+      <p class="modal__footnote">${icon('info')} ${c.noNicknameNote}</p>
+    `;
+  }
+
+  /** Game01–Game99 lobby: host/join/watch depending on nickname and live presence. */
+  private onlineLobbyMarkup(): string {
+    const c = this.copy.online;
+    const player = !this.lobbyAsSpectator;
+    const netStatus = this.onlineNet?.status ?? this.lobbyStatus;
+    const ready = netStatus === 'online' && !this.lobbyBusy;
+    let liveCount = 0;
+    const cards = GAME_IDS.map((gameId) => {
+      const presence = this.activePresence(gameId);
+      let action = '';
+      let label = '';
+      let state = 'free';
+      let selectable = ready;
+      if (!presence) {
+        state = 'free';
+        label = player ? c.slotFreePlayer : c.slotFreeSpectator;
+        action = player ? 'host-game' : '';
+        selectable = ready && player;
+      } else if (presence.status === 'waiting-blue') {
+        state = 'waiting';
+        label = player ? c.slotWaiting : c.slotWaitingSpectator;
+        action = player ? 'join-game' : '';
+        selectable = ready && player;
+      } else if (presence.status === 'playing' || presence.status === 'over') {
+        if (presence.status === 'playing') liveCount++;
+        state = presence.status === 'over' ? 'over' : 'live';
+        label = presence.status === 'over' ? c.slotOver : player ? c.slotPlayingPlayer : c.slotPlayingSpectator;
+        action = 'watch-game';
+        selectable = ready;
+      } else {
+        state = 'setting';
+        label = c.slotSetting;
+        selectable = false;
+      }
+      const names = presence
+        ? `<span class="game-slot__names">${escapeHtml(presence.hostNick)}${presence.guestNick ? ` vs ${escapeHtml(presence.guestNick)}` : ''}</span>`
+        : '';
+      return `<button type="button" class="game-slot game-slot--${state}" data-action="${selectable ? action : ''}" data-game="${gameId}" ${selectable ? '' : 'disabled'}>
+        <span class="game-slot__id">${gameId}</span>
+        <span class="game-slot__state">${escapeHtml(label)}</span>
+        ${names}
+      </button>`;
+    }).join('');
+
+    let connection = '';
+    if (this.lobbyBusy || netStatus === 'connecting') {
+      connection = `<div class="online-status online-status--busy" role="status"><span class="online-spinner" aria-hidden="true"></span><span>${escapeHtml(this.lobbyMessage ?? c.lobbyConnecting)}</span></div>`;
+    } else if (netStatus !== 'online') {
+      connection = `<div class="online-status online-status--error" role="alert">${icon('info')}<span>${escapeHtml(this.lobbyError ?? c.lobbyConnectFailed)}</span><button type="button" class="btn btn--ghost btn--sm" data-action="online-retry">${c.retry}</button></div>`;
+    } else {
+      connection = `<div class="online-status online-status--ok" role="status"><span class="online-dot" aria-hidden="true"></span><span>${c.connected} · ${c.lobbyLive(liveCount)}</span></div>`;
+    }
+
+    return `
+      <button type="button" class="modal__close" data-action="close-modal" aria-label="${this.copy.common.close}">${icon('close')}</button>
+      <p class="modal__eyebrow"><span class="eyebrow-line"></span>ONLINE LOBBY</p>
+      <h2 class="modal__title" id="modal-title">${c.lobbyTitle}</h2>
+      <div class="online-lobby__identity">
+        <span class="chip">${player ? c.lobbyPlayerBadge : c.lobbySpectatorBadge}</span>
+        <strong>${player ? escapeHtml(this.lobbyNickname) : c.lobbySpectator}</strong>
+        <button type="button" class="text-link online-lobby__back" data-action="online-back">${c.back}</button>
+      </div>
+      ${connection}
+      <p class="online-lobby__tip">${icon('info')} ${player ? c.quickStartNote : c.noLiveGames}</p>
+      <div class="game-grid" role="group" aria-label="${c.lobbyTitle}">${cards}</div>
+    `;
   }
 
   /** Choice dialog for local mode plus Classic/Modern rule-set picker. */
@@ -2713,7 +3814,11 @@ export class App {
       </div>
       <div class="modal__actions gameover__actions">
         <button type="button" class="btn btn--ghost" data-action="go-home">${icon('home')}<span>${c.goHome}</span></button>
-        <button type="button" class="btn btn--primary btn--gold" data-action="rematch">${icon('retry')}<span>${c.rematch}</span></button>
+        ${
+          s.mode === 'online'
+            ? ''
+            : `<button type="button" class="btn btn--primary btn--gold" data-action="rematch">${icon('retry')}<span>${c.rematch}</span></button>`
+        }
       </div>
       <p class="gameover__foot">${icon('eye')} ${c.footer}</p>
     `;

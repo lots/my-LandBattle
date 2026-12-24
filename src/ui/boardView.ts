@@ -61,6 +61,11 @@ export interface BoardRenderOptions {
   viewSide: Side | null;
   /** Active UI language for accessible labels (does not change piece identity markup). */
   lang?: Language;
+  /**
+   * Online spectator: every piece is face-up except pieces on any Headquarters
+   * cell, which stay hidden backs. Ignored for normal players.
+   */
+  spectator?: boolean;
   /** Cell index of the currently selected piece, or null. */
   selected: number | null;
   /**
@@ -169,6 +174,11 @@ function isVisible(piece: Piece, viewSide: Side | null): boolean {
   return piece.revealed;
 }
 
+/** Spectator rule: faces are public everywhere except Headquarters cells. */
+function spectatorHidden(cell: number, spectator: boolean | undefined): boolean {
+  return !!spectator && HQ_SET.has(cell);
+}
+
 /**
  * Accessible name for a cell button. It must describe only what the viewer is
  * allowed to see — never use KIND_INFO for an unrevealed enemy here.
@@ -179,6 +189,7 @@ function ariaLabelForCell(
   viewSide: Side | null,
   canControl: boolean,
   lang: Language,
+  spectator: boolean | undefined,
 ): string {
   const kindText = CAMPS.has(cell)
     ? localize(lang, '行营', 'Camp')
@@ -187,10 +198,11 @@ function ariaLabelForCell(
       : localize(lang, '兵站', 'Station');
   const occupants = piecesAt(state, cell);
   if (occupants.length === 0) return localize(lang, `空${kindText}`, `Empty ${kindText.toLowerCase()}`);
+  const seatHidden = spectatorHidden(cell, spectator);
   if (state.ruleset === 'modern' && CAMPS.has(cell)) {
     // Camp stack: describe every piece the viewer is allowed to know about.
     const parts = occupants.map((piece) => {
-      if (!isVisible(piece, viewSide)) return localize(lang, `${sideName(piece.side, 'zh')}暗子`, `${sideName(piece.side, 'en')} hidden piece`);
+      if (seatHidden || !isVisible(piece, viewSide)) return localize(lang, `${sideName(piece.side, 'zh')}暗子`, `${sideName(piece.side, 'en')} hidden piece`);
       const hp = piece.health !== undefined ? localize(lang, `，生命 ${piece.health}%`, `, health ${piece.health}%`) : '';
       return localize(
         lang,
@@ -205,7 +217,7 @@ function ariaLabelForCell(
     );
   }
   const piece = occupants[0]!;
-  if (isVisible(piece, viewSide)) {
+  if (!seatHidden && isVisible(piece, viewSide)) {
     const hp =
       state.ruleset === 'modern' && piece.health !== undefined
         ? localize(lang, `，生命 ${piece.health}%`, `, health ${piece.health}%`)
@@ -239,7 +251,7 @@ function pieceMarkup(
   stackSize: number,
 ): string {
   const point = cellPoint(cell);
-  const faceUp = isVisible(piece, options.viewSide);
+  const faceUp = !spectatorHidden(cell, options.spectator) && isVisible(piece, options.viewSide);
   const isSelected =
     options.selectedPieceId !== undefined && options.selectedPieceId !== null
       ? piece.id === options.selectedPieceId
@@ -365,6 +377,7 @@ export function renderBoardInner(options: BoardRenderOptions): string {
         viewSide,
         canControl,
         lang,
+        options.spectator,
       )}"><span class="node__label">${label}</span></button>`,
     );
   }
