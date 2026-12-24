@@ -48,8 +48,6 @@ export interface GeneralName {
 
 /** Suggested commander names for the nickname picker (WWII, Chinese included). */
 export const GENERAL_NAMES: readonly GeneralName[] = [
-  { zh: '毛泽东', en: 'Mao Zedong', zhTitle: '中共中央主席', enTitle: 'CPC Chairman' },
-  { zh: '蒋介石', en: 'Chiang Kai-shek', zhTitle: '国民政府军事委员会委员长', enTitle: 'Nationalist Military Affairs Commission Chairman' },
   { zh: '朱德', en: 'Zhu De', zhTitle: '八路军总司令', enTitle: 'Eighth Route Army Commander-in-Chief' },
   { zh: '彭德怀', en: 'Peng Dehuai', zhTitle: '八路军副总司令', enTitle: 'Deputy Commander-in-Chief, Eighth Route Army' },
   { zh: '左权', en: 'Zuo Quan', zhTitle: '八路军副参谋长', enTitle: 'Deputy Chief of Staff, Eighth Route Army' },
