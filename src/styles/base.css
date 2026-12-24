@@ -1,0 +1,469 @@
+/* ==========================================================================
+   base.css — design tokens, reset, shared UI primitives
+   --------------------------------------------------------------------------
+   Import order in src/main.ts is: base → home → board → game → overlays.
+   Everything is global CSS (no CSS modules/scoping), so:
+   - keep component class names prefixed (brand__, btn--, toast--, ...);
+   - element/button resets here are intentional; component styles refine them;
+   - :root custom properties are the single palette/font source. Change a token
+     here to restyle every screen consistently.
+   Also defined here: .icon sizing, .eyebrow shared label, .brand logo block,
+   shared .btn / .icon-btn / .chip variants, #toast-root and the global
+   prefers-reduced-motion override (JS animations check the same preference in
+   ui/effects.ts and ui/ambient.ts).
+   ========================================================================== */
+:root {
+  --bg-0: #070b10;
+  --bg-1: #0c1219;
+  --bg-2: #111a23;
+  --bg-3: #17232e;
+  --gold: #e8bf78;
+  --gold-bright: #f8df9f;
+  --gold-deep: #b18344;
+  --paper: #f2e3c2;
+  --paper-deep: #e4cda3;
+  --red: #d44a3e;
+  --red-soft: #f08a76;
+  --red-deep: #8e221d;
+  --blue: #4d8cc4;
+  --blue-soft: #8bc6f2;
+  --blue-deep: #193b57;
+  --text: #f1e7d4;
+  --muted: #b2a58f;
+  --dim: #82786a;
+  --line: rgba(232, 204, 156, 0.13);
+  --font-ui: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+  --font-display: "STKaiti", "KaiTi", "Kaiti SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif;
+  --font-num: Georgia, "Times New Roman", serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+  background-color: var(--bg-1);
+  background-image:
+    radial-gradient(1100px 780px at 15% -10%, rgba(37, 58, 77, 0.82) 0%, transparent 60%),
+    radial-gradient(900px 720px at 102% 105%, rgba(73, 40, 24, 0.72) 0%, transparent 58%),
+    linear-gradient(158deg, #080d13 0%, #0d141c 44%, #080c11 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+body[data-screen="game"] {
+  overflow: hidden;
+}
+
+body.has-modal {
+  overflow: hidden;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+h1, h2, h3, h4, p {
+  margin-top: 0;
+}
+
+img, svg {
+  display: block;
+}
+
+::selection {
+  background: rgba(232, 188, 112, 0.35);
+  color: #fff8ea;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(214, 174, 112, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(214, 174, 112, 0.3);
+  border-radius: 999px;
+}
+
+.icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -0.18em;
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+}
+
+.ambient-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin: 0 0 1.1em;
+  color: var(--gold);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.eyebrow-line {
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  flex: none;
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.brand__seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 10px;
+  color: #fbe7c5;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(145deg, #b3332c 0%, #7d1d18 55%, #5d1411 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 160, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 2px rgba(40, 6, 2, 0.6);
+}
+
+.brand__seal::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(255, 225, 170, 0.32);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.brand__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brand__text strong {
+  font-family: var(--font-display);
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.1;
+  color: #f7e9d2;
+  white-space: nowrap;
+}
+
+.brand__text small {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.5rem;
+  letter-spacing: 0.3em;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.brand--button {
+  border-radius: 10px;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  padding: 0.82em 1.15em;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.22s ease,
+    background 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn--primary {
+  color: #241708;
+  background: linear-gradient(135deg, #f6d794 0%, #e2b66b 46%, #c18d44 100%);
+  box-shadow:
+    0 10px 24px rgba(190, 137, 63, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(96, 54, 10, 0.28);
+}
+
+.btn--primary:hover {
+  box-shadow:
+    0 14px 30px rgba(205, 148, 68, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(96, 54, 10, 0.24);
+}
+
+.btn--gold {
+  color: #231606;
+  background: linear-gradient(135deg, #ffe3a3 0%, #eec474 50%, #c9954a 100%);
+}
+
+.btn--ghost {
+  color: #e8d9c0;
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(236, 212, 169, 0.17);
+}
+
+.btn--ghost:hover {
+  background: rgba(255, 255, 255, 0.075);
+  border-color: rgba(236, 212, 169, 0.32);
+}
+
+.btn--danger {
+  color: #fff2e6;
+  background: linear-gradient(135deg, #d2604e, #93281e);
+  box-shadow: 0 10px 22px rgba(160, 50, 35, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.btn--danger-ghost {
+  color: #e9a89b;
+  background: rgba(203, 86, 68, 0.045);
+  border-color: rgba(205, 90, 75, 0.22);
+}
+
+.btn--danger-ghost:hover {
+  color: #ffc4b6;
+  background: rgba(205, 90, 75, 0.13);
+  border-color: rgba(205, 90, 75, 0.4);
+}
+
+.btn--xl {
+  padding: 1em 1.8em;
+  border-radius: 999px;
+  font-size: 1.02rem;
+  letter-spacing: 0.07em;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  color: #c8b9a1;
+  border: 1px solid rgba(232, 204, 156, 0.13);
+  background: rgba(255, 255, 255, 0.035);
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.icon-btn:hover {
+  color: var(--gold-bright);
+  background: rgba(232, 188, 112, 0.1);
+  border-color: rgba(232, 188, 112, 0.3);
+  transform: translateY(-1px);
+}
+
+.icon-btn.is-muted {
+  color: var(--dim);
+}
+
+.icon-btn.lang-btn {
+  width: auto;
+  min-width: 36px;
+  padding: 0 0.58em;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--gold);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  transition: color 0.2s ease;
+}
+
+.text-link:hover {
+  color: var(--gold-bright);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.3em 0.65em;
+  border: 1px solid rgba(235, 202, 144, 0.14);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 0.68rem;
+  line-height: 1.2;
+  background: rgba(235, 202, 144, 0.06);
+}
+
+.chip--tiny {
+  padding: 0.25em 0.55em;
+  font-family: var(--font-num);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+/* ---------- Toast ---------- */
+#toast-root {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  z-index: 320;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 92vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.78em 1.15em;
+  border: 1px solid rgba(232, 195, 126, 0.28);
+  border-radius: 999px;
+  background: rgba(12, 19, 26, 0.95);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  color: #f4e7d2;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  backdrop-filter: blur(12px);
+}
+
+.toast.is-in {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.toast.is-out {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+}
+
+.toast .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--gold);
+}
+
+.toast--warn {
+  border-color: rgba(235, 164, 90, 0.42);
+  color: #ffddb3;
+}
+
+.toast--success {
+  border-color: rgba(232, 195, 126, 0.45);
+}
+
+@media (max-width: 1000px) {
+  body[data-screen="game"] {
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

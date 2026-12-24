@@ -1,0 +1,558 @@
+# Maintainer’s Guide — 陆战军棋
+
+This guide is for the next developer who has to change, debug or extend the game. Read it before touching the engine or the UI. The source files also have module-level comments; this document is the map that ties them together.
+
+The app is **vanilla HTML5 + CSS + TypeScript** built by Vite. There is no UI framework, no state library, no CSS framework, no external fonts/images and no runtime dependency on a backend. The interface is **bilingual (简体中文 default / English)** via `src/ui/i18n.ts`; all functional UI copy must exist in both languages.
+
+> **First principle:** the rules live in `src/engine/`. The UI never decides what is legal. `src/ui/app.ts` is a stateful controller around that pure engine. If you find yourself writing a rule inside `app.ts`, move it into `engine/rules.ts` (or `setup.ts`) and add a unit test. **`GameState` now has two rule sets (`ruleset: 'classic' | 'modern'`).** Modern camp occupants are NOT in `state.cells`; always use `engine/occupancy.ts` helpers instead of scanning cells directly (details in §2.1 and §3).
+
+---
+
+## 1. Five-minute orientation
+
+```text
+User click
+   │
+   ▼
+App (src/ui/app.ts)  ── delegates [data-action] clicks → handleAction()
+   │
+   ├─ reads rules: engine.rules.getLegalMoves / allLegalMoves / applyMove / resign
+   ├─ renders all HTML: app.render(), boardView.renderBoardInner()
+   ├─ localizes copy: ui/i18n.ts COPY[this.lang], localize(), kindName(), sideName()
+   ├─ sequences animations: ui/effects.ts (Web Animations API)
+   ├─ asks AI: new Worker(aiWorker.ts) → chooseAIMove() → same runMove() path
+   └─ stores shell state: screen/session/modal/generation/pendingAI
+```
+
+| Layer | Files | What it knows | What it must NOT do |
+|---|---|---|---|
+| Rules + AI | `src/engine/*.ts` except tests | `GameState` (incl. ruleset/health/camp stacks), moves, geometry, sampling, injected RNG | Touch DOM, timers, CSS, `window` |
+| Board markup | `src/ui/boardView.ts` | GameState → HTML strings; visibility rule | Mutate state, attach handlers |
+| Localization | `src/ui/i18n.ts` | EN/中文 copy, localStorage preference, labels, log factories | Read hidden game state; decide rules |
+| Effects | `src/ui/effects.ts` | Board DOM → WAAPI animations/particles | Change game state |
+| Controller | `src/ui/app.ts` | Everything: session, modal, render, async flow | Re-implement rules; leak hidden kinds |
+| Presentation | `src/styles/*.css` | Layout, themes, keyframes, breakpoints | Depend on JS internals beyond documented classes |
+| Entry | `src/main.ts`, `index.html` | Mount points | Logic |
+| Dev tools | `scripts/*`, tests, config | QA / benchmarking | Ship to users |
+
+**Run it:** `npm run dev` (or double-click `play.bat`). `npm test` for the 77 Vitest tests. `npm run build` for the production bundle. See [README.md](../README.md) (Chinese) / [README.en.md](../README.en.md) (English) for commands and screenshots.
+
+---
+
+## 2. Mental model
+
+### 2.1 `GameState` (the authoritative game)
+
+Defined in `src/engine/types.ts`. Read its file comment first.
+
+- **60 cells**, row-major: `cell = row * 5 + col`; `idx(row, col)` in `board.ts`. Rows 0–5 = blue half, 6–11 = red half. Red is bottom/human/always first.
+- **`ruleset: 'classic' | 'modern'`** is required and immutable for a game. The pre-game dialog stores its choice in `App.pendingRuleset` and passes it into `startGame(...)`; `state.ruleset` is copied through rematch/new-game configs. Everything from movement to AI evaluation must branch on this field, never on a UI toggle.
+- **`cells: (Piece | null)[]`** always length 60. This is the sole occupancy storage in Classic. In Modern, `cells[camp]` is always `null`: all pieces physically in any camp live in **`campStacks?: Record<number, Piece[]>`** (Modern initialises `{}`; Classic leaves it `undefined`). A camp stack is an array in order, last = top, unlimited same-side occupancy. Never read `cells[cell]` when asking "what is at this cell?" — use `piecesAt(state, cell)`; never count pieces by iterating `cells` — use `forEachBoardPiece(state, cb)` / `collectBoardPieces` / `countAlive(state, side)`.
+- **Occupancy helpers (`src/engine/occupancy.ts`)**: `piecesAt`, `forEachBoardPiece`, `collectBoardPieces`, `countAlive`, `pieceForMove`, `cloneCampStacks`, `pushCampPiece`, `removeCampPiece`. `applyMove` removes a moving piece from its origin camp stack; `getLegalMoves`/`allLegalMoves` iterate stacks; `pieceForMove` resolves `move.pieceId`. If you add a new consumer that scans `cells`, Modern camp pieces will silently disappear from it.
+- **`turn`** is whose turn it is while `phase === 'playing'`; always `'red'` during setup.
+- **`phase`**: `setup → playing → over`.
+- **`winner` / `reason`**: set when `phase === 'over'`. `winner === null` + `reason === 'draw'` is the only draw state.
+- **`moveNo`**: count of completed plies (one move = one ply). The topbar shows `moveNo + 1` while playing, meaning "next move number"; game over shows the completed count. Don't confuse the two when editing labels.
+- **`idlePlies`**: consecutive quiet plies with no battle. In code the variable is `capturedAny`, set whenever a defender was present (so a Modern damage-only exchange also resets it); reaching `MAX_IDLE_PLIES = 160` ends in a draw.
+- **`lastMove`**: last applied `Move` (for markers/route trail); `null` at start.
+- **`dead`**: removed pieces. Battle casualties are stored revealed (in Modern, copies carry their final health, usually 0). Used for statistics and AI count bookkeeping.
+- **`Piece`**: `{id, side, kind, revealed, hasMoved}` plus optional **`health?: number`**. `id` is generated as `${side}-${startingCell}`, stays with the piece through swaps/moves, and is used as a DOM selector (`.piece[data-piece-id="..."]`). Do not create two live pieces with the same id. Modern regular pieces are made by `setup.makePiece()` with `health: 100`; Modern bombs/mines/flags have `health === undefined` because they never use health combat. Classic sets no health fields at all. Health is an integer 0–100, and 0-health pieces never remain on the board. Tests/setup code should use `makePiece`, not object literals, when constructing Modern pieces.
+- **`Move.pieceId?: string`** — generated moves always include the moving piece's id (Classic too). In Modern a cell can contain several camp pieces, so `getLegalMoves(state, campCell, pieceId)` needs it; `applyMove` uses `pieceForMove(state, move)` for the same reason. All code comparing moves for equality (e.g. AI Worker replies in `processAIMove`) must compare `pieceId` as well as from/to.
+- **Language-neutral corner badges (R2).** `KIND_INFO[kind]` carries `symbol`, `nameEn` and `blurbEn` (plus Chinese `name`/`blurb`): ranked pieces use `'9'` Commander … `'1'` Engineer (comparable rank numbers), specials use `'B'` Bomb / `'M'` Mine / `'F'` Flag. `boardView.pieceMarkup()` emits `.piece__glyph.piece__glyph--badge` for EVERY face-up tile; hidden backs return before glyph markup so no symbol/name leaks. The Chinese name remains centred. `ariaLabelForCell()` is localized via `kindName/sideName` and includes the English name/symbol, the manual's `insigniaKey` shows both, and the battle quick-help has an English `Corner badge` sentence. `AI_LEVELS` likewise carries `nameEn/rankEn/taglineEn/descriptionEn`; use `aiCopy(level, lang)`. Add all language fields when adding a kind/level; don't reuse a symbol. `explainSwap(state,a,b,side,lang='zh')` owns localized deployment-rejection reasons.
+  - `revealed` means **public to both players**.
+  - `hasMoved` is a one-way latch (never reset). Belief sampling relies on it: mines/flags can never have moved.
+
+**Immutability rule.** `applyMove`, `trySwapSetup`, `resign`, layout helpers etc. never mutate their input `GameState` or its `Piece` objects. They shallow-copy arrays and clone the pieces whose fields change — **and clone `campStacks` with `cloneCampStacks` before mutating any stack**. This lets the UI keep a pre-move snapshot (`outcome.attacker`, `outcome.defender`), and lets the AI branch thousands of simulations safely. If you add a function, follow that pattern; if you clone by spreading a state, remember to also copy swapped/changed pieces.
+
+### 2.2 `Session` (UI-only state)
+
+`Session` lives in `app.ts` and wraps `state` with presentation fields. It is not persisted and not part of the engine.
+
+| Field | Meaning / why it exists |
+|---|---|
+| `mode`, `visibility`, `difficulty` | Fixed for the whole game. AI mode forces `hidden`. Rematch reuses these three values **and `state.ruleset`**. |
+| `state` | The current `GameState`. Only `commitOutcome`, `resignCurrent`, setup helpers and shutdown mutate it. |
+| `setupSide` | `'red' \| 'blue' \| null`; non-null only in `phase === 'setup'`. |
+| `viewSide` | `null` = open board (everyone sees all). Otherwise own pieces + `revealed` enemy pieces are face-up. Set to the viewer at setup/hidden-turn boundaries. |
+| `curtain` | `{kind:'setup'\|'turn', side}`; non-null while the opaque handoff screen covers the board in local hidden play. Input is blocked. |
+| `selected` / `selectedPieceId` / `legalMoves` / `swapTargets` | Transient interaction state derived from the current state. `selected` is the cell; **`selectedPieceId` is the exact piece id** (essential for Modern camp stacks). Both are reset after every move/phase change; boardView highlights by id when `selectedPieceId` is non-null. |
+| `busy` | Blocks board cell clicks while animating, waiting for the outcome delay, or when handoff/AI is active. It is **not** a global disable flag for sidebar buttons. |
+| `thinking` | True while waiting for the AI Worker; drives "蓝方推演中…", bars, and worker validity checks. |
+| `log` / `logSeq` | UI battle journal (last 90 entries). Each entry stores **both languages** `{id, tone, zh, en}` so a language switch re-renders earlier history too. Public-content invariant described in §4.3. |
+| `enter` | One-shot request for the staggered drop-in animation of all tiles on the next render. Consumed by `render()`. |
+| `flips` | One-shot set of piece ids that should play the reveal flip animation on the next render. Consumed by `render()`. |
+
+One-shot queues are intentionally reset in `render()`. Never put persistent state that should survive multiple renders into `enter`/`flips`.
+
+### 2.3 Controls / non-engine state at the App level
+
+- `screen` (`'home' \| 'game'`) selects the top-level markup.
+- `modal` (`Modal | null`) is rendered separately into `#overlay-root`. A modal can exist above either screen.
+- `generation` — async epoch (see §2.5).
+- `pendingAI`, `aiSeq`, `worker`, `workerBroken` — one in-flight AI request and its worker lifecycle.
+- `focusCell` — cell whose node should get keyboard focus after the full re-render.
+- `sound` — `SoundKit` toggled via localStorage, independent of game state.
+- `pendingRuleset` — `'classic' | 'modern'`, only the choice ticked inside the local/AI options dialog before starting. `data-action="set-ruleset"` updates it and calls `renderModal()`. `startGame(..., ruleset)` bakes it into `state.ruleset`; rematch/new-game reuse the existing state's ruleset instead.
+- `lang` — `'zh' | 'en'`, initialised by `loadLanguage()` from `localStorage["luzhanqi-lang"]`; **default is `zh`** regardless of browser locale. `private get copy()` returns `COPY[this.lang]`. The `toggle-language` action flips `lang`, saves it, calls `applyDocumentLanguage()` (updates `<html lang>`, `document.title`, meta description) and updates the button in place. If `modal` is open or `session.busy` is true it deliberately does **not** call full `render()` mid-animation; the next natural render localizes everything. At idle/home it re-renders immediately. Headers show `EN` in Chinese mode and `中文` in English mode.
+
+**Language / i18n layer (`src/ui/i18n.ts`):**
+
+- `COPY` is a nested typed dictionary: `COPY.zh` defines `UiCopy` and `COPY.en` is checked against `typeof zh` at compile time. `src/ui/i18n.test.ts` recursively compares key structure, array lengths and leaf types so a missing English/Chinese field fails unit tests.
+- `TIPS`, `LOG_TEXT` (bilingual dynamic battle-log factories), `kindName()`, `kindBlurb()`, `sideName()`, `sideChar()`, `aiCopy()`, `localize()`, `loadLanguage()`, `saveLanguage()` live here. `KIND_INFO` carries `nameEn`, `blurbEn`, `symbol`; `AI_LEVELS` carries `nameEn/rankEn/taglineEn/descriptionEn`; `setup.explainSwap(..., lang)` returns localized rejection toasts (default `'zh'` so engine tests remain unchanged).
+- **Use helpers, never concatenate the Chinese fields directly**: `kindName(kind, this.lang)` / `sideName(side, this.lang)` in app, `ariaLabelForCell(..., lang)` in boardView. Hard-coded Chinese in `app.ts` is limited to the `localize(lang, zh, en)` arguments for transient toasts/callouts; all markup reads `this.copy`.
+- Dynamic strings that occur mid-sentence use typed factory functions in `COPY` (e.g. `topbar.statusTurn(side, move)`, `options.localFootnote(rule)`) or `localize()` for one-off toasts/callouts.
+- `appendLog(textOrFactory, tone)` accepts either a plain string (stored in both languages) or `(lang) => string`; it evaluates BOTH `'zh'` and `'en'` at move time and stores both in `LogEntry`. Use the factories in `LOG_TEXT[lang]` for all game-log entries. `battleRightMarkup()` picks `entry[this.lang === 'en' ? 'en' : 'zh']` when rendering, so switching language re-localizes previous battle history.
+- `handleCellClick`/`handleCampClick`/swap toasts use `localize(this.lang, ...)`; `explainSwap` receives `this.lang`. `boardView.renderBoardInner({ lang: this.lang })` drives bilingual node labels and ARIA names; hidden-piece labels still say only hidden/none and never leak kind/health.
+- `index.html` stays Chinese as the static fallback; App replaces `<title>`/meta description/`<html lang>` immediately at construction and on toggle. Document title checks in old tests assume the default Chinese path.
+- Decorative calligraphy (brand seal `军`, badge `军` on hidden backs, SVG compass text `陆 战`, Chinese characters printed on pieces) is intentionally not translated; English-mode pieces show Chinese calligraphy **and** language-neutral corner badges, with English names in the legend/ARIA.
+
+### 2.4 Visibility and public information
+
+There are two separate visibility layers:
+
+1. **DOM visibility** — `boardView.ts`.
+   - `viewSide === null` → every piece is face-up.
+   - `viewSide === 'red' | 'blue'` → pieces of that side are always face-up; enemy pieces only when `piece.revealed === true`.
+   - Hidden tiles are emitted as `piece--back`; **no `data-kind`, kind class, ARIA text, glyph or health markup contains the identity/health.** Health bars are only emitted when `faceUp && state.ruleset === 'modern' && piece.health !== undefined`. `ariaLabelForCell()` uses `piecesAt()` and lists all visible Modern camp stack pieces (hidden ones as "暗子", no `%`); hidden backs have no `piece__hp-num`.
+   - `piece.revealed === true` enemy tiles get `.piece--intel`; after a local hidden turn begins, revealed pieces stay visible across turns.
+   - Modern camp stacks are drawn from `state.campStacks` (not cells). Earlier stack entries fan slightly upper-left via `--stack-pos`; a `.stack-badge` (`×N`) marks stacks with N>1. A hidden enemy stacked in its own camp stays a back; a defender that retreated there was revealed by battle.
+2. **Information rules** — engine + AI.
+   - Engine sets `revealed` on both battle participants (alive or dead) and on a flag whose owner's commander just died.
+   - AI never reads true hidden kinds. Only `src/engine/belief.ts` *generates* plausible kinds via `sampleWorld()`. `chooseAIMove()` passes only that sampled state to `applyMove`/minimax/`evaluateFor`.
+   - The battle journal (`logOutcome()`) and callout/aria copy must not name an unrevealed attacker outside battles. See §4.3. Modern camp-heal journal lines are anonymous counts only — never names/kinds of healed pieces (a hidden enemy piece may be resting in its camp).
+
+> Local 暗棋 is a shared-device interface, not a security boundary. The complete state lives in JS memory and the DOM/DevTools can be inspected. True online hidden-information play requires server-side state (see §10).
+
+### 2.5 Async work, generation, and why moves don't fight
+
+A move involves awaits (WAAPI animation, sleep, Worker round-trip). Meanwhile the user can confirm a resign/rematch/home modal. Without protection, the old async flow would later commit its outcome and overwrite the new state. The pattern that prevents this:
+
+```ts
+const gen = this.generation;          // capture before awaits
+await something();                    // animation / sleep / worker response
+if (gen !== this.generation) return;  // stale flow stops here, every time
+```
+
+- `startGame()`, `goHome()` and `resignCurrent()` increment `generation` (and clear `pendingAI`).
+- `runMove()`, `commitOutcome()`, `afterMoveSettled()` and the AI fallback timers check the epoch after awaits.
+- `requestAIMove()` records `PendingAI { id, generation, seed, moveNo }`. `onAIResponse()` rejects stale ids; `isPendingStillValid()` additionally checks the session exists, epoch matches, still playing, still blue's turn, `moveNo` unchanged, and `thinking === true`.
+- **Rule for future edits:** every new `await` in `app.ts` needs a `gen !== this.generation` check before the next state/DOM write. Every new AI message field correlating a request must include/check the epoch + move number + id as appropriate.
+
+There is deliberately **one** pending AI request at a time. Do not post parallel AI requests.
+
+```text
+handleCellClick / AI response
+        │
+        ▼
+     runMove(move)                           ← busy=true, selection cleared, render
+        │  applyMove(state, move)  (result kept aside; state not assigned yet)
+        │  animatePieceMove… → maybe rebase+cancel → animateClash
+        ▼
+   commitOutcome(outcome, gen)              ← state = outcome.state, flips, log
+        │  render(); effects(); await outcomeDelay()
+        ▼
+   afterMoveSettled()                       ← exactly one branch:
+        ├─ phase 'over'        → render + showGameOverModal()
+        ├─ local + hidden      → render + curtain {kind:'turn', side: turn}
+        ├─ AI mode, turn blue  → thinking=true, render, sleep, requestAIMove()
+        └─ otherwise           → busy=false, thinking=false, render (human turn)
+```
+
+---
+
+## 3. Rules implementation map
+
+Everything in this table is in `src/engine/`, and every row is covered by `engine.test.ts` / `modern.test.ts` / `belief.test.ts` / `ai.test.ts`. Modern-specific logic exists only inside `applyMove`/`getLegalMoves` branches gated by `state.ruleset === 'modern'`; keep the Classic path behavior-identical when editing.
+
+| Rule / concern | Code | Notes / gotchas |
+|---|---|---|
+| Board cells, camps, HQ, roads, rails | `board.ts`: `CAMPS`, `HQ`, `ADJ`, `RAIL_EDGES`, `RAIL_ADJ`, `isRailEdge`, `cellPoint`, `isOwnTerritory` | One source of truth for geometry. Camps have no static owner geometrically; Modern accessibility/retreat uses `isOwnTerritory(side, camp)` (own half only). Diagonals exist only incident to camps. Rails: rows 1/5/6/10 all cols, cols 0/4 rows 1–10, plus central bridge `(5,2)–(6,2)`. |
+| Setup legality | `setup.ts`: `canPlaceKind` | Camps empty, own territory only, flag on own HQ, mine in back two rows, bomb not on front row. |
+| Random deployment | `randomLayout` | Flag + a mine take the two HQs (heuristic); two mines in back rows; two bombs off the front row; all remaining mobile kinds shuffled into free cells. Uses the passed `Rng` only. |
+| Layout validation | `validateLayout` | Throws on first violation. Tests run 400 seeds. Not run in production per move. |
+| Setup swap | `trySwapSetup`, `explainSwap`, `validSwapTargets` (App) | Swaps whole `Piece` objects; `explainSwap` returns `null` both for "legal" and for same-cell no-op. IDs move with the piece. |
+| Occupancy across cells/camps | `occupancy.ts` helpers | Classic: camp pieces are ordinary `cells`. Modern: all camp pieces live in `campStacks[cell]` (same-side stack, unlimited), `cells[camp] === null`. Always use `piecesAt`/`forEachBoardPiece`/`countAlive`; AI, UI, setup-count screens and logs must not scan `cells` alone. `pieceForMove` resolves a stacked mover by `move.pieceId`. |
+| Selecting movable pieces | `rules.getLegalMoves` | Mines/flag immobile; any piece standing in any HQ immobile; Classic camp protection blocks enemy entry. **Modern:** own-half camps are enterable/stackable; opponent camps are forbidden (also for retreats); a ranked camp piece needs health strictly >50 to leave/attack, specials have no health gate; camp pieces leave only by road adjacency (camps are not rail nodes); low-health ranked pieces outside camp are fully mobile. |
+| Road moves | `rules.addRoadMoves` using `ADJ` / `canEnter` | One orthogonal step, or one diagonal step incident to a camp. `canEnter` is ruleset-aware: Classic blocks enemy-occupied camps; Modern allows any own among own-half camps (even occupied), forbids enemy/opponent camps, and otherwise stops only on friendly cells. |
+| Railway moves | `getLegalMoves` branches | Engineer: BFS over `RAIL_ADJ`, visits empties, can take first enemy but not pass; path rebuilt from `prev`. Others: scan four cardinal directions while consecutive edge `isRailEdge()`, stop after first occupied cell; no turns. Camps are never rail nodes. Every generated move gets `pieceId`; sort tie-break includes `pieceId`. |
+| Combat matrix (Classic + all Modern specials) | `resolveCombat` (plus `rankOf`) | Check order: flag → bomb → mine → rank compare. Flag beaten by any attacker including bomb; bombs die with everything except flag; engineer beats mine, others lose to mine; equal rank both die. Keep `rankOf()` in sync with `KIND_INFO[kind].rank`. Modern calls this only when at least one participant is a special piece; engineer-vs-mine behavior is unchanged. |
+| Modern ranked combat | `rollModernBattle`, `healthOf`, `modernBattlePower`, `applyMove` modern branch | Hidden-info-independent pure helper. Consumes 3 raw RNG values in order: attacker roll, defender roll, damage roll, each `1 - rng()` clamped to (0,1]. Power = `(rank+1)*10 × health%/100 × roll`; higher wins, winner loses no health; loser loses `round(|power diff| × damageRoll)`, min 1 per positive raw damage, clamp 0. Exact tie: both lose `round(tiedPower × damageRoll)` (min1) — convention documented in rules.ts README. `outcome.modern: ModernBattleReport` carries every intermediate. `applyMove` accepts `options.rng`, default Math.random. |
+| Modern retreat / advancement | `rollModernBattle` + `nearestOwnCamp` + `applyMove` | Losing defender: ≤0 dead → attacker advances; **1–29 after damage** → remove from `cells[to]` and push a revealed `hasMoved:true` copy into `campStacks[nearestOwnCamp(side,to)]`, attacker stays at origin; **≥30 stays**. Losing attacker stays at origin (even <50) unless dead; winner never loses health. Tie branches handled in the same block. Only a defender's loss can relocate it. `nearestOwnCamp`: own-half camps only, Manhattan distance, lowest cell index tie-break. The camp exit/attack gate is separate and remains strictly >50. |
+| Modern camp healing | `healCampPieces` called at end of `applyMove` | Runs after **Blue's move** completes a full round (red always starts), only if not already over (not flag), before draw/no-moves checks. All ranked pieces in every `campStacks` entry regain +5, capped 100; special pieces (undefined health) are skipped. `outcome.healed: CampHealReport[]` records before/after/cell; journal logs count only. |
+| Applying a move | `applyMove` | Clones cells/dead and (Modern) campStacks; removes attacker from origin; resolves quiet joins or battle; reveals participants; sets `hasMoved`; flag capture ends game; commander death reveals own flag; increments counters/turn; (Modern) heals after Blue; draw and no-moves checks. Special battle branches are shared by both rule sets. |
+| Commander death reveal flag | `applyMove`, `capturedAny` block | Only checks the two battle participants and whether their id is in `dead`; the flag is marked revealed and added to `outcome.revealed`. |
+| No-moves loss | end of `applyMove` via `hasAnyLegalMove` | Disabled by `options.checkNoMoves === false` inside AI search. `minimax` + `processAIMove` handle no-moves there. |
+| Draw | end of `applyMove`, `MAX_IDLE_PLIES = 160` | Any battle (defender present, even if nobody dies in Modern) resets `idlePlies` to 0. `winner = null`, `reason = 'draw'`. Healing is applied before draw/no-moves checks. |
+| Resign | `rules.resign(state, side)` | Pure state transition; UI then reveals everything and shows result modal. |
+| AI beliefs | `belief.ts`: `remainingUnknownCounts`, `hiddenEnemySlots`, `hiddenEnemyRefs`, `sampleWorld` | Uses `forEachBoardPiece`; hidden camp stack pieces produce duplicate slots and are assigned by `piece.id`, not cell. Sampled hidden regular pieces get health100; sampled specials delete health. See §4.4. Must never read hidden kinds/health; update if setup/rules change. |
+| AI evaluation/search | `ai.ts`: `AI_LEVELS`, `evaluateFor`, `minimax`, `scoreCandidate`, `chooseAIMove` | Iterates occupancy (camp stacks included), discounts material/position by current health fraction in Modern, passes the decision `rng` into every simulated `applyMove` (random Modern battles) and recursive minimax. See §4.4. |
+
+**If you change a rule, update all four places:** the engine code + unit tests (`modern.test.ts` when touching Modern), `app.ts` `rulesMarkup()` manual copy, `README.md`, and any UI cue/verify script that depends on it. The README table of AI settings is also hand-maintained. Changing ruleset semantics also means updating `scripts/verify-modern*.mjs` and the renderer's ruleset-specific branches.
+
+---
+
+## 4. Move lifecycle in detail
+
+### 4.1 Animation vs state commit (the most important sequence)
+
+`runMove(move)` in `app.ts`:
+
+1. Captures `gen`, sets `busy = true`, clears selection, plays `move` sound, and **renders before animating**. Rendering gives a clean DOM matching the pre-move state with selection markers cleared.
+2. Looks up the attacker via `pieceForMove(state, move)` (must not read `cells[move.from]`: a Modern camp piece may be in a stack), then the mover tile by `attacker.id` and target tile by target id (if any). The defender can only be in an ordinary cell, so `state.cells[move.to]` is correct for the target. Computes `outcome = applyMove(state, move)` immediately (Modern combat uses Math.random here; AI simulations pass an injected rng instead) but **does not assign it to `session.state` yet**. This is what allows the animated piece to remain in the old position visually.
+3. `trailMove()` draws a fading route under the board in the route layer.
+4. `animatePieceMove()` lifts the tile and visits every cell in `move.path` via WAAPI keyframes. Wait for `animation.finished`, catching cancellation.
+5. For an attack only: `rebasePieceToCell()` sets inline left/top percentages to the target, then `animation.cancel()` releases the forward-fill without snapping back. Then `animateClash()` runs a 260 ms (380 ms for bombs) lunge/shake; bomb hits also trigger `.board--shake`.
+6. `commitOutcome(outcome, gen)` assigns the new state, queues reveal flips, logs the move, renders, then spawns **post-render** effects (particles/callout/floating casualties/confetti) on the new DOM. It sleeps `outcomeDelay()` — 260 ms for a quiet move, ~1.3–1.75 s for fights/flag, 500 ms reduced-motion fights — while `busy` stays true.
+7. `afterMoveSettled()` dispatches to the next phase (see diagram in §2.5).
+
+**When adding effects:**
+
+- Before-state visual work goes before `commitOutcome`; after-state bursts/callouts go in `playOutcomeEffects` after `render()` — because `render()` replaces the DOM.
+- If you add/remove an await in `runMove`/`commitOutcome`, re-check every `gen !== this.generation` guard and make sure `afterMoveSettled` is still reached exactly once.
+- Duration of effects must fit inside `outcomeDelay` (otherwise the next turn starts while a callout is still on screen and `busy` would have released early). `effects.showCallout` defaults to a 1500 ms hold.
+- `pieceEl` may be absent only if the board changed unexpectedly; still wait a short frame so the flow does not become synchronous. Never force state updates from an animation callback without the generation guard.
+- `reduced-motion` is checked both in `effects.ts` and CSS (`.board--shake` is handled by animateClash; reduced-motion skip returns before WAAPI calls). App's `outcomeDelay` shrinks too. Keep these paths in sync.
+
+### 4.2 Reveal flips and opening the board at game over
+
+- `outcome.revealed` contains only newly public pieces (not ones already revealed). `commitOutcome` adds each id to `s.flips`; `render()` passes it to boardView; `pieceMarkup` adds `.piece--flip-in`; CSS keyframes `pieceReveal` animate the 3D turn. `s.flips` is replaced with an empty Set so later clicks do not replay it.
+- At game end `commitOutcome` adds all still-hidden alive pieces to `flips` and sets `viewSide = null`, so the result screen visibly reveals everything. `resignCurrent` uses `revealEverything()` for the same effect.
+- When a commander dies, `applyMove` adds the alive flag to `revealed`; its id arrives in `outcome.revealed`, so the flip is automatic. No extra UI branch needed — preserve that contract if you change the engine.
+
+### 4.3 Battle log anti-leak rule
+
+`logOutcome(outcome)` in `app.ts` is the public journal. It must remain safe when the device is handed to the other local player. Current logic:
+
+```ts
+const known =
+  s.visibility === 'open' ||
+  attacker.revealed ||                 // already public before this move
+  (s.mode === 'ai' && attacker.side === 'red'); // human's own piece, visible only to human
+// Inside appendLog((lang) => ...): use the language-specific helpers.
+const name = known ? kindName(attacker.kind, lang) : LOG_TEXT[lang].hiddenPiece;
+```
+
+- Quiet moves: only print kind when `known`; otherwise localized hidden-piece label (`暗子` / `hidden piece`).
+- Any attack: the engine has already made both participants public, so result lines (`击败` / `击退` / `同归于尽` / `夺取军旗`) name both sides' kinds.
+- Modern ranked battles use `outcome.modern` (not Classic result wording): logs choose `击败（生命归零）` / `击退 → 退守行营` / `重创（-X% → Y%）`, or `双方势均力敌…`; the Modern callout shows rolled `战力 a : b`, health transitions, retreat destination/percentage, or death. Special Modern battles have no `outcome.modern` and use the Classic wording.
+- The Modern heal entry logs only `行营休整 · N 枚棋子恢复 5% 生命`; **never** names/ids/kinds, because a hidden enemy piece may be healing in its camp. The number is already visible via stack count.
+- AI mode names the human's red moves because the log is only shown to the human. Local hidden mode is stricter: no `known` shortcut for either side's unrevealed movers.
+- Don't add debugging detail to `appendLog` (like "(from 35)") that could identify a hidden piece. If you add private log channels, remember the DOM/screen is shared in local hidden play.
+- `appendLog` escapes text at render; `escapeHtml` exists for dynamic text. Most copy is internal templates; never introduce `innerHTML` with unescaped user input.
+- **Bilingual history:** `appendLog` takes a string or `(lang) => string`; factory entries are evaluated for both languages at move time and stored in `LogEntry.zh/.en`. All `logOutcome` branches call `LOG_TEXT[lang]` factories with localized side/piece names, so `verify-language.mjs` can make an English move, switch to Chinese, and see the old log translated (and switch back). If you add a log line, call the factory for both languages; never embed only one static language unless the text is language-neutral. Hidden-info rules apply equally to both language variants.
+
+### 4.4 AI implementation notes
+
+Files: `engine/belief.ts`, `engine/ai.ts`, `engine/aiWorker.ts`; orchestration in `app.ts` (section "AI worker").
+
+**Information sampling (belief.ts):**
+
+1. `remainingUnknownCounts(state, viewerSide)` begins with a full 25-piece bag and subtracts every *revealed* enemy piece (alive and dead), including revealed pieces in Modern camp stacks (uses `forEachBoardPiece`). `hiddenEnemyRefs` lists `{cell, piece}` for every unrevealed enemy piece — a Modern camp with several hidden enemy pieces contributes its cell once per piece. `hiddenEnemySlots` is the compatibility cell-index projection (duplicates intentional). Their totals must match or sampling throws.
+   - Assignment is **by `piece.id`, not by cell** (a camp cell is not unique in Modern). The sampler rebuilds hidden copies in `cells` and `campStacks`, preserving stack order. If a hidden piece is sampled as a ranked kind it gets `health: 100` (unrevealed pieces can never be wounded: any battle reveals participants); sampled specials have `health` deleted. `hasMoved` on hidden pieces is retained from public movement history, so the Classic constraints still apply.
+2. Hard constraints applied while generating one world:
+   - flag on an unknown enemy HQ slot that has never moved (`!hasMoved`) — a mobile piece that moved into an emptied HQ can never become the flag;
+   - mines only on never-moved back-row cells;
+   - bombs never on the front row unless the piece has moved (it could have started elsewhere);
+   - all remaining ordinary mobile kinds fill leftover slots uniformly at random.
+3. The sampler deliberately ignores softer inferences (a long rail rider is probably high rank; a turning rail piece must be engineer, etc.). That keeps AI code and performance simple. If you add rules that correlate kinds with positions/moves, add them here and a `belief.test.ts` case.
+4. **Never read hidden `kind` in belief code.** `sampleWorld` overwrites kinds from counts. `deterministicWorld` is a last-resort fallback (constant rng 0.5); if sampling fails there it returns the original state, which is a cheat-capable fallback. In a valid state it should never be reached — investigate any fallback logging.
+
+**Scoring/search (ai.ts):**
+
+- `AI_LEVELS`: recruit = 4 worlds, no reply search, top-3 random weighted choice; veteran = 10 worlds, 1-ply reply minimax; master = 14 worlds, screen every move with a 1-ply score, then 2-ply search for top 10 candidates (`screenPlies`, `deepCandidates`). `topChoices` drives weighting only for recruit.
+- `chooseAIMove` creates one shared set of `worlds` per decision (common random numbers), shuffles legal moves for tie breaking, evaluates each candidate with `scoreCandidate` (averages terminal/minimax values across worlds), then picks highest or random-weighted top-N.
+- `scoreCandidate` applies the candidate on each sampled world with `checkNoMoves:false, rng`; at reply depth 0 it separately adds a win if the opponent has no legal move. At depth >0 it runs `minimax` with full alpha-beta windows **and the same rng**. `chooseAIMove(state, side, difficulty, rng)` threads that rng through sampling, candidate simulations and recursive search, so Modern randomized battles are also reproducible under a fixed seed. Classic ignores rng.
+- `minimax` is standard negamax from the AI's perspective on a **determinized (fully visible) world**. `depth` = number of plies after the current node. Terminal `WIN_SCORE = 1_000_000`; draws score 0. It generates moves fresh at every node and uses `applyMove(..., {checkNoMoves:false, rng})` for speed. A no-move node returns `±WIN_SCORE` itself.
+- `evaluateFor` = signed material value from `KIND_INFO.value` plus `positionalValue` (advancement, camp bonus, closeness to enemy flag), both multiplied by the Modern health fraction (`Piece.health/100`) when defined. It iterates `forEachBoardPiece` so camp-stacked pieces count. The same helper must remain colour-symmetric for both sides; a unit test checks zero-sum in both rule sets.
+- The search runs in `aiWorker.ts` on the blue side only. It receives a structured clone of the real `GameState` — that state technically contains all true kinds AND hidden health/camp stacks! **AI integrity therefore depends on `chooseAIMove`/`belief.ts` not reading hidden kinds/health**, not on the worker message being scrubbed. Do not add features to AI that inspect hidden state directly; route them through the belief sampler. The worker protocol (`{id,state,side,difficulty,seed}` / `{id,move,elapsedMs,error?}`) is unchanged; structured clone carries the new fields. Worker replies include `move.pieceId`, and `processAIMove` validates it along with `from`/`to`.
+
+**Tuning & verification:** run `npm run ai:bench` after changing `AI_LEVELS`, evaluation weights, or search code. It reports single-position latencies for all levels and plays some full self-play games. The dev machine benchmark at the time of writing (opening positions): recruit ≈2 ms, veteran ≈26 ms, master ≈138 ms average; the `master vs veteran` self-play used ~6.7 s total AI time across 87 plies. Latency grows with branching in open midgames; verify in the browser after tuning. If you add a `Difficulty` id, update `AI_LEVELS`, the `Difficulty` union, README table, and any tests/verify code that assumes three levels.
+
+**Worker protocol / fallback:**
+
+- `AIRequest {id, state, side, difficulty, seed}` → `AIResponse {id, move, elapsedMs, error?}`.
+- App creates the Worker lazily via `new Worker(new URL('../engine/aiWorker.ts', import.meta.url), {type:'module'})`; Vite emits it as `dist/assets/aiWorker-<hash>.js`.
+- `requestAIMove()` posts the state; `onAIResponse` checks pending id + `isPendingStillValid`; errors/null go to a main-thread fallback (`chooseAIMove` after `setTimeout(30)` so the UI can paint; if that throws, a random legal move). `worker.onerror` sets `workerBroken`, terminates, and resolves pending via fallback. Normal browser play never uses this fallback.
+- Don't import DOM-dependent code (audio/icons/styles/app) into `aiWorker.ts` or `engine/`. Vite compiles the Worker as a separate module graph.
+
+---
+
+## 5. UI architecture
+
+### 5.1 Rendering and events (`src/ui/app.ts`)
+
+- **Event delegation**: the `App` constructor registers one `click` listener on `#app` and one on `#overlay-root`. `onClick` finds `closest('[data-action]')` and calls `handleAction(action, el)`. To add an interaction:
+  1. add the markup with `data-action="your-action"` (and any `data-*` payload such as `data-cell`, `data-mode`, `data-visibility`, `data-difficulty`, `data-ruleset`);
+  2. add `case 'your-action'` in `handleAction`. The option-dialog rule-set buttons use `data-action="set-ruleset" data-ruleset="classic|modern"` (updates `pendingRuleset`, repaints modal only). The existing `start-game` choice cards read mode/visibility/difficulty and take the rule set from `pendingRuleset`; rematch/confirm-new read `config.state.ruleset`.
+- Hover/focus route preview is also delegated (`pointerover/out`, `focusin/out` on `#app`), only when a selected piece has a legal move to that node (`.node.is-legal` / `.is-attack`).
+- **Language switch**: both `topbarMarkup()` and `homeMarkup()` include `languageButtonMarkup()` (`[data-action="toggle-language"]`, text `EN` in Chinese mode / `中文` in English). `handleAction` calls `toggleLanguage()`: flips `this.lang`, persists via `saveLanguage`, sets `<html lang>`/title/meta, updates all switch buttons in place, then calls `render()` unless a modal is open or `session.busy` (so it never cuts a move animation). No game state is lost. Since the buttons live under modals, a modal's stored confirm copy is not expected to change while open.
+- **Full re-render**: `render()` builds the entire game screen via template strings (`topbarMarkup`, `underBoardMarkup`, sidebars, `boardView.renderBoardInner`, `curtainMarkup`), sets `#app.innerHTML`, then calls `renderModal()` and `afterRender()`. Selection clicks also rebuild the DOM. **Do not** hold references to DOM nodes across `render()` calls; re-query by id/class after rendering. **Do not** rely on CSS entry animations on big containers: an animation attached to an element always present (e.g. `.game`) replays on every re-render and can dim the whole UI for 0.45 s; this was deliberately removed. Only one-shot classes (`pieces--enter`, `piece--flip-in`, `.board--shake-after`) are used.
+- **Modern selection state**: `Session.selected` is the cell AND `selectedPieceId` identifies the piece. `render()` passes both to `renderBoardInner`; `pieceMarkup` highlights by `piece.id` when `selectedPieceId` is non-null (Classic setup/legacy uses cell fallback). `handleCellClick` reads occupants via `piecesAt`, a destination camp join is checked before own-piece selection, and `handleCampClick` implements Modern camp behavior: filter own stack pieces with `getLegalMoves(..., piece.id).length > 0`, select first, repeated click cycles to the next selectable piece, no selectable → explanatory toast (wounded ≤50% / no route). Clicking a legal camp destination always moves the already-selected piece in instead of selecting the stack. Reset both fields on every selection clear.
+- Modal markup lives separately in `#overlay-root`; toasts in `#toast-root`. `index.html` defines both plus `#app`. `renderModal()` clears/sets `body.has-modal` (scroll lock) and recreates the modal from `this.modal`.
+- `showGameOverModal()` sets `modal = {type:'gameover'}` and calls `renderModal()`; `renderModal()` launches overlay confetti. Do not call confetti twice.
+- `afterRender()` scrolls `#log-list` to bottom and restores keyboard focus to `node[data-cell=focusCell]` if no modal/curtain is covering it, then clears `focusCell`.
+- **`scrollToTop()`** is called on `startGame`, `goHome`, `confirmSetup`, `dismissCurtain`. On mobile the controls sit below the board; without resetting scroll the new phase would appear scrolled past the board. Consider it whenever you add a major layout/phase transition.
+
+### 5.2 Templates and safe HTML
+
+- Markup stays in `app.ts` / `boardView.ts`, but **visible copy comes from `COPY[this.lang]` / `i18n.ts` helpers**. Do not hard-code a new English/Chinese label directly in a template; add both languages to `i18n.ts` (unit test enforces matching shapes). Per-piece dynamic metadata uses `kindName`/`kindBlurb` or `AI_LEVELS[*].*En`; `escapeHtml` still escapes log text at render. Don't add URL/query-param content to `innerHTML` without escaping.
+- Icons come from `icon('name')` in `ui/icons.ts` (inline SVG strings). Missing name returns an empty icon.
+- BoardView's buttons have `aria-label`; decorative tile layers are `aria-hidden`. Keep `.node` as real `<button type="button">` for keyboard users and event delegation.
+- The board double-click etc. are not used; taps work because hover previews skip touch pointers.
+
+### 5.3 Modals, curtain, game over
+
+| UI | Trigger | Dismiss |
+|---|---|---|
+| Local options / AI options | Home mode card (`open-local`, `open-ai`). Both show the Classic/Modern rule-set picker above their choice cards (`pendingRuleset`, default Classic). | X, backdrop mousedown, Escape |
+| Field manual | Home/nav/topbar (`open-rules`) | X, backdrop, Escape. Scrollable. |
+| Confirm (home/new/resign) | `request-home`, `request-new`, `request-resign` | Cancel/close, backdrop, Escape; primary executes the matching `confirm-*`/rematch. |
+| Game over | rule/engine/game flow ends (`showGameOverModal`) | NOT backdrop/Escape. Only buttons: go-home, rematch. Top-right X is go-home. |
+| Pass-and-play curtain | `session.curtain` set in setup handoff/after hidden moves | Only `data-action="dismiss-curtain"` button. It is rendered in-app (not a Modal), covers everything with opaque background (z-index 90). |
+
+- `Modal` type is defined near the top of `app.ts`. Confirm buttons' actions are literal ids; adding one requires a `case` in `handleAction`.
+- Game over copy/stat values are derived from `state.winner`, `state.reason`, alive counts and `dead.length`. If you add a new `WinReason`, update `gameoverMarkup()` copy and likely `rules.ts`, tests, README.
+- `result modal` is informational; closing it goes home or starts a fresh game. There is no replay board viewer.
+
+### 5.4 UI effects and sound
+
+- `ui/effects.ts` is fire-and-forget WAAPI helpers. `runMove` only awaits movement/clash; bursts/callouts/confetti self-remove. Each helper checks `prefersReducedMotion()` at call time. Effect DOM requires the latest board render (querying `#fx-layer`, `#callout-layer`, `#route-preview`) — calling them before `render()` targets stale/removed nodes.
+- `playOutcomeEffects` branches on `outcome.modern` before the Classic effects: health-damage labels (`−X%`), `退守行营` (instead of `−name`), and death labels come from `ModernBattleReport`; no Classic loser-always-dies assumption. `showCombatCallout` has a matching Modern branch: title by winner/died/retreated, subtitle shows `战力 a : b` plus health/retreat info, tie → `势均力敌`. Modern special battles still use the Classic callout path (no `outcome.modern`). `logOutcome` uses the same branch and never logs hidden health on quiet moves.
+- Sound is optional and should never throw into gameplay; `SoundKit` swallows unavailable AudioContext errors and persists only a mute boolean. Sound names are a typed union in `audio.ts`; add a synth recipe there and call `this.sound.play(name)`.
+- `ui/ambient.ts` runs one fixed background canvas. It pauses rAF on tab hide and draws a static frame for reduced motion. It is independent of game state.
+
+### 5.5 CSS organisation
+
+- **Import order** (main.ts): `base.css` → `home.css` → `board.css` → `game.css` → `overlays.css`. All global; no CSS modules. Prefix new classes with their component (`hero-`, `board__`, `log-`, `modal-` etc.).
+- `base.css`: `:root` design tokens (colors/fonts), reset, shared buttons `.btn--*`, `.icon-btn`, `.chip`, `.icon`, `.brand`, `.eyebrow`, toast, reduced-motion override. Changing a token recolor/resize globally — screenshots in `docs/screenshots` then need regeneration for docs accuracy.
+- `home.css`: only landing screen. Mobile overflow is deliberately hidden on `.home` (aurora/orbits/tile decorations would otherwise make the document 459px wide at 390px). Keep it.
+- `board.css`: board logical frame is `aspect-ratio: 1000/1560`; `.board` is an inline-size container so all descendants use `cqw` units. Keep those in sync with `board.ts` VIEW_W/H. See the layer table at the top of board.css (lines, nodes, route layer, pieces, markers, fx, callout). Main animation classes and keyframes live here. `.piece--back` never encodes kind classes; boardView controls that.
+- `game.css`: topbar, three-column stage, sidebars, panels, player cards, log. Breakpoint at 1000px switches to scroll layout with board first; 600px compacts. Topbar is sticky only in mobile layout (in desktop `.game` it is inside fixed-height shell). `body[data-screen=game]` gets overflow hidden in base.css; the 1000px media query resets it to auto.
+- `overlays.css`: curtain (z 90), modal backdrop/dialogs (z 100), option cards, field manual, gameover, confetti keyframes. Toast is z 320 (base.css). Responsive at 820px and 520px.
+- `prefers-reduced-motion` has a global CSS duration override in base.css **and** JS checks in effects/ambient. If you add a new JS animation, gate it with `prefersReducedMotion()`. If you add pure CSS motion, the global override will shorten it, but avoid infinite animations that would look weird static.
+- `board.css` Modern pieces add `.piece__hp-bar`/`.piece__hp-num`/`.piece--hp-low`, `.piece--has-hp`, `.piece--stacked` fan transforms (`--stack-pos` negative for earlier stack entries) and `.stack-badge` (rendered in the markers layer, `data-cell` for tests). `.piece--stacked.piece--selected` overrides the fan to lift/scale the chosen tile. `.piece__glyph` is now the rounded-square **corner badge** for every face-up piece (font-size 1.46cqw; blue variant has its own colors); old star/flag/bomb glyph classes were removed.
+- `overlays.css` adds `.ruleset-picker` / `.ruleset-option` (option dialogs; one column ≤520px), `.rules-version-note`, `.rule-section--modern`, `.modern-rules-grid` (manual spans both columns, one column ≤820px), and the badge key `.insignia-key`/`.insignia-key__*` (3 cols desktop, 2 cols ≤820px; English names wrap rather than truncate). `game.css` adds `.setup-rule-hint`, `.quick-help__modern` and `.quick-help__badges` (English Corner badge sentence).
+- **Bilingual layout hooks:** `base.css` defines `.icon-btn.lang-btn` (auto-width pill with `EN` / `中文`); `game.css` overrides `.topbar .icon-btn.lang-btn` so the mobile icon-button width does not clip it. `html[lang="en"]` selectors are used only for typography/layout where English runs longer: `.player-card__sub` wraps instead of ellipsizing, setup `.legend` becomes one column, `overlays.css` widens `.rule-piece` to `126px …` (108px ≤520px) with nowrap chips, and `board.css` shrinks English `.battle-callout__title` to 2.35cqw within 94cqw. `home.css` has `.home--en` display type/tile overrides and wraps the home nav to a second row ≤680px. When adding English copy, test with `npm run verify:language` (desktop + 390px) before assuming Chinese-sized containers fit.
+- CSS custom properties that are set inline from TS: `--x`, `--y` (piece/marker/stack-badge percent positions), `--i` (stagger index), `--stack-pos`, `--stack-size` (Modern camp fan/top stack ordering), `--toast-index` (unused by CSS currently), `--rot/--dur` (home tiles), `--cx` (board confetti), `--drift` (overlay confetti). Keep names in sync with modules that generate them.
+
+### 5.6 Audio/ambient lifecycle
+
+- `SoundKit` is instantiated by `App`. `toggleSound()` mutates buttons in place instead of re-rendering (avoid interrupting animations). Mute persists in localStorage key `luzhanqi-sound`. AudioContext is unlocked on any delegated click. Headless verification uses `--mute-audio`; no sounds are required for logic.
+- `AmbientField` is mounted once in `main.ts`; no cleanup method is needed for this single-page app. Resize re-seeds particles; hidden tab cancels rAF.
+
+---
+
+## 6. Maintenance recipes
+
+### Change copy or text
+
+- In-game labels/buttons/home/options/rules/end-screen: edit the matching key in BOTH `zh` and `en` in `src/ui/i18n.ts` (`COPY`). The `en: UiCopy` annotation plus `i18n.test.ts` catches missing keys. Do not add one-language literals in `app.ts` templates. Transient toasts/callouts use `localize(this.lang, zh, en)` or dynamic branches in the relevant method; logs use `LOG_TEXT` factories for both languages.
+- Piece names/rule blurbs/counts/symbols: `src/engine/pieces.ts` (`name` + `nameEn`, `blurb` + `blurbEn`, `symbol`).
+- AI names/ranks/taglines/descriptions: `AI_LEVELS` in `src/engine/ai.ts` (`name/nameEn`, `rank/rankEn`, `tagline/taglineEn`, `description/descriptionEn`); UI uses `aiCopy(level, this.lang)`.
+- Keep `README.md` and `README.en.md` summaries, the in-app manual in both languages, and actual engine behaviour aligned. Avoid changing CSS class names casually; tests/scripts may reference them. For longer English copy, test desktop and mobile with `npm run verify:language`; adjust `html[lang="en"]` layout hooks rather than shrinking Chinese text.
+
+### Change a rule
+
+1. Update `src/engine/rules.ts` (or `setup.ts`/`board.ts`) and its comments. Decide explicitly whether the change is Classic-only, Modern-only, or both; gate Modern behavior on `state.ruleset === 'modern'`. Classic tests must stay green.
+2. Update/extend the relevant test(s) in `engine.test.ts` / `modern.test.ts` / `belief.test.ts` / `ai.test.ts`, then run `npm test`. Modern rules use a scripted Rng (raw values; roll = 1 − raw) to pin damage/retreat/tie/heal outcomes — add cases there.
+3. Update the manual copy in BOTH language arrays in `i18n.ts` (`section01Bullets`…`section05Right`, `desc`, `versionNote`), both `README.md` / `README.en.md`, and any log/callout copy (`LOG_TEXT`, `app.ts` callout branches, `COPY.battle.modernHelp`) that describes the outcome.
+4. If it affects AI inferences (e.g. a new setup restriction), update `belief.ts`; otherwise AI may sample impossible worlds (see safety note in that file).
+5. If it affects rule choices or visible outcomes, re-run `npm run verify:ui`, `npm run verify:modern` and `npm run verify:language` (some scripts assert exact copy or outcomes) and refresh docs screenshots if needed.
+
+### Tune Modern (军种2) balance
+
+- Rank ability mapping is `abilityOf(kind) = (KIND_INFO[kind].rank + 1) * 10` in `pieces.ts`; `modernLevelOf` is `rank + 1`. This is deliberately separate from `KIND_INFO.value` (AI material heuristic).
+- `MODERN_HEAL_PER_ROUND` (+5), `MODERN_RETREAT_THRESHOLD` (30: retreat when the losing defender ends strictly below 30, i.e. 1–29) and `MODERN_EXIT_THRESHOLD` (50: leave/attack from camp only when health is strictly >50) live at the top of `rules.ts`. **R1 (23 Dec): retreat is 30%; the exit/attack gate remains 50%.** If a threshold changes, update both language manual arrays and `COPY.battle.modernHelp` in `i18n.ts`, both READMEs, the localize() arguments in `app.ts` for toasts/callouts, and tests together. `boardView`'s `piece--hp-low` styling is keyed to `<50` (the camp-exit gate, not the retreat threshold) and `app.handleCampClick` uses 50 for its explanatory toast (localized English/Chinese strings).
+- RNG shape is a contract (`rollModernBattle` consumes attacker roll, defender roll, damage roll; uses `1 - rng()`); tests in `modern.test.ts` script raw values accordingly. Changing the number/order of RNG draws or rounding rules also changes AI simulation behavior and needs test updates. `ApplyOptions.rng` is injected into AI minimax/scoreCandidate; don't switch AI simulations to Math.random or seeded decisions stop being reproducible.
+- `nearestOwnCamp` tie-break is lowest cell index; if you switch metric/tie-break, update its unit test and docs.
+
+### Add or rename a piece kind
+
+Touch at least: `types.ts` Kind union (and rank semantics), `pieces.ts` KIND_INFO/KIND_ORDER/counts/blurbs **in both languages, `symbol`, `nameEn`, `blurbEn`, abilityOf (`(rank+1)*10`) / modernLevelOf**, `rules.ts` `resolveCombat`/`rankOf`/`isMobileKind`/modern battle logic, `setup.ts` makePiece/randomLayout if special placement or health rules apply, `belief.ts` constraints/counts and sampled health initialization, `board.css` `.piece--<kind>` styling hooks / `.rule-piece__chip--<kind>`, manual/legend text in both `i18n.ts` languages, tests. Also add a unique `symbol` and non-empty `nameEn/blurbEn`; `i18n.test.ts` enforces the symbol set/count. Renaming a kind breaks old tests, CSS, and belief sampling; it is easier to add a new one than rename an existing gameplay identity without a migration plan (there is no save format yet). The 25-piece count is asserted by tests; update them and `TOTAL_PIECES_PER_SIDE` if intentionally changed.
+
+### Tune/add AI difficulty
+
+- Edit `AI_LEVELS` values (worlds/replyPlies/screenPlies/deepCandidates/topChoices) or `evaluateFor` weights.
+- Run `npm run ai:bench` and measure worst-case; UI Worker latency must stay reasonable (~sub-second for veteran, not seconds for master on a mid-range laptop).
+- Update both README tables (if split by language) + `scripts/bench-ai.ts` expectations if new ids. UI selection cards are generated from `Object.keys(AI_LEVELS)`, but the `Difficulty` union and **both language copy fields (`name`/`nameEn`, `rank`/`rankEn`, `tagline`/`taglineEn`, `description`/`descriptionEn`)** are manual. `i18n.test.ts` asserts all English fields are non-empty. Unit tests assert current count/levels indirectly; run `npm test` and `npm run verify:language`.
+- Do not introduce direct reads of hidden state to "make AI stronger"; it breaks the fairness claim. Extend `belief.ts` instead (with tests).
+
+### Add an animation/effect
+
+1. CSS keyframes/classes → `board.css` (board-local) or `overlays.css` (modal).
+2. Optional WAAPI helper → `ui/effects.ts`; call `prefersReducedMotion()` guard and self-clean nodes.
+3. Wire into `app.ts`: pre-commit visuals in `runMove`, post-render effects in `playOutcomeEffects`, or new render-step timing. Adjust `outcomeDelay()`; keep generation checks after awaits. Remember render replaces DOM.
+4. Run the relevant verify scripts (for example `node scripts/verify-edge.mjs`; `prefers-reduced-motion` can be emulated in Playwright) and check mobile overflow. Avoid unbounded DOM nodes; transient effects remove themselves.
+
+### Add a button or modal
+
+- Button: markup with `data-action` + `case` in `handleAction`. If it changes the game session, think about `busy`, `curtain`, `generation`, and whether it should exist in each phase/mode.
+- Modal: add union variant in `Modal`, markup method, branch in `renderModal`, plus any new `case` for its buttons. The modal root has role dialog/aria-modal; keep `id="modal-title"` on the heading. `document.body.classList.has-modal` is toggled by renderModal. Backdrop mousedown closes unless `closable = false`.
+- Toast: `this.toast(message, 'info'|'warn'|'success')`; text escaped.
+
+### Change board geometry or visuals
+
+- Edit `engine/board.ts` first (CAMPS/HQ/rail rows/cols/diagonals/cellPoint). Check `boardView.ts` SVG builder (it consumes edge lists), CSS aspect-ratio and positioned compass, and tests that assert counts (35 railway edges, 60 cells, 10 camps etc.). Modern `nearestOwnCamp` depends on own-territory halves; Modern camp stacks are keyed by camp cell index — verify both if geometry changes.
+- Because cell indices are derived from row-major 12×5, changing rows/cols affects almost everything (piece ids, SVG, tests). A different board size is a large project; comments in board.ts mark the formulas.
+- The renderer caches `boardLinesMarkup()` after first call; geometry is static for the page lifetime so that's fine. Changing geometry at runtime would require invalidating the cache.
+
+### Theme/reskin
+
+- Most colors/fonts are tokens in `base.css :root`. Component-specific gradients/shadows remain in their css files. The board is a light parchment style inside a dark command-room shell; keep contrast and focus-visible outlines strong. Regenerate docs screenshots (`npm run verify:ui` writes to ignored `shots/`; copy selected images to `docs/screenshots/`) after visual changes.
+
+### Online multiplayer later (not implemented)
+
+- Current state is entirely client-side; local 暗棋 is just display hiding. Online requires an authoritative server holding true piece kinds, validating moves, and sending each player only public events + their own private view; never send full `GameState` with true kinds to both clients. The pure engine can be shared server-side or reimplemented in a trusted service. Add a transport adapter/events layer around the engine and drive animations from server-confirmed events (don't trust client clicks). The existing `MoveOutcome`/`rules.ts` events are a good starting point for a protocol.
+- Also needed for online: rooms/matchmaking, reconnect/snapshot/resync, turn timers, spectating rules, server-side random setups, and anti-cheat. Treat `GameState` serialization as versioned before shipping; there is no save format/version yet.
+
+---
+
+## 7. Testing and verification
+
+### Unit tests (`npm test`, 77 tests)
+
+- `src/engine/engine.test.ts` (33) — **Classic** board geometry counts/adjacency, 400 seeded layouts, setup constraints/swaps, every movement special case (rail straight, engineer turns/blocking, camp protection, HQ pins, bridge), combat matrix, applyMove branches/reveals/commander flag/flag capture/no-moves/draw/resign, helper guards. The whole original suite still passes unchanged apart from adding `ruleset:'classic'` to its `makeState` helper — use it as the Classic regression wall.
+- `src/engine/modern.test.ts` (24) — 军种2 ability/level, **language-neutral badge mapping 9…1 / B/M/F**, Modern setup health, scripted-RNG battle power/damage (`raw 0 → roll 1`, each battle consumes three rolls), winner-no-damage, damage rounding/min1, **≥30 stays / 1–29 retreats (explicit 29/30 boundary test) / 0 dies / attacker advance**, losing attacker stays active <50, exact tie both-damage, health-weighted power, special-piece fights unchanged, own-camp access + same-side stacking, >50 exit gate at exact 50/51/49, bomb bypass, stack piece selection by pieceId, camp immunity + attacking out, `nearestOwnCamp` Manhattan/tie-break, +5 full-round healing after Blue only with cap, specials not healed, healing before no-move check, allLegalMoves on stacks. Add a case here for every Modern behavior change.
+- `src/engine/belief.test.ts` (9) — Classic sampling respects counts/reveals/movement inference/HQ flag/back-row/front-line constraints; deterministic seed; no moved piece can become flag/mine; unknown-set edge. Added Modern camp stack case: hidden stacked pieces produce duplicate slots, stay in campStacks after sampling, get health100 when assigned a ranked kind / no health for specials, total counts conserved.
+- `src/engine/ai.test.ts` (8) — difficulty ordering, legal move for every difficulty **in both rule sets**, no-move null, grabs a revealed flag for veteran/master, evaluation is zero-sum in both rule sets, sampling safety.
+- `src/ui/i18n.test.ts` (3) — every piece kind has non-empty English name/blurb + unique badge symbol; every AI level has non-empty English copy; recursive key/array-length/leaf-type parity between `COPY.zh`/`COPY.en`, `LOG_TEXT`, `TIPS`; localized side/kind helpers and language button labels.
+
+When changing engine behavior, add a **regression test that fails before the fix**. Prefer pure `makeState` helpers over DOM. Use fixed seeds (`mulberry32`) for reproducibility. Keep tests deterministic and fast. Vitest config uses `pool: 'threads'` (see `vite.config.ts` comment) and includes `src/**/*.test.ts` only (the caret/asterisk pattern lives in config, not in this markdown).
+
+### Browser verification (`npm run verify:ui`, `npm run verify:modern`, `npm run verify:language`)
+
+Playwright-core drives the locally installed Chrome (no browser download). Start the dev server first (`npm run dev`), then in another terminal:
+
+```bash
+npm run verify:ui       # Classic suites (classic is the default in dialogs)
+npm run verify:modern   # Modern suites: options, health/combat, stack camps, AI worker
+npm run verify:language # Bilingual UI: EN/中文 switching, English battle copy, persistence, mobile
+```
+
+| Script | Coverage |
+|---|---|
+| `scripts/verify.mjs` | Home, manual modal/Escape, local options, setup counts, invalid swap toast, shuffle, red→blue setup, open battle, selection & route preview, one move, log, resign confirm, game-over modal |
+| `scripts/verify-flows.mjs` | Local 暗棋 curtains/viewSide/face counts + hidden DOM leak check; AI options, worker startup, AI thinking state, AI reply and log |
+| `scripts/verify-battle.mjs` | Random open-board autoplay preferring attacks; screenshots of battle callouts; asserts at least one battle and no console errors |
+| `scripts/verify-responsive.mjs` | 390×844 home/rules/options/setup/battle + horizontal overflow checks + scroll reset; 1024×768 screenshots; no horizontal overflow |
+| `scripts/verify-edge.mjs` | Dark battle reveal & hidden data-kind; resign during AI thinking doesn't get overwritten; rematch starts fresh setup |
+| `scripts/verify-modern.mjs` | Option dialog Classic→Modern toggle; Modern setup 19 health readouts for the face-up side only; **25 face-up badges during setup / all 50 at open battle, exact 9…1 and B/M/F mapping, zero badges on hidden backs**; start battle 38 readouts; deterministic `Math.random()=0` UI battle; callout contains `战力`; health readout drops; loops preferring guaranteed retreats (health ends 1–29) until a camp `.stack-badge` appears (also takes modern battle/stack screenshots) |
+| `scripts/verify-modern-camps.mjs` | Only quiet moves: Red enters an own camp, Blue quiet move, second Red joins same camp; asserts `.stack-badge` ×2, `.piece--stacked` ×2; clicking camp selects by piece id, clicking again cycles to the other; selection chip shows `%`; moving selected stacked piece out reduces stack (all via normal UI clicks) |
+| `scripts/verify-modern-ai.mjs` | Modern AI options → 老兵; 19 health bars in setup and during AI dark battle (blue backs never expose health); **25 face-up badges / zero on hidden backs**; human attack shows Modern callout; Worker starts, AI thinking shows, reply returns to Red; no console errors |
+| `scripts/verify-modern-mobile.mjs` | 390×844 Modern options picker, setup, battle health bars and manual Modern section; asserts `scrollWidth <= innerWidth` at each stage; screenshots m30–m33 |
+| `scripts/verify-language.mjs` | 1440×900: default zh (`html lang/title`), click EN → English home/options/setup/battle, English ARIA label, Modern setup, quiet move, switch mid-game to Chinese (UI + earlier log history re-localize), switch back, English field manual top/bottom, reload persistence, English AI options, switch back to zh. 390×844 context repeats EN home/options/setup/battle/rules with overflow assertions. Screenshots `lang-*`. |
+| `scripts/verify-language-battle.mjs` | English dynamic copy: classic attack callout/log contain no Chinese; English Modern Rules vs AI attack shows `Power`/health callout, `Blue is thinking…`, AI reply completes and English log has no Chinese leftovers. `Math.random=0` makes human battles deterministic. |
+
+Notes:
+
+- Scripts write screenshots to `shots/` (gitignored). Set `CHROME_PATH` if Chrome is not at the default Windows path. `verify-prod.mjs` expects the built preview on port 4173 (run `npm run build`, `npm run preview -- --port 4173`, then `node scripts/verify-prod.mjs`).
+- The battle autoplay script is randomized by design (setups are random each game); its only battle assertion is "at least one happened". Don't write deterministic assertions on specific piece names/outcomes there.
+- `verify:modern` uses a Playwright init script overriding `Math.random()=0` to make human Modern battles deterministic (rolls=1, damage = power difference); layouts still use crypto random, so `verify-modern.mjs` plays adaptively and only asserts generic properties / that at least one retreat produced a camp stack. `verify-modern-camps.mjs` avoids combat entirely. `verify-modern-ai.mjs` only goes through one human attack + one Worker reply so it stays quick. If a layout produces no legal retreat target within the attempt budget, the first script may fail — rerun; prefer adding an engine-level test for deterministic edge cases rather than more UI brittleness.
+- `verify:language` checks English layout at 1440 and 390; the Chinese defaults are also covered by `verify:ui`/`verify:modern` in fresh browser contexts. Language preference is localStorage, so tests that switch language use their own browser context. `verify-language-battle.mjs` expects no CJK in English callout/log text; piece tiles themselves intentionally keep Chinese calligraphy + badges.
+- `verify:ui` / `verify:modern` / `verify:language` are not in `npm test` because they need a running server/browser. In restricted sandboxes with process-spawn restrictions, they may need normal OS permissions; this is a host limitation, not an app bug.
+- If you add a new modal/action, update the relevant verify script (or add a new one) so the new path stays covered. If a test expects an exact Chinese string, update both together intentionally.
+
+### Production build check
+
+`npm run build` runs `tsc --noEmit` then `vite build`. Expected output includes `dist/assets/aiWorker-<hash>.js`, `index-<hash>.css`, `index-<hash>.js`. The worker hash is content-based; `scripts/verify-prod.mjs` asserts the URL includes `/assets/aiWorker-` and runs a Classic recruit AI smoke, a Modern Rules (老兵) smoke against the production preview (modern toggle, 19 setup health bars, `战力` callout, AI Worker reply), then toggles the built UI to English (html lang/title, home brand, English local-options text) and back to Chinese. Re-run `node scripts/verify-prod.mjs` after changing worker imports, Vite config or i18n bundles. `dist/` is generated and gitignored; don't hand-edit it.
+
+### Benchmark
+
+`npm run ai:bench` bundles `scripts/bench-ai.ts` with rolldown into `.bench/bench.mjs` and runs it. It prints per-level single-position time and three self-play games. Use it after AI or rules changes; compare relative numbers rather than absolute milliseconds on your machine. Modern evaluation/forEachBoardPiece adds some overhead; benchmark both rule sets when touching the AI. AI latency numbers in earlier revisions were measured on Classic; rerun rather than trusting old absolute values.
+
+---
+
+## 8. Debugging playbook
+
+| Symptom | First checks |
+|---|---|
+| UI didn't update after a change | Must call `this.render()` after state mutation (except modal-only -> `renderModal`). Is the state change actually on `session.state` or only on a local copy? Did the event reach a `data-action` handler? |
+| Language toggle seems ignored during a move/AI wait | `toggleLanguage()` intentionally skips full `render()` while `session.busy` (or `modal` is open) to avoid cutting an animation; it still updates `lang`, localStorage and the switch button text in place. The full UI relocalizes on the next natural render. At home/idle it re-renders immediately. |
+| Some text stays in the old language / only one language shows | Static markup must read `this.copy` / `COPY[this.lang]`; dynamic engine metadata should use `kindName`/`sideName`/`aiCopy`/`localize`. `LogEntry` stores `zh` and `en`; old logs relocalize only when recorded through bilingual `appendLog((lang)=>...)` factories. If adding a key, update both `zh` and `en`; run `npx tsc --noEmit` and `src/ui/i18n.test.ts`. |
+| English text is clipped or overflows | Chinese-sized containers: check `html[lang="en"]` overrides for player sub/legend/rule-piece callout/home hero; test `npm run verify:language` at desktop and 390px. Add a targeted override rather than shrinking the Chinese layout. |
+| UI briefly dims/flickers after click | You probably added a CSS animation on a persistent container (`.game`, `.panel`, etc.) that replays on every full render. Use one-shot classes like `piece--flip-in` / `pieces--enter` or WAAPI after render. |
+| Move animation doesn't play / snaps | Ensure `render()` happens before querying `pieceEl`; WAAPI expects the tile's CSS anchor at the origin. For attacks, confirm the `rebasePieceToCell` → `animation.cancel()` order. Check `prefersReducedMotion()` in the browser/emulation. |
+| Clicking does nothing | `busy`, `thinking`, `curtain`, `state.phase`, or AI turn guard in `handleCellClick`; `getLegalMoves` may be empty because the piece is on an HQ, is a mine/flag, is a Modern camp piece with health ≤50 (toast explains), or the stack has no selectable piece. Hover previews only work when selection/legalMoves are set. |
+| Modern camp piece invisible / wrong stack member moves | You read `state.cells` instead of `piecesAt`/`forEachBoardPiece`, or passed only a cell to `getLegalMoves`/`applyMove` without the stacked `pieceId`. Check campStacks DOM `data-piece-id`, `session.selectedPieceId`, `getLegalMoves(state,camp,id)`, `pieceForMove`, and AI-Worker reply validation. Camp piece `health` lives on every stack entry; `state.cells[camp]` is null by design. |
+| Game stuck on "蓝方推演中…" | Check console for Worker load errors (Vite worker URL/build), `workerBroken`, `pendingAI` validity: generation, moveNo, thinking, blue turn. `worker.onerror` should route to fallback. In production verify the hashed worker chunk is served (MIME/JS). |
+| After resign/rematch an old move appears | You added an async flow without a generation guard. Bump generation in the reset path and check after every await. `resignCurrent` intentionally bumps it; don't remove that. |
+| Hidden piece identity/health leaks | Inspect DOM/aria/log/callout: boardView `isVisible`, `pieceMarkup` only puts `data-kind`/health when faceUp and `piece.health !== undefined` (Modern ranked only), `ariaLabelForCell` reads `piecesAt`, `logOutcome` `known` rule and anonymous heal count. AI beliefs must stay in `belief.ts` (`sampleWorld` by piece id; hidden regular health=100, specials no health). Check `belief.test.ts` / `verify-edge.mjs` / `verify-modern-ai.mjs` for regression checks. |
+| AI plays impossibly strong/weird | Confirm it doesn't read real hidden kinds; check `sampleWorld` constraints after any setup/rules change. Run `belief.test.ts`; inspect `AI_LEVELS`; check deterministic seed in tests. |
+| Test fails after rule change | Likely intended: update tests only after deciding the new rule is correct. The manual/rulesMarkup/README are hand-written and can drift; grep for the old rule wording. |
+| Mobile horizontal scroll | New decorative/out-of-flow element extends past `.home` (it clips) or `.board-frame::before` glow (inset reduced at ≤1000px). Check `document.documentElement.scrollWidth <= innerWidth`. `verify-responsive.mjs` logs offenders. |
+| Mobile starts scrolled below board after phase change | Call `scrollToTop()` on the new transition path (see startGame/goHome/confirmSetup/dismissCurtain). |
+| Browser console has stale handler errors | Full render replaced DOM/listeners; use delegated listener or re-query. `afterRender` restores focus only after render. |
+| Sound doesn't play | Autoplay requires a user gesture; `SoundKit.unlock()` is called on clicks. Muted state stored in localStorage key `luzhanqi-sound`. AudioContext unsupported → silent by design. |
+| Production Worker 404 | Rebuild; ensure `new Worker(new URL(...))` was not rewritten to a string path; verify `base:'./'` relative assets and that the server serves `/assets/aiWorker-*.js` with JS MIME. `verify-prod.mjs` catches this. |
+
+Handy browser dev steps:
+
+1. Reproduce at 1440×900 first, then 390×844.
+2. Look at the console for pageerror/console.error; `App` has no debug global. You can inspect the DOM classes described in `boardView.ts` and the store via reasonable temporary `console.log` additions (remove before commit). Because state is in a private class field, add temporary logs in `render()`/`commitOutcome` rather than expecting `window.app`.
+3. Run a single focused script such as `node scripts/verify-flows.mjs`; scripts also provide visual screenshots in `shots/`.
+
+---
+
+## 9. Conventions & checklist
+
+**Do**
+
+- Keep the engine pure and deterministic where randomness is injected (`Rng`); Modern battles consume `ApplyOptions.rng` (default Math.random for real play, injected in tests/AI simulations).
+- Use `occupancy.ts` helpers for any board occupancy/count/iteration. Only setup-phase code (camps empty) or clearly non-camp cells (target defender, rail scan empties) may read `state.cells[cell]` directly.
+- Clone before mutating state (spread copies, clone changed pieces); never mutate a previous `GameState` you may need for snapshot/animation.
+- Check `generation` after every `await` in `app.ts`.
+- Use `data-action` + `handleAction` for new interactions; don't attach listeners in innerHTML templates.
+- Keep hidden kinds out of DOM/log/ARIA for unrevealed enemy pieces; AI only sees via `sampleWorld`.
+- **Add every user-visible copy in both languages**: static copy in `COPY.zh` + `COPY.en`; transient toasts/callouts with `localize(this.lang, zh, en)`; log/history entries with `LOG_TEXT[lang]` factories so both are stored. Use `kindName/sideName/aiCopy`, never directly concatenate `KIND_INFO.name` or Chinese `AI_LEVELS.*` in UI. `i18n.test.ts` catches structural drift.
+- Gate WAAPI with `prefersReducedMotion()`; keep outcome timing aligned with animation holds.
+- Update tests **and** docs (`README.md`, `README.en.md`, both language manual arrays in `i18n.ts`, this guide if architecture changes) when behavior changes.
+- Escape any new dynamic text inserted into `innerHTML`; current templates assume internal fixed strings.
+- Respect the existing class naming prefixes and CSS layer structure; don't add global element selectors.
+- Re-run `npx tsc --noEmit`, `npm test`, `npm run build` after changes. If UI changed, run the relevant `scripts/verify*.mjs` with the dev server and Chrome.
+
+**Don't**
+
+- Don't import DOM/UI code into `src/engine/` or the AI Worker.
+- Don't compute legal moves/combat inside `app.ts`; call engine functions.
+- Don't assign `session.state` before the move animation reaches `commitOutcome` unless you fully redesign the sequence.
+- Don't rely on DOM nodes surviving a render.
+- Don't add an entry animation on `.game` or other persistent containers (flicker).
+- Don't call `launchOverlayConfetti()` from `showGameOverModal()` — `renderModal()` already does it once.
+- Don't add a second concurrent AI request or bypass `pendingAI`; keep one in-flight request.
+- Don't edit `dist/`, `node_modules/`, or generated `shots/`. `dist` is output. `docs/screenshots` are curated source images for README.
+- Don't forget `scrollToTop()` on new mobile phase transitions.
+- Don't change public rule copy in only one of engine/manual/README/tests.
+- Don't add a one-language label to a template or log; a language switch must re-localize both current UI and stored battle history.
+- Don't add a new piece/health calculation by scanning `state.cells` only or by treating `KIND_INFO.value` as battle ability. Use occupancy helpers and `abilityOf`.
+
+### Nice-to-know files
+
+- `play.bat` — Windows one-click launcher: checks node/npm, installs missing deps (`npm install`), runs `npm run dev -- --open` (or without open if `--no-open`), pauses on errors. Keep messages ASCII for cmd encoding safety. If the launcher behavior/layout changes, update README quick start.
+- `.gitignore` — node_modules, dist, `.bench`, `.npm-cache`, `shots`, logs. `docs/screenshots` is intentionally tracked for README.
+- `docs/screenshots/` — selected actual-run screenshots referenced by README/README.en; regenerate from a fresh `shots/` run after visual changes. English set is `en-*.png` copied from `lang-*` shots.
+- `scripts/bench-ai.ts` and `scripts/verify*.mjs` — dev-only; not bundled by Vite because not imported from `src/`. `verify-modern.mjs`, `verify-modern-camps.mjs`, `verify-modern-ai.mjs` and `verify-modern-mobile.mjs` are wired from `npm run verify:modern`; `verify-language.mjs` and `verify-language-battle.mjs` from `npm run verify:language`. They write `m10`–`m33` and `lang-*` screenshots to ignored `shots/`.
+- `src/ui/i18n.ts` / `i18n.test.ts` — all EN/中文 UI copy, persistence key `luzhanqi-lang`, localized label/log helpers. `README.md` is Chinese; `README.en.md` is the English guide kept in sync at feature level.
+- `Reference/军种2.md` — external Modern stats reference (司令100 … 工兵20, same counts); `Reference/军种.md` is the older note. `Reference/` and `.tools/` were added externally; don't delete. The implementation is `pieces.ts` abilityOf/modernLevelOf + rules.ts Modern helpers.
+
+---
+
+## 10. Current scope, limitations, next steps
+
+- Local two-player: 明棋 + 暗棋 pass-and-play; AI mode: three difficulties, hidden info, Worker + synchronous fallback. Both modes offer **Classic Rules** (original) and **Modern Rules (军种2)** with health, randomized power/damage, own-camp stacks/immunity, retreats and camp healing. Interface supports live **English / Simplified Chinese** switching.
+- No network multiplayer/accounts/rooms/reconnect, no save/resume, no 翻棋 mode, no board editor, no replay viewer. Persistence is limited to the sound mute boolean and language preference.
+- Local hidden-information protection is UI-level only (DevTools/memory can reveal); not a server security model.
+- AI is heuristic PIMC; not perfect play; belief sampling ignores some behavioural inference; search depth is intentionally limited for response time. `deterministicWorld()` last-resort fallback could in theory bypass hidden info if sampling throws, but valid states should never trigger it; treat warnings/failures there as bugs.
+- Draw rule and "non-engineer cannot turn on a rail" are the chosen house rules; regional variants exist. Document changes clearly.
+- Natural next steps: online authoritative server + protocol + reconnect; optional persistence/save format versioning; additional AI tuning with benchmark; replay mode; more E2E coverage. Before any network play, design the private/public event protocol carefully (see §6).
+
+---
+
+## 11. New-maintainer checklist
+
+1. `npm install` (if needed), `npm test`, `npm run dev` or double-click `play.bat`. Play one 明棋 and one 暗棋 turn, then one AI move. Then start a Modern game: see health bars, attack once to see callout/log, and use normal quiet moves to stack two pieces in an own camp (try clicking the camp twice to cycle). Toggle `EN` / `中文` at the topbar: all UI and earlier log lines should switch language with the game state intact; reload to verify persistence.
+2. Read in this order: `src/engine/types.ts` → `board.ts` → `pieces.ts` → `rules.ts` → `occupancy.ts` → `setup.ts` → `src/ui/i18n.ts` → top comments of `src/ui/app.ts` → `boardView.ts` → `effects.ts`. Skim `belief.ts`/`ai.ts` when you touch AI. `modern.test.ts` is the executable Modern spec; `engine.test.ts` is the Classic wall; `src/ui/i18n.test.ts` is the bilingual copy parity wall.
+3. Run `npm run verify:ui`, `npm run verify:modern` and `npm run verify:language` once (dev server running) to see the coverage and screenshots.
+4. Before changing something, grep for the symbol/class name; the same name is often referenced in tests, README(s), CSS and verify scripts.
+5. After changing: type-check + `npm test` + `npm run build`; UI changes → browser verify; update both READMEs, both language copies, and docs/screenshots if user-visible.
+
+If in doubt, keep the engine pure, let the UI orchestrate, and check the generation token after awaits. Those three ideas account for most of the architecture.

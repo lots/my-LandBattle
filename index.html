@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c1118" />
+    <meta
+      name="description"
+      content="陆战军棋 —— 纯 HTML5、CSS 与 TypeScript 打造的双人 / 人机军棋。暗度陈仓，一子定乾坤。"
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>陆战军棋 · 方寸沙场</title>
+  </head>
+  <body>
+    <!-- Mount points used by src/ui/app.ts (never remove/rename without updating App):
+         #app         all game/home markup (fully re-rendered)
+         #overlay-root modal backdrop + dialog markup
+         #toast-root  transient notifications (kept outside #app across renders) -->
+    <div id="app"></div>
+    <!-- The decorative background canvas is inserted before #app at runtime by ui/ambient.ts. -->
+    <div id="overlay-root"></div>
+    <div id="toast-root" aria-live="polite" aria-atomic="false"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

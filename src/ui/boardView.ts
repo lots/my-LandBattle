@@ -1,0 +1,443 @@
+/**
+ * Board view — turns `GameState` into the inner HTML of the board.
+ *
+ * This module is intentionally a pure-ish string builder: it has no event
+ * listeners and no mutable game state. `App.render()` recreates the whole
+ * board innerHTML on every render and delegates clicks to `data-action="cell"`
+ * plus `data-cell`. Hover previews read `.node.is-legal` / `.node.is-attack`.
+ *
+ * DOM layers inside `.board` (bottom → top; z-indices live in board.css):
+ *   .board__lines   static SVG artwork (roads, railways, compass)
+ *   .nodes         60 <button class="node"> hit targets / accessible labels
+ *   .route-layer   last-move trail and the hover preview polyline
+ *   .pieces        absolutely positioned piece tiles (pointer-events: none).
+ *                  Modern camp stacks are rendered from state.campStacks, fanned
+ *                  via --stack-pos; hidden backs never include health markup.
+ *   .markers       selected ring, gold dots for empty destinations, red rings
+ *                  for attacks, swap hints, a dashed last-move marker and
+ *                  Modern stack-count badges (data-cell on badge)
+ *   #fx-layer      transient WAAPI particles/flashes created by effects.ts
+ *   #callout-layer centered combat callout text
+ *
+ * Visibility rule (`viewSide`):
+ *   - `null` → open board, every piece face-up;
+ *   - otherwise the viewer sees own side's pieces face-up plus ONLY enemy
+ *     pieces with `revealed === true`.
+ * A hidden piece's markup contains no kind and no health — only `piece--back`
+ * + side — so neither sighted players nor casual DOM inspection in pass-and-play
+ * see its identity/health. Visible Modern ranked tiles add `piece--has-hp`,
+ * `.piece__hp-bar` and `.piece__hp-num`. ariaLabelForCell() uses `piecesAt()`
+ * so Modern camp stacks list every occupant the viewer may know.
+ * (This is a local display-layer protection, not network security.)
+ *
+ * Occupancy: never scan state.cells directly here — use piecesAt()/campStacks
+ * for cells, piece ids and accessible labels.
+ *
+ * Position conversion: the engine's `cellPoint()` is in a logical 1000×1560
+ * board space; templates use CSS percentages. `effects.ts` does the pixel
+ * conversion for WAAPI animations using `getBoundingClientRect()`.
+ */
+import {
+  ALL_ROAD_EDGES,
+  CAMPS,
+  CELL_COUNT,
+  HQ_SET,
+  RAIL_EDGES,
+  VIEW_H,
+  VIEW_W,
+  cellPoint,
+  isRailEdge,
+} from '../engine/board';
+import { piecesAt } from '../engine/occupancy';
+import { KIND_INFO } from '../engine/pieces';
+import type { GameState, Move, Piece, Side } from '../engine/types';
+import { kindName, localize, sideName, type Language } from './i18n';
+
+/** Inputs needed to render one board snapshot. Owned by `App.render()`. */
+export interface BoardRenderOptions {
+  /** Authoritative game state (never mutate it from the view). */
+  state: GameState;
+  /** null = open board (all faces visible). */
+  viewSide: Side | null;
+  /** Active UI language for accessible labels (does not change piece identity markup). */
+  lang?: Language;
+  /** Cell index of the currently selected piece, or null. */
+  selected: number | null;
+  /**
+   * Stable id of the selected piece. Required in Modern Rules when several
+   * pieces are stacked in one camp (the cell alone cannot identify which one).
+   * If omitted, the old cell-only behavior is used (Classic/simple callers).
+   */
+  selectedPieceId?: string | null;
+  /** Legal destinations of the selected piece; empty/null when nothing is selected. */
+  legalMoves: readonly Move[] | null;
+  /** During setup: own pieces that can legally be swapped with the selected one. */
+  swapTargets?: ReadonlySet<number> | null;
+  /** Ids that have just become public and should play a reveal flip. */
+  flipIds?: ReadonlySet<string>;
+  /** Play the initial scattering animation on the pieces layer. */
+  entering?: boolean;
+  /** Whether the current viewer may give commands (used for aria hints only). */
+  canControl?: boolean;
+}
+
+const fmt = (n: number): string => Number(n.toFixed(3)).toString();
+const pctX = (x: number): string => `${fmt((x / VIEW_W) * 100)}%`;
+const pctY = (y: number): string => `${fmt((y / VIEW_H) * 100)}%`;
+
+/** Cached static SVG artwork; it only depends on board geometry. */
+let cachedLines: string | null = null;
+
+function pointsOf(path: readonly number[]): string {
+  return path.map((c) => `${fmt(cellPoint(c).x)},${fmt(cellPoint(c).y)}`).join(' ');
+}
+
+/**
+ * Static SVG artwork for the board: margins, roads, railway, compass watermark.
+ * Cached after first call. Markup relies on CSS classes in board.css
+ * (`board__border`, `rail-base`, `rail-dash`, `compass-*`, ...).
+ */
+export function boardLinesMarkup(): string {
+  if (cachedLines) return cachedLines;
+  const roadParts: string[] = [];
+  for (const { a, b } of ALL_ROAD_EDGES) {
+    if (isRailEdge(a, b)) continue;
+    const pa = cellPoint(a);
+    const pb = cellPoint(b);
+    roadParts.push(`M${fmt(pa.x)} ${fmt(pa.y)}L${fmt(pb.x)} ${fmt(pb.y)}`);
+  }
+  const railParts: string[] = [];
+  for (const { a, b } of RAIL_EDGES) {
+    const pa = cellPoint(a);
+    const pb = cellPoint(b);
+    railParts.push(`M${fmt(pa.x)} ${fmt(pa.y)}L${fmt(pb.x)} ${fmt(pb.y)}`);
+  }
+  cachedLines = `
+    <defs>
+      <radialGradient id="boardVignette" cx="50%" cy="44%" r="75%">
+        <stop offset="0%" stop-color="#fff7e4" stop-opacity="0.55"/>
+        <stop offset="65%" stop-color="#f3e2c0" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="#3b2412" stop-opacity="0.22"/>
+      </radialGradient>
+      <filter id="railGlow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="7"/>
+      </filter>
+    </defs>
+    <rect x="0" y="0" width="${VIEW_W}" height="${VIEW_H}" fill="url(#boardVignette)"/>
+    <rect x="24" y="24" width="952" height="1512" rx="34" class="board__border"/>
+    <rect x="39" y="39" width="922" height="1482" rx="24" class="board__border board__border--inner"/>
+    <g class="board__corner" aria-hidden="true">
+      <path d="M60 118V74q0-14 14-14h44" />
+      <path d="M940 118V74q0-14-14-14h-44" />
+      <path d="M60 1442v44q0 14 14 14h44" />
+      <path d="M940 1442v44q0 14-14 14h-44" />
+    </g>
+    <g class="board__roads">${roadParts.map((d) => `<path d="${d}"/>`).join('')}</g>
+    <g class="board__rails" fill="none">
+      <path class="rail-glow" d="${railParts.join('')}" filter="url(#railGlow)"/>
+      <path class="rail-glow-slim" d="${railParts.join('')}"/>
+      <path class="rail-base" d="${railParts.join('')}"/>
+      <path class="rail-dash" d="${railParts.join('')}"/>
+    </g>
+    <g class="board__compass" transform="translate(500 780)" aria-hidden="true">
+      <circle r="124" class="compass-ring compass-ring--outer"/>
+      <circle r="96" class="compass-ring"/>
+      <circle r="8" class="compass-core"/>
+      <g class="compass-ticks">
+        ${Array.from(
+          { length: 32 },
+          (_, i) =>
+            `<line x1="0" y1="${i % 4 === 0 ? -116 : -112}" x2="0" y2="-104" transform="rotate(${i * 11.25})"/>`,
+        ).join('')}
+      </g>
+      <path class="compass-star" d="M0-82 14-18 72 0 14 18 0 82-14 18-72 0-14-18Z"/>
+      <path class="compass-star compass-star--diag" d="M0-58 8-12 48 0 8 12 0 58-8 12-48 0-8-12Z" transform="rotate(45)"/>
+      <text y="142" text-anchor="middle" class="compass-label">陆 战</text>
+    </g>
+  `;
+  return cachedLines;
+}
+
+/**
+ * Visibility rule for one piece as seen by `viewSide`. Do not replace this
+ * with a check on `piece.revealed` alone: owners must always see their own
+ * un-revealed pieces.
+ */
+function isVisible(piece: Piece, viewSide: Side | null): boolean {
+  if (viewSide === null) return true;
+  if (piece.side === viewSide) return true;
+  return piece.revealed;
+}
+
+/**
+ * Accessible name for a cell button. It must describe only what the viewer is
+ * allowed to see — never use KIND_INFO for an unrevealed enemy here.
+ */
+function ariaLabelForCell(
+  state: GameState,
+  cell: number,
+  viewSide: Side | null,
+  canControl: boolean,
+  lang: Language,
+): string {
+  const kindText = CAMPS.has(cell)
+    ? localize(lang, '行营', 'Camp')
+    : HQ_SET.has(cell)
+      ? localize(lang, '大本营', 'Headquarters')
+      : localize(lang, '兵站', 'Station');
+  const occupants = piecesAt(state, cell);
+  if (occupants.length === 0) return localize(lang, `空${kindText}`, `Empty ${kindText.toLowerCase()}`);
+  if (state.ruleset === 'modern' && CAMPS.has(cell)) {
+    // Camp stack: describe every piece the viewer is allowed to know about.
+    const parts = occupants.map((piece) => {
+      if (!isVisible(piece, viewSide)) return localize(lang, `${sideName(piece.side, 'zh')}暗子`, `${sideName(piece.side, 'en')} hidden piece`);
+      const hp = piece.health !== undefined ? localize(lang, `，生命 ${piece.health}%`, `, health ${piece.health}%`) : '';
+      return localize(
+        lang,
+        `${sideName(piece.side, 'zh')}${kindName(piece.kind, 'zh')} [${kindName(piece.kind, 'en')} / ${KIND_INFO[piece.kind].symbol}]${hp}`,
+        `${sideName(piece.side, 'en')} ${kindName(piece.kind, 'en')} (${KIND_INFO[piece.kind].symbol})${hp}`,
+      );
+    });
+    return localize(
+      lang,
+      `${kindText}，共 ${occupants.length} 枚：${parts.join('；')}${canControl ? '，可操作' : ''}`,
+      `${kindText}, ${occupants.length} piece${occupants.length === 1 ? '' : 's'}: ${parts.join('; ')}${canControl ? ', playable' : ''}`,
+    );
+  }
+  const piece = occupants[0]!;
+  if (isVisible(piece, viewSide)) {
+    const hp =
+      state.ruleset === 'modern' && piece.health !== undefined
+        ? localize(lang, `，生命 ${piece.health}%`, `, health ${piece.health}%`)
+        : '';
+    return localize(
+      lang,
+      `${sideName(piece.side, 'zh')}${kindName(piece.kind, 'zh')} [${kindName(piece.kind, 'en')} / ${KIND_INFO[piece.kind].symbol}]${hp}，${kindText}${canControl ? '，可操作' : ''}`,
+      `${sideName(piece.side, 'en')} ${kindName(piece.kind, 'en')} (${KIND_INFO[piece.kind].symbol})${hp}, ${kindText.toLowerCase()}${canControl ? ', playable' : ''}`,
+    );
+  }
+  return localize(
+    lang,
+    `${sideName(piece.side, 'zh')}暗子，${kindText}`,
+    `${sideName(piece.side, 'en')} hidden piece, ${kindText.toLowerCase()}`,
+  );
+}
+
+/**
+ * One piece tile. Classes drive colors via board.css; every FACE-UP tile also
+ * carries a language-neutral upper-left badge (`piece__glyph--badge` with
+ * KIND_INFO[kind].symbol: rank 9…1 / B(omb) M(ine) F(lag)). Hidden backs get
+ * NO badge or data-kind. `--x`/`--y` are percentages of the board's inner box;
+ * `--i` is used for stagger delays of entry/reveal animations.
+ */
+function pieceMarkup(
+  piece: Piece,
+  cell: number,
+  options: BoardRenderOptions,
+  index: number,
+  stackPos: number,
+  stackSize: number,
+): string {
+  const point = cellPoint(cell);
+  const faceUp = isVisible(piece, options.viewSide);
+  const isSelected =
+    options.selectedPieceId !== undefined && options.selectedPieceId !== null
+      ? piece.id === options.selectedPieceId
+      : options.selected === cell;
+  const classes = ['piece', `piece--${piece.side}`, faceUp ? 'piece--face' : 'piece--back'];
+  if (isSelected) classes.push('piece--selected');
+  if (faceUp) classes.push(`piece--${piece.kind}`);
+  if (stackSize > 1) classes.push('piece--stacked');
+  if (faceUp && options.state.ruleset === 'modern' && piece.health !== undefined) {
+    classes.push('piece--has-hp');
+    if (piece.health < 50) classes.push('piece--hp-low');
+  }
+  if (piece.kind === 'commander' && faceUp) classes.push('piece--commander');
+  if (options.flipIds?.has(piece.id)) classes.push('piece--flip-in');
+  if (
+    faceUp &&
+    options.viewSide !== null &&
+    piece.side !== options.viewSide &&
+    piece.revealed
+  ) {
+    classes.push('piece--intel');
+  }
+  const style = `--x:${pctX(point.x)};--y:${pctY(point.y)};--i:${index};--stack-pos:${stackPos};--stack-size:${stackSize}`;
+  const attrs = `class="${classes.join(' ')}" style="${style}" data-piece-id="${piece.id}" data-cell="${cell}"`;
+  if (!faceUp) {
+    return `<div ${attrs} aria-hidden="true">
+      <span class="piece__back-weave"></span>
+      <span class="piece__seal">军</span>
+      <span class="piece__corner-dot piece__corner-dot--tl"></span>
+      <span class="piece__corner-dot piece__corner-dot--br"></span>
+    </div>`;
+  }
+  const info = KIND_INFO[piece.kind];
+  const hpMarkup =
+    options.state.ruleset === 'modern' && piece.health !== undefined
+      ? `<span class="piece__hp-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, piece.health))}%"></i></span><span class="piece__hp-num" aria-hidden="true">${piece.health}</span>`
+      : '';
+  // Language-neutral corner badge: comparable rank number for officers
+  // (9 strongest … 1 weakest) or mnemonic B/M/F for special pieces. The
+  // Chinese name stays centred for existing players. Hidden backs returned
+  // above never reach this markup, so no info leaks for unrevealed enemies.
+  const glyph = `<span class="piece__glyph piece__glyph--badge piece__glyph--${piece.kind}" aria-hidden="true">${info.symbol}</span>`;
+  return `<div ${attrs} data-kind="${piece.kind}" aria-hidden="true">
+    <span class="piece__sheen"></span>
+    ${glyph}
+    <span class="piece__name">${info.name}</span>
+    ${hpMarkup}
+    ${piece.revealed ? '<span class="piece__reveal-mark"></span>' : ''}
+  </div>`;
+}
+
+/**
+ * A positioning-only overlay marker. Kinds map to CSS:
+ * selected, last, empty, attack, swap (see `.marker--*` in board.css).
+ */
+function markerMarkup(kind: string, cell: number, extra = ''): string {
+  const point = cellPoint(cell);
+  return `<div class="marker marker--${kind}" data-cell="${cell}" style="--x:${pctX(point.x)};--y:${pctY(point.y)}"${extra}><span></span></div>`;
+}
+
+/** Count badge for a Modern camp stack (drawn in the markers layer, above tiles). */
+function stackBadgeMarkup(cell: number, count: number): string {
+  const point = cellPoint(cell);
+  return `<div class="stack-badge" data-cell="${cell}" style="--x:${pctX(point.x)};--y:${pctY(point.y)}" aria-hidden="true">×${count}</div>`;
+}
+
+/**
+ * Complete inner markup for the board (everything inside `.board`).
+ * The surrounding frame is produced by the app so that effects can target it.
+ *
+ * Marker/class contract with `App` + `effects.ts`:
+ * - `.node.is-legal` → empty destination (gold dot + hover preview)
+ * - `.node.is-attack` → occupied enemy destination (red ring)
+ * - `.node.is-swap` → valid setup-swap partner
+ * - `.node.is-own` → belongs to the side that may currently click (CSS affordance)
+ * - `.piece--selected` → lifted/highlighted selected piece
+ * - `.pieces--enter` / `.piece--flip-in` → one-shot entrance/reveal animations
+ * - `#fx-layer`, `#callout-layer`, `#route-preview` → hooks for effects.ts
+ *
+ * Everything is recomputed on each full render; there is no DOM diffing here.
+ */
+export function renderBoardInner(options: BoardRenderOptions): string {
+  const { state, viewSide, selected, legalMoves, canControl = true } = options;
+  const lang = options.lang ?? 'zh';
+  const targetKinds = new Map<number, 'empty' | 'attack'>();
+  if (legalMoves) {
+    for (const move of legalMoves) {
+      targetKinds.set(move.to, state.cells[move.to] ? 'attack' : 'empty');
+    }
+  }
+  // Setup: the player laying out their army. Playing: only when App allows
+  // input (human's turn, not busy, not thinking) may own pieces look clickable.
+  const controllerSide: Side | null =
+    state.phase === 'setup' ? viewSide : canControl ? state.turn : null;
+
+  const nodes: string[] = [];
+  for (let cell = 0; cell < CELL_COUNT; cell++) {
+    const point = cellPoint(cell);
+    const classes = ['node'];
+    let label = '';
+    if (CAMPS.has(cell)) {
+      classes.push('node--camp');
+      label = localize(lang, '行营', 'Camp');
+    } else if (HQ_SET.has(cell)) {
+      classes.push('node--hq');
+      label = localize(lang, '大本营', 'HQ');
+    } else {
+      classes.push('node--station');
+      label = localize(lang, '兵站', 'Station');
+    }
+    if (selected === cell) classes.push('is-selected');
+    const targetKind = targetKinds.get(cell);
+    if (targetKind === 'empty') classes.push('is-legal');
+    if (targetKind === 'attack') classes.push('is-attack');
+    if (options.swapTargets?.has(cell)) classes.push('is-swap');
+    const occupants = piecesAt(state, cell);
+    if (occupants.some((piece) => piece.side === controllerSide)) classes.push('is-own');
+    const style = `left:${pctX(point.x)};top:${pctY(point.y)}`;
+    nodes.push(
+      `<button type="button" class="${classes.join(' ')}" style="${style}" data-action="cell" data-cell="${cell}" aria-label="${ariaLabelForCell(
+        state,
+        cell,
+        viewSide,
+        canControl,
+        lang,
+      )}"><span class="node__label">${label}</span></button>`,
+    );
+  }
+
+  const pieceParts: string[] = [];
+  let index = 0;
+  for (let cell = 0; cell < CELL_COUNT; cell++) {
+    if (state.ruleset === 'modern' && CAMPS.has(cell)) {
+      const stack = state.campStacks?.[cell] ?? [];
+      for (let i = 0; i < stack.length; i++) {
+        // Last in the stack is visually on top (offset 0); earlier pieces fan
+        // slightly to the upper-left.
+        pieceParts.push(
+          pieceMarkup(stack[i]!, cell, options, index++, i - (stack.length - 1), stack.length),
+        );
+      }
+      continue;
+    }
+    const piece = state.cells[cell];
+    if (!piece) continue;
+    pieceParts.push(pieceMarkup(piece, cell, options, index, 0, 1));
+    index++;
+  }
+
+  const markers: string[] = [];
+  if (selected !== null) markers.push(markerMarkup('selected', selected));
+  for (const [cell, kind] of targetKinds) {
+    markers.push(markerMarkup(kind, cell));
+  }
+  if (options.swapTargets) {
+    for (const cell of options.swapTargets) markers.push(markerMarkup('swap', cell));
+  }
+  if (state.lastMove) {
+    markers.push(markerMarkup('last', state.lastMove.to));
+  }
+  if (state.ruleset === 'modern' && state.campStacks) {
+    for (const [key, stack] of Object.entries(state.campStacks)) {
+      if (stack.length > 1) markers.push(stackBadgeMarkup(Number(key), stack.length));
+    }
+  }
+
+  let lastRoute = '';
+  if (state.lastMove) {
+    lastRoute = `<polyline class="route-last" points="${pointsOf(state.lastMove.path)}"/>`;
+  }
+
+  return `
+    <svg class="board__lines" viewBox="0 0 ${VIEW_W} ${VIEW_H}" preserveAspectRatio="none" aria-hidden="true">
+      ${boardLinesMarkup()}
+    </svg>
+    <svg class="route-layer" viewBox="0 0 ${VIEW_W} ${VIEW_H}" preserveAspectRatio="none" aria-hidden="true">
+      ${lastRoute}
+      <g id="route-preview"></g>
+    </svg>
+    <div class="nodes" role="group" aria-label="${localize(lang, '棋盘', 'Board')}">${nodes.join('')}</div>
+    <div class="pieces${options.entering ? ' pieces--enter' : ''}" aria-hidden="true">${pieceParts.join('')}</div>
+    <div class="markers" aria-hidden="true">${markers.join('')}</div>
+    <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
+    <div class="callout-layer" id="callout-layer" aria-live="polite"></div>
+  `;
+}
+
+/** Logical (viewBox) point sequence for a move path. Used by geometry helpers/tests. */
+export function movePathPoints(move: Move): { x: number; y: number }[] {
+  return move.path.map((c) => cellPoint(c));
+}
+
+/** Percentage position helpers kept for custom overlays/debug tools. */
+export function boardPointPct(cell: number): { x: string; y: string } {
+  const p = cellPoint(cell);
+  return { x: pctX(p.x), y: pctY(p.y) };
+}
+
+export function pctForPoint(point: { x: number; y: number }): { x: string; y: string } {
+  return { x: pctX(point.x), y: pctY(point.y) };
+}

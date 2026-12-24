@@ -1,0 +1,57 @@
+# 来源与许可 / Credits & Licences
+
+收集日期：2026-12-23。本文件说明 `Reference/` 中各素材的来源、作者、许可及本地改动。
+
+## 开放许可的图片（Wikimedia Commons）
+
+### 二人军棋棋盘
+
+- 原图：[File:陸戰棋 board.svg](https://commons.wikimedia.org/wiki/File:%E9%99%B8%E6%88%B0%E6%A3%8B_board.svg)
+- 作者：Mliu92
+- 许可：[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- 本地文件：[diagrams/junqi-board-2p.svg](diagrams/junqi-board-2p.svg) 为原图；[diagrams/junqi-board-2p.png](diagrams/junqi-board-2p.png) 是 Wikimedia 提供的 960×1680 PNG 缩略渲染，未裁剪内容。
+
+### 四国军棋棋盘
+
+- 原图：[File:4LZQ board.svg](https://commons.wikimedia.org/wiki/File:4LZQ_board.svg)
+- 作者：Mliu92
+- 许可：[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- 来源说明：作者标注该图衍生自 [File:Junqi Gameboard.svg](https://commons.wikimedia.org/wiki/File:Junqi_Gameboard.svg)（Blodance，公共领域）。原旧图每方少画了一个行营，本目录采用修正后的 4LZQ 图。
+- 本地改动：
+  - [diagrams/junqi-board-4p.svg](diagrams/junqi-board-4p.svg) 仅在根部增加 20px 绘图边距：`width="560" height="560" viewBox="-20 -20 560 560"`，图形本身未改。
+  - [diagrams/junqi-board-4p.png](diagrams/junqi-board-4p.png) 为 Wikimedia 的 960×960 渲染图加 37px 白边，并已合并到白色背景（1034×1034）。
+
+### 棋子图标（24 张）
+
+- 作者：Mliu92
+- 来源：Wikimedia Commons 的 [Land Battle Chess 分类](https://commons.wikimedia.org/wiki/Category:Land_Battle_Chess)。原始 SVG 文件为 `File:LZQ-XXy.svg`，其中 `XX` ∈ `01,02,03,04,05,06,07,08,09,BB,FF,MM`，`y` ∈ `r,b`；例如 [File:LZQ-09r.svg](https://commons.wikimedia.org/wiki/File:LZQ-09r.svg)、[File:LZQ-09b.svg](https://commons.wikimedia.org/wiki/File:LZQ-09b.svg)。
+- 许可：[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- 本地文件：[pieces/LZQ-*.png](pieces/) 是 Wikimedia 生成的 500×250 透明 PNG 缩略图，内容为对应的原始 SVG，仅更改了文件名后缀。
+- 本地衍生图：[pieces/junqi-pieces-contact-sheet.png](pieces/junqi-pieces-contact-sheet.png) 将上述 24 张 PNG 缩小后排版，附中文名称与编号，按 CC BY-SA 4.0 提供。
+
+### 实体棋子照片
+
+- 原图：[File:HK 軍棋 Land Battle Chess.jpg](https://commons.wikimedia.org/wiki/File:HK_%E8%BB%8D%E6%A3%8B_Land_Battle_Chess.jpg)
+- 作者：Unaowphm
+- 许可：[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- 本地文件：[diagrams/junqi-pieces-photo.jpg](diagrams/junqi-pieces-photo.jpg)，原图未修改。
+
+## 规则原文
+
+### 二人军棋项目规则
+
+- 文件：[rules/junqi-2p-competition-rules.docx](rules/junqi-2p-competition-rules.docx)
+- 标题：《二人军棋项目规则》
+- 发布位置：[中国大学生计算机博弈大赛网站 · 规则下载](http://computergames.caai.cn/download/rules/%e5%86%9b%e6%a3%8b%e9%a1%b9%e7%9b%ae%e8%a7%84%e5%88%99.docx)
+- 说明：网页未标明具体作者和开放许可，版权归原发布方所有；这里保留原始 Word 文件供离线规则核对，未作修改。文档内的两幅图片为同一张棋盘图（本目录没有另行拆分）。
+
+## 规则速查文字的参考来源
+
+[README.md](README.md) 中的中文《规则速查》是基于以下开放许可文本及上述竞赛规则原文重新整理的摘要：
+
+- [中文维基百科《陆军棋》](https://zh.wikipedia.org/w/index.php?oldid=93254870)，CC BY-SA 4.0
+- [中文维基百科《四国军棋》](https://zh.wikipedia.org/w/index.php?oldid=71916369)，CC BY-SA 4.0
+- [English Wikipedia《Luzhanqi》](https://en.wikipedia.org/w/index.php?oldid=1383204181)，CC BY-SA 4.0
+
+按 CC BY-SA 4.0 的要求，本目录内的中文说明文字及注明为衍生图的文件按同一许可提供；第三方规则文档和未注明开放许可的素材仍遵循其原有版权条件。CC BY-SA 4.0 是对原作品的许可，不表示原作者认可本项目的使用。
+

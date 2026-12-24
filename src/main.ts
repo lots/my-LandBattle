@@ -1,0 +1,21 @@
+/**
+ * Browser entry point. Keep this file tiny.
+ *
+ * CSS import order matters: base tokens/reset first, then the landing page,
+ * board, game layout and overlays. All styles are global vanilla CSS with
+ * prefixed class names — see `docs/MAINTENANCE.md` before renaming classes.
+ *
+ * `AmbientField` only draws the decorative background canvas. `App` owns all
+ * game/UI state and mounts itself into #app / #overlay-root / #toast-root.
+ */
+import './styles/base.css';
+import './styles/home.css';
+import './styles/board.css';
+import './styles/game.css';
+import './styles/overlays.css';
+import { App } from './ui/app';
+import { AmbientField } from './ui/ambient';
+
+const ambient = new AmbientField();
+ambient.mount();
+new App();

@@ -1,0 +1,26 @@
+{
+  "name": "luzhanqi",
+  "private": true,
+  "version": "1.0.0",
+  "description": "陆战军棋 —— 纯 HTML5 + CSS + TypeScript 的双人 / 人机军棋游戏",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "ai:bench": "rolldown scripts/bench-ai.ts --file .bench/bench.mjs --format esm --platform node && node .bench/bench.mjs",
+    "verify:ui": "node scripts/verify.mjs && node scripts/verify-flows.mjs && node scripts/verify-battle.mjs && node scripts/verify-responsive.mjs && node scripts/verify-edge.mjs",
+    "verify:modern": "node scripts/verify-modern.mjs && node scripts/verify-modern-camps.mjs && node scripts/verify-modern-ai.mjs && node scripts/verify-modern-mobile.mjs",
+    "verify:language": "node scripts/verify-language.mjs && node scripts/verify-language-battle.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright-core": "^1.55.0",
+    "rolldown": "^1.5.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
