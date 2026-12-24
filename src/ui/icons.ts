@@ -41,6 +41,7 @@ const PATHS: Record<string, string> = {
   arrowRight: '<path d="M4 12h16"/><path d="m14 6 6 6-6 6"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   hand: '<path d="M18 11V7a2 2 0 0 0-4 0v3"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10V5a2 2 0 0 0-4 0v10"/><path d="M18 11a2 2 0 0 1 4 0v4a8 8 0 0 1-8 8h-1a8 8 0 0 1-6.6-3.5L3.3 14a2 2 0 0 1 3.2-2.4L9 15"/>',
+  cone: '<path d="M9.2 4h5.6l3.2 16H6l3.2-16z"/><path d="M8.1 10h7.8M6.9 15h10.2"/><path d="M3 20h18"/>',
 };
 
 /** Returns an inline `<svg>` string for `name`. Use only in trusted template markup. */

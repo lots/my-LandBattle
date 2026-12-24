@@ -249,13 +249,13 @@
   pointer-events: none;
 }
 
-.mode-card:hover {
+.mode-card:not(:disabled):hover {
   transform: translateY(-4px);
   border-color: rgba(243, 207, 138, 0.42);
   box-shadow: 0 22px 46px rgba(0, 0, 0, 0.34), inset 0 0 0 1px rgba(243, 207, 138, 0.08);
 }
 
-.mode-card:hover::after {
+.mode-card:not(:disabled):hover::after {
   transform: translateX(110%);
 }
 
@@ -274,7 +274,7 @@
   height: 23px;
 }
 
-.mode-card:hover .mode-card__icon {
+.mode-card:not(:disabled):hover .mode-card__icon {
   transform: scale(1.06) rotate(-3deg);
 }
 
@@ -323,9 +323,62 @@
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
 
-.mode-card:hover .mode-card__arrow {
+.mode-card:not(:disabled):hover .mode-card__arrow {
   opacity: 1;
   transform: translateX(4px);
+}
+
+/* Local (man-vs-man) duel is not ready yet: disabled card + warning sign. */
+.mode-card--construction {
+  border-style: dashed;
+  border-color: rgba(243, 198, 91, 0.3);
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.1);
+}
+
+.mode-card--construction .mode-card__icon {
+  opacity: 0.6;
+  filter: grayscale(0.35);
+}
+
+.mode-card--construction .mode-card__kicker {
+  color: #cdbb9b;
+}
+
+.mode-card--construction .mode-card__desc {
+  color: #8e8270;
+}
+
+.mode-card--construction .mode-card__arrow {
+  opacity: 0.14;
+}
+
+.mode-card__sign {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.42em;
+  margin-top: 5px;
+  padding: 0.28em 0.62em;
+  color: #2a1a05;
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  line-height: 1.25;
+  white-space: nowrap;
+  background: linear-gradient(135deg, #f8d26c 0%, #eab23f 100%);
+  border: 1px solid rgba(255, 240, 190, 0.55);
+  border-radius: 5px;
+  box-shadow:
+    0 3px 9px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.mode-card__sign .icon {
+  width: 1.2em;
+  height: 1.2em;
+  stroke-width: 2.1;
 }
 
 .hero__meta {

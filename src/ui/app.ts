@@ -446,8 +446,10 @@ export class App {
     const c = this.copy;
     switch (action) {
       case 'open-local':
-        this.sound.play('click');
-        this.openModal({ type: 'local-options' });
+        // Local two-player is not ready for release yet; every entry point is
+        // blocked here as well as marked "Under construction" on the home card.
+        this.sound.play('error');
+        this.toast(c.home.localUnavailable, 'warn');
         break;
       case 'open-ai':
         this.sound.play('click');
@@ -2322,7 +2324,7 @@ export class App {
             ${this.languageButtonMarkup()}
             <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="${this.sound.enabled ? c.common.soundMute : c.common.soundUnmute}" aria-pressed="${this.sound.enabled}">${icon(this.sound.enabled ? 'sound' : 'mute')}</button>
             <button type="button" class="nav-link" data-action="open-rules">${icon('book')}<span>${h.manual}</span></button>
-            <button type="button" class="nav-link nav-link--accent" data-action="open-local"><span>${h.startGame}</span>${icon('arrowRight')}</button>
+            <button type="button" class="nav-link nav-link--accent" data-action="open-ai"><span>${h.startGame}</span>${icon('arrowRight')}</button>
           </nav>
         </header>
         <main class="hero">
@@ -2334,11 +2336,12 @@ export class App {
             </h1>
             <p class="hero__lede">${h.lede}</p>
             <div class="hero__modes">
-              <button type="button" class="mode-card mode-card--local" data-action="open-local">
+              <button type="button" class="mode-card mode-card--local mode-card--construction" disabled aria-disabled="true" title="${h.localUnavailable}">
                 <span class="mode-card__icon">${icon('swords')}</span>
                 <span class="mode-card__body">
                   <span class="mode-card__kicker">${h.localKicker}</span>
                   <span class="mode-card__desc">${h.localDesc}</span>
+                  <span class="mode-card__sign">${icon('cone')}<span>${h.underConstruction}</span></span>
                 </span>
                 <span class="mode-card__arrow">${icon('arrowRight')}</span>
               </button>
