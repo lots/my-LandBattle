@@ -795,6 +795,14 @@
   background: #6f6252;
 }
 
+.home__version {
+  color: #b7a47f;
+  font-family: var(--font-num);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
 @media (max-width: 1180px) {
   .hero__title {
     font-size: clamp(4.4rem, 10vw, 7.4rem);

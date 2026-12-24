@@ -1,6 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+
+const appVersion = (
+  JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+).version;
 
 /**
  * When play.bat sets LUZHANQI_AUTOCLOSE=1, each browser page holds an SSE
@@ -90,6 +95,7 @@ function playAutoClose(): Plugin {
  */
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: process.env.LUZHANQI_AUTOCLOSE === '1' ? [playAutoClose()] : [],
   build: {
     rollupOptions: {

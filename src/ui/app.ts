@@ -3375,6 +3375,8 @@ export class App {
           <span>${h.footerPure}</span>
           <span class="footer-dot"></span>
           <span>${h.footerModes}</span>
+          <span class="footer-dot"></span>
+          <span class="home__version">Ver. ${__APP_VERSION__}</span>
         </footer>
       </div>
     `;
