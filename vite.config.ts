@@ -1,5 +1,74 @@
 import { fileURLToPath } from 'node:url';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+
+/**
+ * When play.bat sets LUZHANQI_AUTOCLOSE=1, each browser page holds an SSE
+ * connection to `/__play/events`. Losing the last connection (closing the
+ * browser tab/window) stops the Vite server after a short reload grace period,
+ * which lets npm exit and the play.bat console window close itself.
+ */
+function playAutoClose(): Plugin {
+  return {
+    name: 'luzhanqi-play-autoclose',
+    apply: 'serve',
+    configureServer(server) {
+      let active = 0;
+      let closeTimer: ReturnType<typeof setTimeout> | null = null;
+      const scheduleClose = (): void => {
+        if (closeTimer !== null) clearTimeout(closeTimer);
+        closeTimer = setTimeout(() => {
+          closeTimer = null;
+          if (active !== 0) return;
+          server.config.logger.info('Game page closed — stopping the local server...');
+          const forceExit = setTimeout(() => process.exit(0), 1500);
+          forceExit.unref?.();
+          void server.close().finally(() => process.exit(0));
+        }, 2000);
+      };
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0];
+        if (path !== '/__play/events') {
+          next();
+          return;
+        }
+        active++;
+        if (closeTimer !== null) {
+          clearTimeout(closeTimer);
+          closeTimer = null;
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache, no-transform',
+          Connection: 'keep-alive',
+        });
+        res.write(': connected\n\n');
+        const ping = setInterval(() => {
+          res.write(': ping\n\n');
+        }, 15000);
+        let cleaned = false;
+        const cleanup = (): void => {
+          if (cleaned) return;
+          cleaned = true;
+          clearInterval(ping);
+          active = Math.max(0, active - 1);
+          if (active === 0) scheduleClose();
+        };
+        req.on('close', cleanup);
+        res.on('close', cleanup);
+      });
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        return html.replace(
+          '</body>',
+          `<script>(function(){if(window.EventSource){try{new EventSource('/__play/events');}catch(e){}}})();</script></body>`,
+        );
+      },
+    },
+  };
+}
 
 /**
  * Vite + Vitest configuration.
@@ -21,6 +90,7 @@ import { defineConfig } from 'vitest/config';
  */
 export default defineConfig({
   base: './',
+  plugins: process.env.LUZHANQI_AUTOCLOSE === '1' ? [playAutoClose()] : [],
   build: {
     rollupOptions: {
       input: {

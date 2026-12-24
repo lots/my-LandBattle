@@ -43,9 +43,11 @@ if not exist "node_modules\vite\bin\vite.js" (
 echo.
 echo Starting the Luzhanqi game server...
 echo Vite will print the local URL and open it in your default browser.
-echo Keep this window open while playing. Press Ctrl+C to stop the server.
+echo Closing the game page will stop the server and close this window automatically.
+echo Press Ctrl+C to stop the server manually.
 echo.
 
+set "LUZHANQI_AUTOCLOSE=1"
 call npm run dev -- %OPEN_FLAG%
 if errorlevel 1 (
   echo.
