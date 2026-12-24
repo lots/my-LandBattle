@@ -122,6 +122,7 @@ import {
   showRoutePreview,
   sleep,
   spawnBurst,
+  spawnCombatBlast,
   spawnVictoryRays,
   trailMove,
   type BurstVariant,
@@ -1284,6 +1285,7 @@ export class App {
     if (outcome.modern) {
       const m = outcome.modern;
       spawnBurst(boardEl, target, 'clash');
+      spawnCombatBlast(boardEl, target, 'clash');
       this.playCombatResultSound(outcome, 'clash');
       const aName = kindName(outcome.attacker.kind, this.lang);
       const dName = kindName(defender.kind, this.lang);
@@ -1312,6 +1314,7 @@ export class App {
       variant = 'bomb';
     }
     spawnBurst(boardEl, target, variant);
+    spawnCombatBlast(boardEl, target, variant);
     this.playCombatResultSound(outcome, variant);
     if (variant === 'bomb') boardEl.classList.add('board--shake-after');
     if (variant === 'flag') {

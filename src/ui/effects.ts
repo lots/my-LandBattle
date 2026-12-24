@@ -305,6 +305,136 @@ export function spawnBurst(
   }
 }
 
+/**
+ * In-situ bomb-blast + smoke overlay for a clash/combat at `cell`.
+ *
+ * Everything is anchored to the impact cell via `pxPoint(cell, boardEl)` and
+ * lives in `#fx-layer`, so the flash, fireball lobes and smoke puffs sit on top
+ * of the two pieces rather than replacing the whole board. The normal effect
+ * finishes inside 1.2 s (App's fight hold is 1.35 s); bombs use the heavier set
+ * and fit inside the 1.55 s bomb hold. All nodes self-remove when their WAAPI
+ * animations settle; reduced-motion skips the effect entirely.
+ */
+export function spawnCombatBlast(
+  boardEl: HTMLElement,
+  cell: number,
+  variant: BurstVariant = 'clash',
+): void {
+  if (prefersReducedMotion() || variant === 'quiet') return;
+  const layer = boardEl.querySelector<HTMLElement>('#fx-layer');
+  if (!layer) return;
+  const { x, y } = pxPoint(cell, boardEl);
+  const unit = boardEl.getBoundingClientRect().width / 100; // 1cqw in CSS px
+  const heavy = variant === 'bomb';
+  const size = heavy ? 1.32 : 1;
+
+  const root = document.createElement('span');
+  root.className = `combat-blast combat-blast--${heavy ? 'heavy' : 'normal'}`;
+  root.style.left = `${x}px`;
+  root.style.top = `${y}px`;
+  layer.appendChild(root);
+
+  const animations: Animation[] = [];
+  const add = (className: string, keyframes: Keyframe[], options: KeyframeAnimationOptions): void => {
+    const el = document.createElement('span');
+    el.className = className;
+    root.appendChild(el);
+    animations.push(el.animate(keyframes, options));
+  };
+
+  // 1) Wide flash and hot core of the blast.
+  add(
+    'combat-blast__flash',
+    [
+      { transform: 'translate(-50%, -50%) scale(0.16)', opacity: 0.98 },
+      { offset: 0.32, transform: 'translate(-50%, -50%) scale(0.86)', opacity: 0.86 },
+      { transform: 'translate(-50%, -50%) scale(1.5)', opacity: 0 },
+    ],
+    { duration: heavy ? 540 : 400, easing: 'linear', fill: 'both' },
+  );
+  add(
+    'combat-blast__core',
+    [
+      { transform: 'translate(-50%, -50%) scale(0.2)', opacity: 1 },
+      { offset: 0.4, transform: 'translate(-50%, -50%) scale(1.05)', opacity: 0.96 },
+      { transform: 'translate(-50%, -50%) scale(1.7)', opacity: 0 },
+    ],
+    { duration: heavy ? 400 : 300, easing: 'linear', fill: 'both' },
+  );
+
+  // 2) Fireball lobes thrown out of the impact point in all directions.
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * Math.PI * 2 + 0.45 + Math.random() * 0.45;
+    const distance = (i === 0 ? 2.2 : 4.5 + Math.random() * 3.2) * unit * size;
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance * 0.82 - 1.4 * unit;
+    const delay = Math.random() * 28;
+    add(
+      'combat-blast__fireball',
+      [
+        { transform: 'translate(-50%, -50%) translate(0px, 0px) scale(0.2)', opacity: 0 },
+        {
+          offset: 0.18,
+          transform: `translate(-50%, -50%) translate(${dx * 0.35}px, ${dy * 0.35}px) scale(1.02)`,
+          opacity: 1,
+        },
+        {
+          offset: 0.58,
+          transform: `translate(-50%, -50%) translate(${dx * 0.86}px, ${dy * 0.86}px) scale(1.12)`,
+          opacity: 0.84,
+        },
+        {
+          transform: `translate(-50%, -50%) translate(${dx}px, ${dy - 2 * unit}px) scale(1.46)`,
+          opacity: 0,
+        },
+      ],
+      {
+        duration: (heavy ? 560 : 450) + Math.random() * 110,
+        delay,
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+  }
+
+  // 3) Rolling smoke puffs: born at the impact point, drift outward and rise.
+  const smokeCount = heavy ? 13 : 9;
+  for (let i = 0; i < smokeCount; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const startRadius = (1.2 + Math.random() * 2.4) * unit * size;
+    const sx = Math.cos(angle) * startRadius;
+    const sy = Math.sin(angle) * startRadius * 0.72;
+    const travel = (7 + Math.random() * 12) * unit * size;
+    const tx = sx + Math.cos(angle) * travel;
+    const ty = sy + Math.sin(angle) * travel - (5.5 + Math.random() * 8) * unit * size;
+    const rotateStart = (Math.random() - 0.5) * 70;
+    const rotateEnd = rotateStart + (Math.random() - 0.5) * 150;
+    const mix = (t: number): string =>
+      `translate(-50%, -50%) translate(${sx + (tx - sx) * t}px, ${sy + (ty - sy) * t}px)`;
+    add(
+      `combat-blast__smoke${i % 3 === 0 ? ' combat-blast__smoke--light' : ''}`,
+      [
+        { transform: `${mix(0)} scale(0.28) rotate(${rotateStart}deg)`, opacity: 0 },
+        { offset: 0.16, transform: `${mix(0.22)} scale(0.72) rotate(${rotateStart + 12}deg)`, opacity: 0.9 },
+        {
+          offset: 0.56,
+          transform: `${mix(0.66)} scale(1.16) rotate(${rotateStart + (rotateEnd - rotateStart) * 0.6}deg)`,
+          opacity: 0.54,
+        },
+        { transform: `${mix(1)} scale(1.72) rotate(${rotateEnd}deg)`, opacity: 0 },
+      ],
+      {
+        duration: (heavy ? 920 : 780) + Math.random() * (heavy ? 240 : 200),
+        delay: 20 + Math.random() * 105,
+        easing: 'linear',
+        fill: 'both',
+      },
+    );
+  }
+
+  Promise.allSettled(animations.map((animation) => animation.finished)).then(() => root.remove());
+}
+
 /** A wide, soft shockwave across the board for a flag capture or game over. */
 export function spawnVictoryRays(boardEl: HTMLElement): void {
   if (prefersReducedMotion()) return;
