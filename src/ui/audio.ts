@@ -8,22 +8,29 @@
  * Each SoundName is a small recipe of oscillators and filtered noise in
  * `play()`; tweak volumes/durations there, not in App.
  */
-export type SoundName =
-  | 'select'
-  | 'move'
-  | 'clash'
-  | 'explosion'
-  | 'hit'
-  | 'block'
-  | 'retreat'
-  | 'mine-clear'
-  | 'mine-hit'
-  | 'capture'
-  | 'reveal'
-  | 'win'
-  | 'lose'
-  | 'click'
-  | 'error';
+/**
+ * Every recipe below, in the order used by the sound audition page. Keep this
+ * list in sync with the switch in `play()` — `SoundName` is derived from it.
+ */
+export const SOUND_NAMES = [
+  'select',
+  'move',
+  'clash',
+  'explosion',
+  'hit',
+  'block',
+  'retreat',
+  'mine-clear',
+  'mine-hit',
+  'capture',
+  'reveal',
+  'win',
+  'lose',
+  'click',
+  'error',
+] as const;
+
+export type SoundName = (typeof SOUND_NAMES)[number];
 
 const STORAGE_KEY = 'luzhanqi-sound';
 

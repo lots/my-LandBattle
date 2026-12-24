@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:sound": "node scripts/audition-sounds.mjs",
     "ai:bench": "rolldown scripts/bench-ai.ts --file .bench/bench.mjs --format esm --platform node && node .bench/bench.mjs",
     "verify:ui": "node scripts/verify.mjs && node scripts/verify-flows.mjs && node scripts/verify-battle.mjs && node scripts/verify-responsive.mjs && node scripts/verify-edge.mjs",
     "verify:modern": "node scripts/verify-modern.mjs && node scripts/verify-modern-camps.mjs && node scripts/verify-modern-ai.mjs && node scripts/verify-modern-mobile.mjs",

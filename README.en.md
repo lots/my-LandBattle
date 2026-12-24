@@ -159,13 +159,14 @@ npm run dev           # Vite dev server, normally 127.0.0.1:5173
 npm run build         # tsc --noEmit + vite build
 npm run preview       # preview dist
 npm test              # 77 Vitest tests
+npm run test:sound    # opens the sound audition page and plays all 15 effects, 1 s apart
 npm run ai:bench      # AI latency and self-play
 npm run verify:ui     # Classic browser regressions (dev server + system Chrome)
 npm run verify:modern # Modern rules UI: options, health, combat, camps, AI, mobile
 npm run verify:language # EN/中文 switching, English battle copy, persistence, English mobile
 ```
 
-All browser scripts use `playwright-core` with the locally installed Chrome; override `CHROME_PATH` if needed. They write process screenshots to ignored `shots/`; selected final images are kept in `docs/screenshots/`. Production verification: `npm run build`, `npm run preview -- --port 4173`, then `node scripts/verify-prod.mjs` (Classic and Modern AI against the built Worker chunk).
+All browser scripts use `playwright-core` with the locally installed Chrome; override `CHROME_PATH` if needed. They write process screenshots to ignored `shots/`; selected final images are kept in `docs/screenshots/`. `npm run test:sound` is the exception to the verification scripts' `--mute-audio`: it opens `sound-test.html` in a visible Chrome window, plays every recipe through the real `SoundKit` at 1-second intervals, and closes after about 16 seconds. The same page is also built to the deployed site at `/sound-test.html`. Production verification: `npm run build`, `npm run preview -- --port 4173`, then `node scripts/verify-prod.mjs` (Classic and Modern AI against the built Worker chunk).
 
 Latest verified results: `npm test` **77/77 passed**; `tsc --noEmit` passed; production build passed; Classic UI, Modern UI, bilingual UI and production verification scripts passed.
 
