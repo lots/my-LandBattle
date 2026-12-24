@@ -3,9 +3,9 @@
  *
  * Lists every `SoundName` from the real SoundKit and plays them through the
  * same Web Audio recipes used in-game. "Play all" spaces each effect one
- * second apart; individual cards can also be auditioned on their own. The
+ * three seconds apart; individual cards can also be auditioned on their own. The
  * `npm run test:sound` launcher opens this page in a visible Chrome window and
- * clicks "Play all" for an automatic 15-second listen-through.
+ * clicks "Play all" for an automatic 45-second listen-through.
  */
 import './styles/base.css';
 import './styles/sound-test.css';
@@ -48,7 +48,8 @@ const META: Record<SoundName, SoundMeta> = {
   error: { zh: '无效操作', group: 'system', desc: 'Buzz for an illegal action.' },
 };
 
-const SLOT_MS = 1000;
+const SLOT_MS = 3000;
+const SLOT_SECONDS = SLOT_MS / 1000;
 const TOTAL = SOUND_NAMES.length;
 
 const root = document.getElementById('sound-test');
@@ -82,14 +83,14 @@ root.innerHTML = `
     <h1 class="sound-test__title">Sound effect test</h1>
     <p class="sound-test__lede">
       All ${TOTAL} sounds from Land Battle Chess. Press <strong>Play all</strong> and each effect plays
-      in turn, about one second apart. Every sound is synthesized live in the browser — there are no
+      in turn, about ${SLOT_SECONDS} seconds apart. Every sound is synthesized live in the browser — there are no
       audio files to download.
     </p>
   </section>
 
   <section class="sound-test__console" aria-label="Playback controls">
     <div class="sound-test__buttons">
-      <button type="button" id="play-all" class="btn btn--primary btn--xl">▶ Play all · 1 s each</button>
+      <button type="button" id="play-all" class="btn btn--primary btn--xl">▶ Play all · ${SLOT_SECONDS} s each</button>
       <button type="button" id="stop-all" class="btn btn--ghost btn--xl">■ Stop</button>
     </div>
     <div

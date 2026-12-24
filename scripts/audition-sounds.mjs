@@ -2,7 +2,7 @@
  * Sound audition launcher — `npm run test:sound`.
  *
  * Starts Vite, opens sound-test.html in a visible Chrome window and clicks
- * "Play all": every SoundKit recipe is played once, one second apart, so you
+ * "Play all": every SoundKit recipe is played once, three seconds apart, so you
  * can listen to all of them. Unlike scripts/verify*.mjs this script must NOT
  * mute audio — Playwright adds `--mute-audio` by default, so it is removed
  * with `ignoreDefaultArgs`. Set CHROME_PATH if Chrome is not in a standard
@@ -57,10 +57,10 @@ try {
   await page.locator('#play-all').waitFor({ state: 'visible' });
   await page.locator('#play-all').click();
   await page.waitForFunction(() => document.body.dataset.auditionState === 'done', null, {
-    timeout: 45000,
+    timeout: 90000,
   });
   await page.waitForTimeout(500);
-  console.log('\nAll 15 effects played — one per second.');
+  console.log('\nAll 15 effects played — three seconds each.');
 } catch (error) {
   console.error('\nSound audition failed:', error instanceof Error ? error.message : error);
   if (!executablePath) {

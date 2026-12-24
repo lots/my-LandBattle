@@ -159,7 +159,7 @@ npm run dev          # Vite 开发服务器，默认 127.0.0.1:5173
 npm run build        # tsc --noEmit + vite build
 npm run preview      # 预览 dist
 npm test             # 77 个引擎 / 现代规则 / 信息集 / AI / 双语文案单元测试
-npm run test:sound   # 打开音效试听页，逐个播放全部 15 个音效，每个约 1 秒
+npm run test:sound   # 打开音效试听页，逐个播放全部 15 个音效，每个 3 秒
 npm run ai:bench     # AI 单点耗时与自对弈
 npm run verify:ui    # 浏览器端回归（需要先启动 dev server 与本地 Chrome）
 npm run verify:modern # 现代规则 UI 回归：选项、血条、随机战斗、行营叠子、人机 Worker
@@ -167,7 +167,7 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 ```
 
 - `verify:ui` 由 `playwright-core` 驱动系统 Chrome，不额外下载浏览器。默认查找 `C:/Program Files/Google/Chrome/Application/chrome.exe`；其他路径可用环境变量 `CHROME_PATH` 指定。
-- `npm run test:sound` 与其它验证脚本不同：它会保持声音开启，在可见的 Chrome 窗口中打开 `sound-test.html`，用真正的 `SoundKit` 每 1 秒播放一个配方，约 16 秒后自动关闭；同一页面也会随构建发布到 `/sound-test.html`，可直接在线试听全部音效。
+- `npm run test:sound` 与其它验证脚本不同：它会保持声音开启，在可见的 Chrome 窗口中打开 `sound-test.html`，用真正的 `SoundKit` 每 3 秒播放一个配方，约 46 秒后自动关闭；同一页面也会随构建发布到 `/sound-test.html`，可直接在线试听全部音效。
 - 当前环境实测：`npm test` 77/77 通过；`npm run verify:ui` 覆盖经典明棋、暗棋、交接幕布、人机 Worker、战斗亮子、布阵非法交换、认输竞态、再战、手机与 1024 宽度布局，全部通过；`npm run verify:modern` 覆盖现代规则选项、血条、语言友好徽记、随机战斗提示、行营叠子点选/循环/出战、现代人机 Worker 流程与 390px 手机布局，全部通过；`npm run verify:language` 覆盖中英即时切换、双语战报历史、英文经典/现代战斗提示、英文人机推演、英文 AI 选项、语言持久化与 390px 手机端英文布局，全部通过；`npm run build` 成功。
 - 生产构建通过 `npm run build` 后再以 `npm run preview -- --port 4173` 启动，并用 `node scripts/verify-prod.mjs` 在浏览器中确认了资源加载、压缩后的 AI Worker chunk 可用、经典/现代规则人机对局都能通过生产包正常工作，以及打包后的英文界面切换和英文首屏/选项文案。
 - `scripts/verify*.mjs` 会把过程截图写入 `shots/`（已加入 `.gitignore`），`docs/screenshots/` 中保留的是精选终版截图。
