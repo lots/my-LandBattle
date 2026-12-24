@@ -22,6 +22,21 @@
   isolation: isolate;
 }
 
+/* R2: the splash artwork as a very dim, softly blurred backdrop behind the
+   main (home) screen. Negative z-index stays above the body gradient but below
+   the auroras, noise texture and all content because .home isolates its stack. */
+.home::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: url("../assets/splash-screen.jpg") center / cover no-repeat;
+  opacity: 0.11;
+  filter: saturate(0.7) brightness(0.6) blur(1px);
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
 .home__aurora {
   position: absolute;
   z-index: -2;

@@ -15,7 +15,9 @@ import './styles/game.css';
 import './styles/overlays.css';
 import { App } from './ui/app';
 import { AmbientField } from './ui/ambient';
+import { initSplash } from './ui/splash';
 
+initSplash();
 const ambient = new AmbientField();
 ambient.mount();
 new App();

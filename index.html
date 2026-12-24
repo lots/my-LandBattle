@@ -9,9 +9,27 @@
       content="陆战军棋 —— 纯 HTML5、CSS 与 TypeScript 打造的双人 / 人机军棋。暗度陈仓，一子定乾坤。"
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="/src/styles/splash.css" />
     <title>陆战军棋 · 方寸沙场</title>
   </head>
   <body>
+    <!-- Launch splash: shown before the app for ~2 s; click/tap it to continue
+         early (ui/splash.ts removes it after the fade). -->
+    <div
+      id="splash"
+      class="splash"
+      role="button"
+      tabindex="0"
+      aria-label="点击进入游戏 / Tap to enter the game"
+    >
+      <img
+        class="splash__image"
+        src="/src/assets/splash-screen.jpg"
+        alt="陆军棋 · Land Battle Chess"
+        draggable="false"
+      />
+      <span class="splash__hint" aria-hidden="true">点击进入 · Tap to enter</span>
+    </div>
     <!-- Mount points used by src/ui/app.ts (never remove/rename without updating App):
          #app         all game/home markup (fully re-rendered)
          #overlay-root modal backdrop + dialog markup
