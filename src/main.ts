@@ -16,9 +16,15 @@ import './styles/overlays.css';
 import './styles/online.css';
 import { App } from './ui/app';
 import { AmbientField } from './ui/ambient';
-import { initSplash } from './ui/splash';
+import { initSplash, skipSplash } from './ui/splash';
 
 const ambient = new AmbientField();
 ambient.mount();
-new App();
-initSplash();
+const app = new App();
+const sample = new URLSearchParams(window.location.search).get('sample');
+if (sample === 'classic' || sample === 'modern') {
+  skipSplash();
+  void app.openSampleRecord(sample);
+} else {
+  initSplash();
+}

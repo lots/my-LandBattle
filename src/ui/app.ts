@@ -2013,6 +2013,26 @@ export class App {
     }
   }
 
+  /**
+   * Load one of the two published sample records and start auto-playback.
+   * Called by main.ts for the `/samples/` gallery links (`?sample=classic`
+   * or `?sample=modern`); the splash is skipped for these direct watch links.
+   */
+  async openSampleRecord(sample: 'classic' | 'modern'): Promise<void> {
+    const fileName = `ai-vs-ai-${sample}.lzq`;
+    const url = new URL(`samples/${fileName}`, document.baseURI).href;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`sample record HTTP ${response.status}`);
+      const text = await response.text();
+      const data = buildLzqReplay(text);
+      this.startReplay(data, fileName);
+      this.toggleReplayPlayback();
+    } catch {
+      this.toast(this.copy.replay.loadError, 'warn');
+    }
+  }
+
   private startReplay(data: LzqReplay, fileName: string): void {
     this.clearReplayTimer();
     this.generation++;

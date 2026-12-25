@@ -12,6 +12,12 @@ export const SPLASH_MS = 5000;
 /** Keep in sync with `.splash` transition duration in splash.css. */
 const SPLASH_FADE_MS = 340;
 
+/** Immediately remove the launch poster for direct sample-watch links. */
+export function skipSplash(): void {
+  document.getElementById('splash')?.remove();
+  document.documentElement.classList.remove('splash-active');
+}
+
 export function initSplash(onDismissed?: () => void): void {
   const splash = document.getElementById('splash');
   if (!splash) {
