@@ -430,8 +430,8 @@ const zh = {
       '<strong>伤害</strong>：胜者不损失生命；败者失去「双方战斗值之差 × 另一个随机数（0,1]」的生命（四舍五入到整数百分比，至少1点），最低降到0%。双方随机值恰好相等时视为平局，双方均按并列战斗值扣血。',
     ],
     section05Right: [
-      '<strong>防守方结算</strong>：生命≤0%阵亡，胜方进入其格（攻方胜时）；生命1–29%时自动退往最近的己方半场行营，攻方留在原位；生命≥30%时留在原地，攻方也留在原位。',
-      '<strong>攻击方结算</strong>：攻击方落败只扣生命，不撤退；即使低于50%仍可继续移动与攻击（战斗值按当前生命计算），生命≤0%才阵亡。胜方只有在防守方阵亡时才占据其位置。',
+      '<strong>防守方结算</strong>：生命≤0%阵亡，胜方进入其格（攻方胜时）；生命1–29%时自动退往最近的己方半场行营，攻方进占退出的战斗格；生命≥30%时留在原地，攻方也留在原位。',
+      '<strong>攻击方结算</strong>：攻击方落败只扣生命，不撤退；即使低于50%仍可继续移动与攻击（战斗值按当前生命计算），生命≤0%才阵亡。胜方在防守方阵亡或退守行营时进占其位置；平局时按上面的特殊约定处理。',
       '<strong>行营（现代）</strong>：只有己方半场的5个行营可以进入。<strong>玩家主动走子进入行营时，该行营必须为空</strong>；只有防守方生命降到1–29%触发的<strong>自动退守</strong>可以进入已有己方棋子的行营，因此行营内可以叠放多枚己方棋子。营中棋子不能被攻击、不参加战斗。常规棋子生命值高于50%才能离开行营或从行营发动攻击；恰好50%或更低时只能留营疗伤。炸弹等特殊棋子按原规则可正常行动。',
       '<strong>疗伤</strong>：每完成一个完整回合（红方、蓝方各行动一次，即蓝方走完后），所有停在行营中的常规棋子恢复5%生命，上限100%，在无子可动/和棋判定前结算。行营中的棋子每被点击一次可循环切换同营其他可出战棋子。',
     ],
@@ -690,7 +690,7 @@ const en: UiCopy = {
     quickHintHidden: 'Pass the device after each move. Your pieces and revealed enemies stay visible.',
     quickHintOpen: 'Click one of your pieces to see legal destinations: gold = empty, red = attack.',
     modernHelp:
-      'Modern Rules: battle power = ability × current health% × random roll. The winner loses no health; the loser takes (power gap × random roll) damage. A losing defender below 30% automatically retreats to its own camp and may stack with friends already there; a voluntary move may enter only an empty camp. Camps grant immunity, and camped ranked pieces heal 5% every full round; a camp piece needs more than 50% health to leave or attack.',
+      'Modern Rules: battle power = ability × current health% × random roll. The winner loses no health; the loser takes (power gap × random roll) damage. A losing defender below 30% automatically retreats to its own camp and may stack with friends already there; the winning attacker advances into the vacated defender cell. A voluntary move may enter only an empty camp. Camps grant immunity, and camped ranked pieces heal 5% every full round; a camp piece needs more than 50% health to leave or attack.',
     badgeHelp:
       'Corner badge: 9 Commander (strongest) … 1 Engineer (weakest); B Bomb, M Mine, F Flag.',
   },
@@ -806,8 +806,8 @@ const en: UiCopy = {
       '<strong>Damage</strong>: the winner loses no health; the loser loses “(battle power difference) × another random number in (0,1]” health, rounded to the nearest whole percentage point (minimum 1), down to 0%. If the two random values are exactly equal, both sides take damage based on the tied battle power.',
     ],
     section05Right: [
-      '<strong>Defender resolution</strong>: at ≤0% health the defender dies and the winning attacker enters its cell. At 1–29% it retreats automatically to its nearest own-half camp and the attacker stays put. At ≥30% it stays in place and so does the attacker.',
-      '<strong>Attacker resolution</strong>: a losing attacker loses health but never retreats; even below 50% it can keep moving or attacking (battle power uses current health). It dies only at ≤0% health. A winner advances only when the defender died.',
+      '<strong>Defender resolution</strong>: at ≤0% health the defender dies and the winning attacker enters its cell. At 1–29% it retreats automatically to its nearest own-half camp and the winning attacker advances into the vacated cell. At ≥30% it stays in place and so does the attacker.',
+      '<strong>Attacker resolution</strong>: a losing attacker loses health but never retreats; even below 50% it can keep moving or attacking (battle power uses current health). It dies only at ≤0% health. A winning attacker advances when the defender dies or retreats to a camp; the rare exact-tie case follows the tie convention above.',
       "<strong>Camps (Modern)</strong>: only your own half's 5 camps may be entered. <strong>A voluntary road move may enter an own camp only while it is empty</strong>; only an automatic retreat caused by a defender ending at <strong>1–29%</strong> health may enter an occupied own camp, which is why camps may hold multiple friendly pieces. Pieces in camps cannot be attacked or fight. A ranked piece needs health above 50% to leave a camp or attack from it; at exactly 50% or below it can only stay and heal. Special pieces such as Bombs keep their normal movement and are not health-gated.",
       "<strong>Healing</strong>: after each full round (Red and Blue have each moved, i.e. after Blue's move), every ranked piece in a camp regains 5% health, capped at 100%, applied before the draw/no-move checks. Clicking a camp cycles through the pieces in that stack that can act.",
     ],
@@ -866,7 +866,7 @@ export const LOG_TEXT = {
     modernDefeat: (ws: string, wn: string, ls: string, ln: string) =>
       `${ws} ${wn} 击败 ${ls} ${ln}（生命归零）`,
     modernRetreat: (ws: string, wn: string, ls: string, ln: string, health: number) =>
-      `${ws} ${wn} 击退 ${ls} ${ln} → 退守行营（${health}%）`,
+      `${ws} ${wn} 击退 ${ls} ${ln} → 退守行营（${health}%），攻方进占`,
     modernDamage: (
       ws: string,
       wn: string,
@@ -901,7 +901,7 @@ export const LOG_TEXT = {
     modernDefeat: (ws: string, wn: string, ls: string, ln: string) =>
       `${ws} ${wn} defeated ${ls} ${ln} (health 0)`,
     modernRetreat: (ws: string, wn: string, ls: string, ln: string, health: number) =>
-      `${ws} ${wn} drove back ${ls} ${ln} → retreated to camp (${health}%)`,
+      `${ws} ${wn} drove back ${ls} ${ln} → retreated to camp (${health}%), attacker advances`,
     modernDamage: (
       ws: string,
       wn: string,

@@ -184,7 +184,7 @@ describe('Modern Rules — randomized combat and health', () => {
     expect(state.cells[defenderCell]!.health).toBe(100);
   });
 
-  it('retreats a losing defender below 30% to its nearest own camp, leaving the attacker in place', () => {
+  it('retreats a losing defender below 30% to its nearest own camp and advances the winning attacker', () => {
     const state = modernState([
       [attackerCell, 'red', 'commander'],
       [defenderCell, 'blue', 'engineer'],
@@ -199,10 +199,16 @@ describe('Modern Rules — randomized combat and health', () => {
     expect(r.defenderDied).toBe(false);
     expect(r.defenderRetreatedTo).toBe(idx(4, 1));
     expect(r.defenderRetreatedTo).toBe(nearestOwnCamp('blue', defenderCell));
-    expect(r.attackerAdvanced).toBe(false);
+    expect(r.attackerAdvanced).toBe(true);
 
-    expect(out.state.cells[defenderCell]).toBeNull();
-    expect(out.state.cells[attackerCell]).toMatchObject({ side: 'red', kind: 'commander', health: 100 });
+    expect(out.state.cells[attackerCell]).toBeNull();
+    expect(out.state.cells[defenderCell]).toMatchObject({
+      side: 'red',
+      kind: 'commander',
+      health: 100,
+      revealed: true,
+      hasMoved: true,
+    });
     const camp = out.state.campStacks![idx(4, 1)]!;
     expect(camp).toHaveLength(1);
     expect(camp[0]).toMatchObject({
@@ -476,6 +482,9 @@ describe('Modern Rules — own-half camp entry, automatic retreat stacks, and ex
     // raw [0,0,0] → rolls all 1: 100 vs 20; 80 damage → defender ends at 20.
     const out = applyMove(state, move, { checkNoMoves: false, rng: seqRng([0, 0, 0]) });
     expect(out.modern!.defenderRetreatedTo).toBe(retreatCamp);
+    expect(out.modern!.attackerAdvanced).toBe(true);
+    expect(out.state.cells[attackerCell]).toBeNull();
+    expect(out.state.cells[defenderCell]).toMatchObject({ side: 'red', kind: 'commander', health: 100 });
     const camp = out.state.campStacks![retreatCamp]!;
     expect(camp).toHaveLength(2);
     expect(camp[0].id).toBe(resident.id);

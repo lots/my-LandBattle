@@ -2957,8 +2957,8 @@ export class App {
             ? `${aSide} ${aName} drove back ${dSide} ${dName}`
             : `${aSide} ${aName} 击退 ${dSide} ${dName}`;
           subtitle = en
-            ? `${powerLine} · ${dSide} retreats to camp (${m.defenderHealthAfter}%)`
-            : `${powerLine} · ${dSide} 退守行营（${m.defenderHealthAfter}%）`;
+            ? `${powerLine} · ${dSide} retreats to camp (${m.defenderHealthAfter}%) · attacker advances`
+            : `${powerLine} · ${dSide} 退守行营（${m.defenderHealthAfter}%）· 攻方进占`;
         } else {
           title = en
             ? `${aSide} ${aName} damaged ${dSide} ${dName}`

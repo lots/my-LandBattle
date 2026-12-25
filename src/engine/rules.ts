@@ -29,9 +29,10 @@
  *        loses health. Health is clamped at 0.
  *     4. If the losing DEFENDER ends at 0 → dead, attacker advances into the
  *        defender's cell. If it ends at 1–29 → relocated to the nearest own-half
- *        camp (auto-chosen; camp stacks are unlimited). If it ends at 30–100 →
- *        both pieces stay exactly where they are. A winning or non-dying
- *        defender never moves.
+ *        camp (auto-chosen; camp stacks are unlimited) and the winning attacker
+ *        advances into the vacated defender cell. If it ends at 30–100 → both
+ *        pieces stay exactly where they are. A winning or non-dying defender
+ *        never moves.
  *     5. If the attacker is the loser it stays at its original cell (even at
  *        1–29% health) and remains active; if it dies it is simply removed.
  *     6. Exact power tie: both sides lose health. Our rare-tie convention:
@@ -521,10 +522,12 @@ export function rollModernBattle(
     defenderRetreatedTo = nearestOwnCamp(defender.side, defenderCell);
   }
 
-  // R4: the winner advances only when the defender is dead and the attacker is
-  // still alive. In a tie the sole surviving attacker likewise takes the cell
-  // when the defender died (rare tie convention documented at the top).
-  const attackerAdvanced = defenderDied && !attackerDied;
+  // R4: an attacker that wins advances into the defender's cell whether the
+  // defender died or retreated to a camp. In a tie the attacker does not
+  // advance even when the defender retreats (the rare tie convention is
+  // documented at the top); it only takes a vacated cell when the defender died.
+  const attackerAdvanced =
+    winner === attacker.side && !attackerDied && (defenderDied || defenderRetreatedTo !== null);
 
   return {
     attackerRoll,
@@ -756,7 +759,9 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
           if (!report.attackerDied) cells[move.to] = attackerUpdated;
         } else if (report.defenderRetreatedTo !== null) {
           pushCampPiece(campStacks!, report.defenderRetreatedTo, defenderUpdated);
-          if (!report.attackerDied) placeAttackerAtOrigin(attackerUpdated);
+          // The defender retreated to a camp, so the winning attacker occupies
+          // the now-vacant contested cell.
+          if (!report.attackerDied) cells[move.to] = attackerUpdated;
         } else {
           placeDefenderAtTarget(defenderUpdated);
           if (!report.attackerDied) placeAttackerAtOrigin(attackerUpdated);
