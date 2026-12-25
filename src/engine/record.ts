@@ -17,13 +17,15 @@
  *   ;AB[...25 layout codes...]
  *   ;MA[G0H0]RA[3]FB[00]
  *   ...
+ *   ;LZQ-RESIGN[A]            (optional Classic extension: resign winner A=red/B=blue)
+ *   ;EA[1]EB[0]
  *   )
  *   --- LZQ-MODERN-SIDECAR v1 ---
  *   { ... }
  */
 import { CAMPS, CELL_COUNT, colOf, rowOf } from './board';
 import { countAlive, forEachBoardPiece } from './occupancy';
-import { applyMove, getLegalMoves } from './rules';
+import { applyMove, getLegalMoves, resign } from './rules';
 import { layoutsToState } from './setup';
 import type {
   CampHealReport,
@@ -335,6 +337,18 @@ export class LzqGameRecorder {
     return this.build().text;
   }
 
+  /**
+   * Finalize a game that ended without another move (for example, resignation)
+   * so `build()` records the final status/winner/result. The move number must
+   * match the last recorded ply.
+   */
+  finish(finalState: GameState): void {
+    if (finalState.moveNo !== this.last.moveNo) {
+      throw new Error('final state does not match the last recorded move number');
+    }
+    this.last = finalState;
+  }
+
   private refreshRevealedFlags(state: GameState): void {
     forEachBoardPiece(state, (piece, cell) => {
       if (piece.kind === 'flag' && piece.revealed) {
@@ -418,6 +432,11 @@ export class Ac2GameRecorder {
       ...this.moveLines,
     ];
     if (finalState.phase === 'over' && finalState.winner) {
+      if (finalState.reason === 'resign') {
+        // AC2 has no native resignation outcome; this comment-tag extension is
+        // ignored by standard AC2 consumers and replayed by LZQ.
+        lines.push(`;LZQ-RESIGN[${finalState.winner === 'red' ? 'A' : 'B'}]`);
+      }
       const redWon = finalState.winner === 'red';
       lines.push(`;EA[${redWon ? 1 : 0}]EB[${redWon ? 0 : 1}]`);
     }
@@ -427,6 +446,14 @@ export class Ac2GameRecorder {
 
   toText(): string {
     return this.build();
+  }
+
+  /** Finalize a Classic game that ended without a move (for example, resignation). */
+  finish(finalState: GameState): void {
+    if (finalState.moveNo !== this.last.moveNo) {
+      throw new Error('final state does not match the last recorded move number');
+    }
+    this.last = finalState;
   }
 
   private refreshRevealedFlags(state: GameState): void {
@@ -614,6 +641,15 @@ function replayModern(ac2: string, sidecar: LzqSidecar): LzqReplay {
     state = outcome.state;
     states.push(state);
   }
+  if (
+    sidecar.result.reason === 'resign' &&
+    state.phase === 'playing' &&
+    sidecar.result.winner !== null &&
+    state.moveNo === sidecar.result.plies
+  ) {
+    state = resign(state, sidecar.result.winner === 'red' ? 'blue' : 'red');
+    states.push(state);
+  }
   if (state.moveNo !== sidecar.result.plies) {
     throw new Error('record has a different number of moves than its sidecar result');
   }
@@ -665,6 +701,13 @@ function replayClassic(ac2: string): LzqReplay {
     state = outcome.state;
     states.push(state);
     events.push(recordedEventFromOutcome(move, outcome));
+  }
+  const resignTag = /^;LZQ-RESIGN\[([AB])\]$/m.exec(ac2);
+  if (resignTag) {
+    if (state.phase !== 'playing') throw new Error('resign marker appears after a finished game');
+    const winner: Side = resignTag[1] === 'A' ? 'red' : 'blue';
+    state = resign(state, winner === 'red' ? 'blue' : 'red');
+    states.push(state);
   }
   const eaeb = /^;EA\[(\d)\]EB\[(\d)\]$/m.exec(ac2);
   if (eaeb && state.phase === 'over' && state.winner !== null) {

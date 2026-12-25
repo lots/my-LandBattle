@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { allLegalMoves, applyMove } from './rules';
+import { allLegalMoves, applyMove, resign } from './rules';
 import { randomGameState } from './setup';
 import { mulberry32 } from './rng';
 import {
@@ -175,5 +175,36 @@ describe('Classic pure AC2 record', () => {
     expect(replay.states).toHaveLength(recorder.moveCount + 1);
     expect(replay.events).toHaveLength(recorder.moveCount);
     expect(replay.states.at(-1)).toEqual(state);
+  });
+});
+
+describe('resignation records', () => {
+  it('finalizes and replays a Modern record ended by resignation', () => {
+    const initial = randomGameState(mulberry32(20261225), 'playing', 'modern');
+    const recorder = new LzqGameRecorder(initial, {
+      red: { name: 'Resign Red' },
+      blue: { name: 'Resign Blue' },
+      mode: 'ai',
+      createdAt: '2026-12-25T00:00:00.000Z',
+    });
+    recorder.finish(resign(initial, 'blue'));
+    const record = recorder.build();
+    expect(record.sidecar.result).toMatchObject({ winner: 'red', reason: 'resign', plies: 0 });
+    const replay = buildLzqReplay(record.text);
+    expect(replay.result).toMatchObject({ status: 'over', winner: 'red', reason: 'resign', plies: 0 });
+    expect(replay.states.at(-1)).toMatchObject({ phase: 'over', winner: 'red', reason: 'resign' });
+    expect(replay.states).toHaveLength(2);
+  });
+
+  it('finalizes and replays a Classic AC2 record ended by resignation', () => {
+    const initial = randomGameState(mulberry32(20261225), 'playing', 'classic');
+    const recorder = new Ac2GameRecorder(initial, { redName: 'Resign Red', blueName: 'Resign Blue' });
+    recorder.finish(resign(initial, 'red'));
+    const text = recorder.build();
+    expect(text).toContain(';LZQ-RESIGN[B]');
+    const replay = buildLzqReplay(text);
+    expect(replay.result).toMatchObject({ status: 'over', winner: 'blue', reason: 'resign', plies: 0 });
+    expect(replay.states.at(-1)).toMatchObject({ phase: 'over', winner: 'blue', reason: 'resign' });
+    expect(replay.states).toHaveLength(2);
   });
 });

@@ -22,6 +22,7 @@ const PATHS: Record<string, string> = {
     '<path d="M3 7h3c4 0 5 10 9 10h6"/><path d="m18 14 3 3-3 3"/><path d="M3 17h3c1.7 0 3-1.8 4-4"/><path d="M15 7h6"/><path d="m18 4 3 3-3 3"/>',
   flag:
     '<path d="M5 21V4"/><path d="M5 4c4-2 8 2 14 0v10c-6 2-10-2-14 0"/>',
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
   crown: '<path d="m3 7 4 5 5-7 5 7 4-5-2 11H5L3 7z"/><path d="M5 21h14"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',

@@ -92,7 +92,13 @@ import {
   piecesAt,
 } from '../engine/occupancy';
 import { KIND_INFO, KIND_ORDER, abilityOf, modernLevelOf } from '../engine/pieces';
-import { buildLzqReplay, type LzqReplay, type LzqRecordedEvent } from '../engine/record';
+import {
+  Ac2GameRecorder,
+  LzqGameRecorder,
+  buildLzqReplay,
+  type LzqReplay,
+  type LzqRecordedEvent,
+} from '../engine/record';
 import { mulberry32, randomSeed } from '../engine/rng';
 import {
   MODERN_HEAL_PER_ROUND,
@@ -247,6 +253,10 @@ interface Session {
   online?: OnlineContext;
   /** Present only for a view-only LZQ record replay. */
   replay?: ReplayState;
+  /** Move recorder for a live game (AI/local, or online host Red). */
+  recorder?: LzqGameRecorder | Ac2GameRecorder;
+  /** Finished record text, cached for local saving or received from an online host. */
+  recordText?: string;
 }
 
 interface ReplayState {
@@ -587,6 +597,9 @@ export class App {
       case 'open-replay':
         this.sound.play('click');
         this.appRoot.querySelector<HTMLInputElement>('#replay-file-input')?.click();
+        break;
+      case 'save-record':
+        this.saveGameRecord();
         break;
       case 'replay-toggle':
         this.toggleReplayPlayback();
@@ -1573,6 +1586,7 @@ export class App {
       visibility: 'hidden',
       difficulty: 'veteran',
       state: msg.state,
+      recordText: msg.record,
       setupSide: null,
       viewSide: null,
       curtain: null,
@@ -1615,6 +1629,7 @@ export class App {
     o.redNick = msg.redNick;
     o.blueNick = msg.blueNick;
     s.state = msg.state;
+    if (msg.record) s.recordText = msg.record;
     s.setupSide = null;
     s.selected = null;
     s.selectedPieceId = null;
@@ -1643,7 +1658,9 @@ export class App {
     if (!s || s.mode !== 'online' || o?.role !== 'red' || s.state.phase !== 'playing') return;
     this.generation++;
     this.pendingAI = null;
+    this.ensureGameRecorder(s, s.state);
     s.state = resign(s.state, side);
+    this.finishGameRecorder(s, s.state);
     s.busy = true;
     s.thinking = false;
     s.selected = null;
@@ -1717,6 +1734,7 @@ export class App {
     if (!s || s.mode !== 'online' || o?.role !== 'red' || !net) return;
     const status: 'playing' | 'over' = s.state.phase === 'over' ? 'over' : 'playing';
     o.status = status;
+    const record = status === 'over' ? this.gameRecordText(s) : null;
     const seq = ++o.seq;
     if (o.blueClientId) {
       const stateForBlue = status === 'over' ? s.state : redactForSide(s.state, 'blue');
@@ -1727,6 +1745,7 @@ export class App {
         state: stateForBlue,
         redNick: o.redNick,
         blueNick: o.blueNick,
+        ...(record ? { record } : {}),
       } satisfies RemoteStateMessage);
     }
     net.publishJson(
@@ -1738,6 +1757,7 @@ export class App {
         state: redactForSpectator(s.state),
         redNick: o.redNick,
         blueNick: o.blueNick,
+        ...(record ? { record } : {}),
       } satisfies RemoteStateMessage,
       true,
     );
@@ -1803,6 +1823,99 @@ export class App {
     } else {
       net.unsubscribe(spectateTopic(o.gameId));
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Live game records (saved after game over)                          */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * Start recording a live game from its initial playing position. The online
+   * Blue player and spectators receive a finished record from the host at the
+   * end; AI/local players have the complete state locally.
+   */
+  private ensureGameRecorder(s: Session, initial: GameState): void {
+    if (s.recorder || s.mode === 'replay') return;
+    const allowed =
+      s.mode === 'ai' ||
+      s.mode === 'local' ||
+      (s.mode === 'online' && s.online?.role === 'red');
+    if (!allowed || initial.phase !== 'playing' || initial.moveNo !== 0) return;
+    const ai = aiCopy(AI_LEVELS[s.difficulty], this.lang);
+    const redName =
+      s.mode === 'online'
+        ? s.online?.redNick || localize(this.lang, '红方', 'Red')
+        : localize(this.lang, '你', 'You');
+    const blueName =
+      s.mode === 'online'
+        ? s.online?.blueNick || localize(this.lang, '蓝方', 'Blue')
+        : s.mode === 'ai'
+          ? ai.name
+          : localize(this.lang, '蓝方', 'Blue');
+    try {
+      if (initial.ruleset === 'modern') {
+        s.recorder = new LzqGameRecorder(initial, {
+          red: { name: redName },
+          blue: { name: blueName },
+          mode: s.mode,
+          createdAt: new Date().toISOString(),
+        });
+      } else {
+        s.recorder = new Ac2GameRecorder(initial, { redName, blueName });
+      }
+    } catch {
+      s.recorder = undefined;
+    }
+  }
+
+  /** Finalize a non-move ending (resignation / no-moves) and cache the text. */
+  private finishGameRecorder(s: Session, finalState: GameState): void {
+    if (!s.recorder) return;
+    try {
+      s.recorder.finish(finalState);
+      s.recordText = s.recorder.toText();
+    } catch {
+      s.recordText = undefined;
+    }
+  }
+
+  private gameRecordText(s: Session): string | null {
+    if (s.recordText) return s.recordText;
+    if (!s.recorder || s.state.phase !== 'over') return null;
+    try {
+      s.recordText = s.recorder.toText();
+      return s.recordText;
+    } catch {
+      return null;
+    }
+  }
+
+  private canSaveGameRecord(s: Session): boolean {
+    return s.mode !== 'replay' && s.state.phase === 'over' && (!!s.recordText || !!s.recorder);
+  }
+
+  private saveGameRecord(): void {
+    const s = this.session;
+    const text = s ? this.gameRecordText(s) : null;
+    if (!s || !text) {
+      this.toast(this.copy.battle.saveRecordFailed, 'warn');
+      return;
+    }
+    const stamp = new Date()
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d+Z$/, '')
+      .replace('T', '-');
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `luzhanqi-${s.state.ruleset}-${stamp}.lzq`;
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.toast(this.copy.battle.savedRecord, 'success');
   }
 
   /* ------------------------------------------------------------------ */
@@ -2343,7 +2456,9 @@ export class App {
     this.generation++;
     this.pendingAI = null;
     const side: Side = s.mode === 'ai' ? 'red' : s.state.turn;
+    this.ensureGameRecorder(s, s.state);
     s.state = resign(s.state, side);
+    this.finishGameRecorder(s, s.state);
     s.thinking = false;
     s.busy = true;
     s.selected = null;
@@ -2725,6 +2840,7 @@ export class App {
       : null;
     // Resolve on an immutable copy before the visual journey; the live state is
     // only committed once the piece has actually arrived.
+    this.ensureGameRecorder(s, s.state);
     const outcome = applyMove(s.state, move);
     const isAttack = outcome.defender !== null;
     const blast =
@@ -2773,6 +2889,13 @@ export class App {
   private async commitOutcome(outcome: MoveOutcome, gen: number): Promise<void> {
     const s = this.session;
     if (!s || gen !== this.generation) return;
+    if (s.recorder && outcome.state.lastMove) {
+      try {
+        s.recorder.add(outcome.state.lastMove, outcome);
+      } catch {
+        s.recorder = undefined;
+      }
+    }
     s.state = outcome.state;
     s.busy = true;
     s.selected = null;
@@ -2784,6 +2907,7 @@ export class App {
 
     const gameEnded = outcome.state.phase === 'over';
     if (gameEnded) {
+      this.finishGameRecorder(s, outcome.state);
       forEachBoardPiece(outcome.state, (piece) => {
         if (!piece.revealed) s.flips.add(piece.id);
       });
@@ -3265,7 +3389,9 @@ export class App {
     if (!s || s.state.phase !== 'playing' || s.state.turn !== 'blue') return;
     const legal = allLegalMoves(s.state, 'blue');
     if (legal.length === 0) {
+      this.ensureGameRecorder(s, s.state);
       s.state = { ...s.state, phase: 'over', winner: 'red', reason: 'no-moves' };
+      this.finishGameRecorder(s, s.state);
       this.appendLog(
         (lang) => LOG_TEXT[lang].noMoves(sideName('blue', lang), sideName('red', lang)),
         'gold',
@@ -3880,8 +4006,15 @@ export class App {
       selectionHtml = `<div class="turn-hint turn-hint--subtle">${icon('hand')} ${hint}</div>`;
     }
     const turn = state.phase === 'playing' ? activeSide : 'red';
+    const saveAvailable = state.phase === 'over' && this.canSaveGameRecord(s);
     const actionsHtml =
-      spectating || waitingBlue
+      state.phase === 'over'
+        ? saveAvailable
+          ? `<div class="battle-actions">
+        <button type="button" class="btn btn--primary btn--gold" data-action="save-record">${icon('download')}<span>${c.saveRecord}</span></button>
+      </div>`
+          : ''
+        : spectating || waitingBlue
         ? ''
         : `<div class="battle-actions">
         <button type="button" class="btn btn--ghost btn--danger-ghost" data-action="request-resign">${icon('flag')}<span>${c.resign}</span></button>
@@ -4586,6 +4719,7 @@ export class App {
         <div class="result-stat"><span class="result-stat__label">${isAi ? c.labelEnemyBlue : c.labelBlue}</span><strong>${aliveBlue}<small>/25</small></strong><span class="result-stat__unit">${c.alive}</span></div>
       </div>
       <div class="modal__actions gameover__actions">
+        ${this.canSaveGameRecord(s) ? `<button type="button" class="btn btn--ghost" data-action="save-record">${icon('download')}<span>${this.copy.battle.saveRecord}</span></button>` : ''}
         <button type="button" class="btn btn--ghost" data-action="go-home">${icon('home')}<span>${c.goHome}</span></button>
         ${
           s.mode === 'online'

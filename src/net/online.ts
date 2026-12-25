@@ -115,6 +115,8 @@ export interface RemoteStateMessage {
   state: GameState;
   redNick: string;
   blueNick: string;
+  /** Finished LZQ/AC2 record, attached only to the final state for saving. */
+  record?: string;
 }
 
 export interface WelcomeMessage {

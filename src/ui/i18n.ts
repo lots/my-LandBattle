@@ -317,6 +317,9 @@ const zh = {
     quickHintOpen: '点击己方棋子查看可落点：金点为空位，红环为可攻击的敌子。',
     modernHelp:
       '现代规则：战力 = 能力×当前生命%×随机数；胜者无损，败者按战力差×随机数扣血。防守方低于30%自动退守己方行营并可与营中己方棋子叠放；玩家主动走子只能进入空行营。行营免战，生命高于50%才能出战，每整回合恢复5%。',
+    saveRecord: '保存棋谱',
+    savedRecord: '棋谱已保存。',
+    saveRecordFailed: '无法生成棋谱文件。',
     badgeHelp:
       'Corner badge: 9 Commander (strongest) … 1 Engineer (weakest); B Bomb, M Mine, F Flag.',
   },
@@ -691,6 +694,9 @@ const en: UiCopy = {
     quickHintOpen: 'Click one of your pieces to see legal destinations: gold = empty, red = attack.',
     modernHelp:
       'Modern Rules: battle power = ability × current health% × random roll. The winner loses no health; the loser takes (power gap × random roll) damage. A losing defender below 30% automatically retreats to its own camp and may stack with friends already there; the winning attacker advances into the vacated defender cell. A voluntary move may enter only an empty camp. Camps grant immunity, and camped ranked pieces heal 5% every full round; a camp piece needs more than 50% health to leave or attack.',
+    saveRecord: 'Save record',
+    savedRecord: 'Record saved.',
+    saveRecordFailed: 'Could not generate the game record file.',
     badgeHelp:
       'Corner badge: 9 Commander (strongest) … 1 Engineer (weakest); B Bomb, M Mine, F Flag.',
   },
