@@ -97,6 +97,9 @@ export const guestTopic = (gameId: string, clientId: string): string =>
 export const blueTopic = (gameId: string, clientId: string): string =>
   `${TOPIC_PREFIX}/game/${gameId}/blue/${clientId}`;
 export const spectateTopic = (gameId: string): string => `${TOPIC_PREFIX}/game/${gameId}/spectate`;
+/** Existing-host veto sent to a competing host client id. */
+export const hostClaimTopic = (gameId: string, clientId: string): string =>
+  `${TOPIC_PREFIX}/game/${gameId}/claim/${clientId}`;
 
 /** Named lobby/room occupant used to keep player nicknames unique. */
 export interface UserPresence {

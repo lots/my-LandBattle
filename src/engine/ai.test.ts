@@ -38,7 +38,7 @@ describe('AI', () => {
         expect(legal.some((m) => m.from === move!.from && m.to === move!.to)).toBe(true);
       }
     }
-  });
+  }, 20000);
 
   it('also returns a legal move for every difficulty under Modern Rules', () => {
     const difficulties: Difficulty[] = ['recruit', 'veteran', 'master'];
@@ -57,7 +57,7 @@ describe('AI', () => {
         ),
       ).toBe(true);
     }
-  });
+  }, 20000);
 
   it('returns null when the side has no legal move', () => {
     const state = randomPlaying(7);

@@ -117,6 +117,7 @@ import {
   blueTopic,
   guestFilter,
   guestTopic,
+  hostClaimTopic,
   lobbyHelloTopic,
   parseJsonObject,
   presenceFilter,
@@ -354,6 +355,7 @@ export class App {
   private userHeartbeat: number | null = null;
   private lastGameGridHtml = '';
   private lastOnlineStatusHtml = '';
+  private hostClaimAborted = false;
   private presenceStarted = false;
   private presenceSweep: number | null = null;
   private nicknameDraft = (() => {
@@ -877,6 +879,22 @@ export class App {
     }
     const presence = parseJsonObject<GamePresence>(text);
     if (!presence || presence.gameId !== gameId) return;
+    const own = this.session?.online;
+    if (
+      this.session?.mode === 'online' &&
+      own?.role === 'red' &&
+      own.gameId === gameId &&
+      presence.hostId !== this.onlineClientId
+    ) {
+      // Another client is trying to claim our seat. Existing host keeps the
+      // room: veto the challenger directly and restore our retained presence.
+      this.onlineNet?.publishJson(hostClaimTopic(gameId, presence.hostId), {
+        kind: 'taken',
+        hostId: this.onlineClientId,
+      });
+      this.publishPresence();
+      return;
+    }
     this.presence.set(gameId, presence);
     this.presenceSeenAt.set(gameId, Date.now());
     this.refreshOnlineModal();
@@ -1077,6 +1095,22 @@ export class App {
         this.lobbyError = this.copy.online.nicknameTaken;
         return;
       }
+      this.hostClaimAborted = false;
+      const claimChannel = hostClaimTopic(gameId, this.onlineClientId);
+      net.unsubscribe(claimChannel);
+      await net.subscribe(claimChannel, (text) => {
+        const claim = parseJsonObject<{ kind?: string }>(text);
+        if (claim?.kind === 'taken') this.hostClaimAborted = true;
+      });
+      // Ask every existing host to answer right now; waiting for a 3 s
+      // heartbeat would let a fast second player slip into the same slot as
+      // Red before learning that someone else already owns it.
+      net.publishJson(lobbyHelloTopic, { clientId: this.onlineClientId });
+      await sleep(300);
+      if (this.hostClaimAborted) {
+        this.lobbyError = this.copy.online.hostFailed;
+        return;
+      }
       if (this.activePresence(gameId)) {
         this.lobbyError = this.copy.online.hostFailed;
         return;
@@ -1098,9 +1132,9 @@ export class App {
         } satisfies GamePresence,
         true,
       );
-      await sleep(250);
+      await sleep(400);
       const raced = this.activePresence(gameId);
-      if (raced && raced.hostId !== this.onlineClientId) {
+      if (this.hostClaimAborted || (raced && raced.hostId !== this.onlineClientId)) {
         this.lobbyError = this.copy.online.hostFailed;
         return;
       }
@@ -1703,6 +1737,7 @@ export class App {
       net.clearRetained(presenceTopic(o.gameId));
       net.clearRetained(spectateTopic(o.gameId));
       net.unsubscribe(guestFilter(o.gameId));
+      net.unsubscribe(hostClaimTopic(o.gameId, this.onlineClientId));
       if (o.blueClientId) {
         net.publishJson(blueTopic(o.gameId, o.blueClientId), { kind: 'reject', reason: 'closed' });
       }
