@@ -4430,8 +4430,16 @@ export class App {
       const names = presence
         ? `<span class="game-slot__names">${escapeHtml(presence.hostNick)}${presence.guestNick ? ` vs ${escapeHtml(presence.guestNick)}` : ''}</span>`
         : '';
-      return `<button type="button" class="game-slot game-slot--${state}" data-action="${selectable ? action : ''}" data-game="${gameId}" ${selectable ? '' : 'disabled'}>
+      // A room that already has a Red host waiting for Blue is the second
+      // player's best next action: make it visually distinct and add a badge.
+      // Spectators only watch, so they do not get the join highlight.
+      const joinable = state === 'waiting' && selectable;
+      const joinBadge = joinable
+        ? `<span class="game-slot__join">${escapeHtml(c.slotJoinBadge)}</span>`
+        : '';
+      return `<button type="button" class="game-slot game-slot--${state}${joinable ? ' game-slot--joinable' : ''}" data-action="${selectable ? action : ''}" data-game="${gameId}" ${selectable ? '' : 'disabled'}>
         <span class="game-slot__id">${gameId}</span>
+        ${joinBadge}
         <span class="game-slot__state">${escapeHtml(label)}</span>
         ${names}
       </button>`;
