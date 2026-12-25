@@ -50,8 +50,51 @@ import {
 } from '../engine/board';
 import { piecesAt } from '../engine/occupancy';
 import { KIND_INFO } from '../engine/pieces';
-import type { GameState, Move, Piece, Side } from '../engine/types';
+import type { GameState, Kind, Move, Piece, Side } from '../engine/types';
 import { kindName, localize, sideName, type Language } from './i18n';
+import armyIcon from '../assets/insignia/army.png';
+import battalionIcon from '../assets/insignia/battalion.png';
+import bombIcon from '../assets/insignia/bomb.png';
+import brigadeIcon from '../assets/insignia/brigade.png';
+import commanderIcon from '../assets/insignia/commander.png';
+import companyIcon from '../assets/insignia/company.png';
+import divisionIcon from '../assets/insignia/division.png';
+import engineerIcon from '../assets/insignia/engineer.png';
+import flagIcon from '../assets/insignia/flag.png';
+import mineIcon from '../assets/insignia/mine.png';
+import platoonIcon from '../assets/insignia/platoon.png';
+import regimentIcon from '../assets/insignia/regiment.png';
+
+/** English-mode face skin: reference insignia, code and symbol per piece kind. */
+const INSIGNIA_ICONS: Record<Kind, string> = {
+  commander: commanderIcon,
+  army: armyIcon,
+  division: divisionIcon,
+  brigade: brigadeIcon,
+  regiment: regimentIcon,
+  battalion: battalionIcon,
+  company: companyIcon,
+  platoon: platoonIcon,
+  engineer: engineerIcon,
+  bomb: bombIcon,
+  mine: mineIcon,
+  flag: flagIcon,
+};
+
+const INSIGNIA_CODES: Record<Kind, string> = {
+  commander: 'FM',
+  army: 'GEN',
+  division: 'MG',
+  brigade: 'BG',
+  regiment: 'COL',
+  battalion: 'MAJ',
+  company: 'CPT',
+  platoon: 'LT',
+  engineer: 'ENG',
+  bomb: 'B',
+  mine: 'M',
+  flag: 'FLG',
+};
 
 /** Inputs needed to render one board snapshot. Owned by `App.render()`. */
 export interface BoardRenderOptions {
@@ -59,7 +102,11 @@ export interface BoardRenderOptions {
   state: GameState;
   /** null = open board (all faces visible). */
   viewSide: Side | null;
-  /** Active UI language for accessible labels (does not change piece identity markup). */
+  /**
+   * Active UI language. English switches face-up tiles to the insignia skin
+   * (icon + reference code + symbol); Chinese keeps the standard name tiles.
+   * Hidden backs and all data/identity attributes are identical in both modes.
+   */
   lang?: Language;
   /**
    * Online spectator: every piece is face-up except pieces on any Headquarters
@@ -236,11 +283,14 @@ function ariaLabelForCell(
 }
 
 /**
- * One piece tile. Classes drive colors via board.css; every FACE-UP tile also
- * carries a language-neutral upper-left badge (`piece__glyph--badge` with
- * KIND_INFO[kind].symbol: rank 9…1 / B(omb) M(ine) F(lag)). Hidden backs get
- * NO badge or data-kind. `--x`/`--y` are percentages of the board's inner box;
- * `--i` is used for stagger delays of entry/reveal animations.
+ * One piece tile. Classes drive colors via board.css. In Chinese mode every
+ * FACE-UP tile carries the name plus the language-neutral upper-left badge
+ * (`piece__glyph--badge` with KIND_INFO[kind].symbol: rank 9…1 / B(omb)
+ * M(ine) F(lag)). In English mode the same face switches to the insignia
+ * skin: cutout badge, reference code from the Piece Symbol (EN) table, and
+ * the same symbol chip. Hidden backs get NO badge or data-kind in either
+ * mode. `--x`/`--y` are percentages of the board's inner box; `--i` is used
+ * for stagger delays of entry/reveal animations.
  */
 function pieceMarkup(
   piece: Piece,
@@ -252,6 +302,7 @@ function pieceMarkup(
 ): string {
   const point = cellPoint(cell);
   const faceUp = !spectatorHidden(cell, options.spectator) && isVisible(piece, options.viewSide);
+  const englishSkin = faceUp && options.lang === 'en';
   const isSelected =
     options.selectedPieceId !== undefined && options.selectedPieceId !== null
       ? piece.id === options.selectedPieceId
@@ -259,6 +310,7 @@ function pieceMarkup(
   const classes = ['piece', `piece--${piece.side}`, faceUp ? 'piece--face' : 'piece--back'];
   if (isSelected) classes.push('piece--selected');
   if (faceUp) classes.push(`piece--${piece.kind}`);
+  if (englishSkin) classes.push('piece--insignia');
   if (stackSize > 1) classes.push('piece--stacked');
   if (faceUp && options.state.ruleset === 'modern' && piece.health !== undefined) {
     classes.push('piece--has-hp');
@@ -289,6 +341,18 @@ function pieceMarkup(
     options.state.ruleset === 'modern' && piece.health !== undefined
       ? `<span class="piece__hp-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, piece.health))}%"></i></span><span class="piece__hp-num" aria-hidden="true">${piece.health}</span>`
       : '';
+  if (englishSkin) {
+    return `<div ${attrs} data-kind="${piece.kind}" aria-hidden="true">
+      <span class="piece__sheen"></span>
+      <span class="piece__insignia-icon"><img src="${INSIGNIA_ICONS[piece.kind]}" alt="" draggable="false"></span>
+      <span class="piece__insignia-body">
+        <span class="piece__insignia-code">${INSIGNIA_CODES[piece.kind]}</span>
+        <span class="piece__insignia-symbol">${info.symbol}</span>
+      </span>
+      ${hpMarkup}
+      ${piece.revealed ? '<span class="piece__reveal-mark"></span>' : ''}
+    </div>`;
+  }
   // Language-neutral corner badge: comparable rank number for officers
   // (9 strongest … 1 weakest) or mnemonic B/M/F for special pieces. The
   // Chinese name stays centred for existing players. Hidden backs returned

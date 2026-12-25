@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>军种徽章棋子 · 样张预览 / Insignia Piece Study</title>
+  <style>
+:root {
+  --ink: #f2e5cf;
+  --gold: #e8bd73;
+  --muted: #a2afb8;
+  --serif: Georgia, "Times New Roman", serif;
+  --kai: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif;
+}
+* { box-sizing: border-box; }
+html { background: #07111a; }
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  background:
+    radial-gradient(70% 36% at 8% 0%, rgba(190, 133, 75, .18), transparent 65%),
+    radial-gradient(50% 42% at 100% 3%, rgba(64, 112, 148, .22), transparent 65%),
+    linear-gradient(160deg, #0d1c29 0%, #08131d 56%, #0b1820 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+.wrap { width: min(1460px, 100%); margin: 0 auto; padding: 46px clamp(20px, 4vw, 56px) 40px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+.kicker { margin-bottom: 8px; color: var(--gold); font-size: 12px; letter-spacing: .32em; }
+h1 { margin: 0; font-size: clamp(30px, 4vw, 50px); font-weight: 400; line-height: 1.08; letter-spacing: .02em; }
+.sub { margin: 12px 0 0; color: var(--muted); font-family: var(--kai); font-size: 18px; letter-spacing: .06em; line-height: 1.7; }
+.stamp { flex: none; padding: 10px 15px; border: 1px solid rgba(232, 189, 115, .4); border-radius: 10px; color: #d9bd91; font-size: 11px; letter-spacing: .16em; line-height: 1.55; text-align: center; background: rgba(232, 189, 115, .055); }
+.note { margin: 0 0 24px; padding: 12px 15px; border-left: 2px solid var(--gold); background: rgba(232, 189, 115, .055); color: #b9c2c8; font-size: 13px; line-height: 1.65; letter-spacing: .02em; }
+.note b { color: var(--ink); font-weight: 400; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid rgba(232, 189, 115, .16); }
+.tabs { display: flex; gap: 6px; }
+.tabs label { cursor: pointer; padding: 8px 15px; border: 1px solid rgba(232, 189, 115, .28); border-radius: 999px; color: #c9bda9; font-size: 12px; letter-spacing: .08em; }
+.preview > input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#view-both:checked ~ .bar .tabs [for="view-both"],
+#view-red:checked ~ .bar .tabs [for="view-red"],
+#view-blue:checked ~ .bar .tabs [for="view-blue"] { color: #2a1b0b; background: var(--gold); border-color: var(--gold); }
+.tools { color: #8fa0ad; font-size: 12px; letter-spacing: .04em; }
+.tools a { color: #d8c3a0; text-decoration: none; border-bottom: 1px solid rgba(216, 195, 160, .34); }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.kind { min-width: 0; padding: 15px 16px 14px; border: 1px solid rgba(207, 190, 160, .15); border-radius: 18px; background: rgba(255, 255, 255, .028); box-shadow: 0 14px 30px rgba(0, 0, 0, .16); }
+.kind__head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 5px; }
+.kind__idx { color: var(--gold); font-size: 12px; letter-spacing: .1em; }
+.kind__cn { color: #f4e4cb; font-family: var(--kai); font-size: 22px; letter-spacing: .08em; }
+.kind__en { color: #9eabb4; font-size: 11px; letter-spacing: .15em; text-transform: uppercase; }
+.kind__source { margin: 0 0 9px; color: #758a99; font-size: 11px; letter-spacing: .035em; }
+.kind__source b { color: #afbbb8; font-weight: 400; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.piece { margin: 0; min-width: 0; }
+.piece a { display: block; }
+.piece img { display: block; width: 100%; height: auto; transition: transform .22s ease; }
+.piece a:hover img { transform: translateY(-3px); }
+.piece figcaption { margin-top: 3px; padding-left: 8px; color: #8697a3; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+#view-red:checked ~ .gallery .piece--blue,
+#view-blue:checked ~ .gallery .piece--red { display: none; }
+#view-red:checked ~ .gallery .kind,
+#view-blue:checked ~ .gallery .kind { grid-column: span 2; }
+#view-red:checked ~ .gallery .pair,
+#view-blue:checked ~ .gallery .pair { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+.footer { margin-top: 26px; padding-top: 15px; border-top: 1px solid rgba(232, 189, 115, .15); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: #788c9a; font-size: 11px; line-height: 1.7; letter-spacing: .04em; }
+.footer b { color: #b7aa95; font-weight: 400; }
+@media (max-width: 980px) {
+  .top { align-items: flex-start; flex-wrap: wrap; }
+  .gallery { grid-template-columns: 1fr; }
+  .kind__head { flex-wrap: wrap; gap: 2px 10px; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 26px 14px 30px; }
+  .sub { font-size: 15px; }
+  .pair { grid-template-columns: 1fr; }
+  .kind { padding: 12px 11px 11px; border-radius: 14px; }
+  .bar { align-items: flex-start; }
+  #view-red:checked ~ .gallery .kind,
+  #view-blue:checked ~ .gallery .kind { grid-column: auto; }
+}
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div>
+        <div class="kicker">INSIGNIA PIECE STUDY · SET 01</div>
+        <h1>Army Chess · Insignia Pieces</h1>
+        <p class="sub">军种徽章棋子 · 12 种棋子 × 红蓝两方 · 使用参考图徽章制作的实体化样张</p>
+      </div>
+      <div class="stamp">PROTOTYPE SAMPLE<br>未接入游戏 · NO APP CHANGES</div>
+    </header>
+    <p class="note"><b>这是独立预览，不会改动游戏本体。</b> 12 枚透明徽章从参考图中裁切去底后，放入现有棋子的红/蓝材质、中文字体与徽记数字体系中；每枚图片可点击打开原尺寸。图标为位图放大，正式制作时建议重绘为矢量。</p>
+    <section class="preview">
+      <input type="radio" name="view" id="view-both" checked>
+      <input type="radio" name="view" id="view-red">
+      <input type="radio" name="view" id="view-blue">
+      <div class="bar">
+        <div class="tabs"><label for="view-both">双方 Both</label><label for="view-red">红方 Red</label><label for="view-blue">蓝方 Blue</label></div>
+        <div class="tools"><a href="contact-sheet.png">红方总览</a> &nbsp;·&nbsp; <a href="contact-sheet-blue.png">蓝方总览</a> &nbsp;·&nbsp; <a href="icons/">图标源文件</a></div>
+      </div>
+      <section class="gallery"><article class="kind">
+  <div class="kind__head"><span class="kind__idx">01</span><span class="kind__cn">司令</span><span class="kind__en">Commander · symbol 9</span></div>
+  <p class="kind__source">Icon source: <b>Field Marshal · FM</b> &nbsp;→&nbsp; game piece 司令</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/01-commander.png"><img src="samples/01-commander.png" alt="红方 司令 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/01-commander.png"><img src="blue/01-commander.png" alt="蓝方 司令 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">02</span><span class="kind__cn">军长</span><span class="kind__en">Army Commander · symbol 8</span></div>
+  <p class="kind__source">Icon source: <b>General · GEN</b> &nbsp;→&nbsp; game piece 军长</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/02-army.png"><img src="samples/02-army.png" alt="红方 军长 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/02-army.png"><img src="blue/02-army.png" alt="蓝方 军长 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">03</span><span class="kind__cn">师长</span><span class="kind__en">Division Commander · symbol 7</span></div>
+  <p class="kind__source">Icon source: <b>Major General · MG</b> &nbsp;→&nbsp; game piece 师长</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/03-division.png"><img src="samples/03-division.png" alt="红方 师长 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/03-division.png"><img src="blue/03-division.png" alt="蓝方 师长 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">04</span><span class="kind__cn">旅长</span><span class="kind__en">Brigade Commander · symbol 6</span></div>
+  <p class="kind__source">Icon source: <b>Brigadier General · BG</b> &nbsp;→&nbsp; game piece 旅长</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/04-brigade.png"><img src="samples/04-brigade.png" alt="红方 旅长 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/04-brigade.png"><img src="blue/04-brigade.png" alt="蓝方 旅长 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">05</span><span class="kind__cn">团长</span><span class="kind__en">Regiment Commander · symbol 5</span></div>
+  <p class="kind__source">Icon source: <b>Colonel · COL</b> &nbsp;→&nbsp; game piece 团长</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/05-regiment.png"><img src="samples/05-regiment.png" alt="红方 团长 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/05-regiment.png"><img src="blue/05-regiment.png" alt="蓝方 团长 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">06</span><span class="kind__cn">营长</span><span class="kind__en">Battalion Commander · symbol 4</span></div>
+  <p class="kind__source">Icon source: <b>Major · MAJ</b> &nbsp;→&nbsp; game piece 营长</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/06-battalion.png"><img src="samples/06-battalion.png" alt="红方 营长 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/06-battalion.png"><img src="blue/06-battalion.png" alt="蓝方 营长 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">07</span><span class="kind__cn">连长</span><span class="kind__en">Company Commander · symbol 3</span></div>
+  <p class="kind__source">Icon source: <b>Captain · CPT</b> &nbsp;→&nbsp; game piece 连长</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/07-company.png"><img src="samples/07-company.png" alt="红方 连长 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/07-company.png"><img src="blue/07-company.png" alt="蓝方 连长 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">08</span><span class="kind__cn">排长</span><span class="kind__en">Platoon Commander · symbol 2</span></div>
+  <p class="kind__source">Icon source: <b>Lieutenant · LT</b> &nbsp;→&nbsp; game piece 排长</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/08-platoon.png"><img src="samples/08-platoon.png" alt="红方 排长 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/08-platoon.png"><img src="blue/08-platoon.png" alt="蓝方 排长 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">09</span><span class="kind__cn">工兵</span><span class="kind__en">Engineer · symbol 1</span></div>
+  <p class="kind__source">Icon source: <b>Engineer · ENG</b> &nbsp;→&nbsp; game piece 工兵</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/09-engineer.png"><img src="samples/09-engineer.png" alt="红方 工兵 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/09-engineer.png"><img src="blue/09-engineer.png" alt="蓝方 工兵 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">10</span><span class="kind__cn">炸弹</span><span class="kind__en">Bomb · symbol B</span></div>
+  <p class="kind__source">Icon source: <b>Bomb · B</b> &nbsp;→&nbsp; game piece 炸弹</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/10-bomb.png"><img src="samples/10-bomb.png" alt="红方 炸弹 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/10-bomb.png"><img src="blue/10-bomb.png" alt="蓝方 炸弹 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">11</span><span class="kind__cn">地雷</span><span class="kind__en">Landmine · symbol M</span></div>
+  <p class="kind__source">Icon source: <b>Landmine · M</b> &nbsp;→&nbsp; game piece 地雷</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/11-mine.png"><img src="samples/11-mine.png" alt="红方 地雷 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/11-mine.png"><img src="blue/11-mine.png" alt="蓝方 地雷 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article><article class="kind">
+  <div class="kind__head"><span class="kind__idx">12</span><span class="kind__cn">军旗</span><span class="kind__en">Flag · symbol F</span></div>
+  <p class="kind__source">Icon source: <b>Flag · F</b> &nbsp;→&nbsp; game piece 军旗</p>
+  <div class="pair">
+    <figure class="piece piece--red"><a href="samples/12-flag.png"><img src="samples/12-flag.png" alt="红方 军旗 棋子样张"></a><figcaption>Red side · 红方</figcaption></figure>
+    <figure class="piece piece--blue"><a href="blue/12-flag.png"><img src="blue/12-flag.png" alt="蓝方 军旗 棋子样张"></a><figcaption>Blue side · 蓝方</figcaption></figure>
+  </div>
+</article></section>
+    </section>
+    <footer class="footer">
+      <span><b>12 icon sources → 12 sample tiles per side.</b> Source: Reference/军种EN4.jpeg · cropped + background removed, no redraw.</span>
+      <span><b>Prototype only.</b> Game source, builds and existing assets are untouched.</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -713,6 +713,149 @@
   outline-offset: 0.15cqw;
 }
 
+/* English-mode face skin: same tile footprint and animation contract as the
+   Chinese name tiles, with the reference insignia + code + symbol inside. */
+.piece--insignia {
+  justify-content: flex-start;
+  gap: 0.5cqw;
+  padding: 0 0.5cqw 0 0.7cqw;
+  border-radius: 1.05cqw;
+  letter-spacing: 0;
+}
+.piece--insignia.piece--red {
+  background:
+    radial-gradient(95% 130% at 20% 0%, rgba(255, 198, 143, 0.39) 0%, transparent 48%),
+    radial-gradient(95% 130% at 100% 100%, rgba(52, 7, 3, 0.35) 0%, transparent 62%),
+    linear-gradient(145deg, #d45849 0%, #ae3028 44%, #731914 100%);
+}
+.piece--insignia.piece--blue {
+  border-color: rgba(205, 232, 255, 0.46);
+  background:
+    radial-gradient(95% 130% at 20% 0%, rgba(172, 222, 255, 0.33) 0%, transparent 48%),
+    radial-gradient(95% 130% at 100% 100%, rgba(2, 14, 25, 0.36) 0%, transparent 62%),
+    linear-gradient(145deg, #4b80aa 0%, #274f6e 44%, #10293e 100%);
+}
+.piece--insignia.piece--commander {
+  border-color: rgba(255, 220, 151, 0.86);
+  box-shadow:
+    0 0.42cqw 0.62cqw rgba(24, 11, 2, 0.5),
+    0 0.08cqw 0.15cqw rgba(24, 11, 2, 0.4),
+    0 0 0 0.16cqw rgba(255, 216, 147, 0.22),
+    inset 0 0.18cqw 0 rgba(255, 255, 255, 0.26),
+    inset 0 -0.28cqw 0.42cqw rgba(0, 0, 0, 0.3);
+}
+.piece--insignia::before {
+  inset: 7% 3.2%;
+  border-radius: 0.7cqw;
+  border-color: rgba(255, 235, 198, 0.23);
+}
+.piece--insignia.piece--blue::before {
+  border-color: rgba(207, 234, 255, 0.22);
+}
+.piece__insignia-icon {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.8cqw;
+  height: 5.4cqw;
+  overflow: hidden;
+  border: 0.09cqw solid rgba(255, 231, 188, 0.44);
+  border-radius: 1.2cqw;
+  background:
+    radial-gradient(60% 55% at 50% 36%, rgba(255, 211, 155, 0.18) 0%, transparent 70%),
+    linear-gradient(145deg, #1b2936 0%, #070c12 100%);
+  box-shadow:
+    inset 0 0.16cqw 0.6cqw rgba(0, 0, 0, 0.65),
+    inset 0 -0.1cqw 0 rgba(255, 255, 255, 0.06),
+    0 0.18cqw 0.35cqw rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+.piece__insignia-icon img {
+  display: block;
+  width: 4.05cqw;
+  height: 4.45cqw;
+  object-fit: contain;
+  filter: drop-shadow(0 0.12cqw 0.18cqw rgba(0, 0, 0, 0.5));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.piece__insignia-body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.25cqw;
+  min-width: 0;
+}
+.piece__insignia-code {
+  display: block;
+  color: #ffebc4;
+  font-family: var(--font-num);
+  font-size: 3.02cqw;
+  font-weight: 700;
+  letter-spacing: 0.012em;
+  line-height: 0.94;
+  white-space: nowrap;
+  text-shadow:
+    0 0.12cqw 0.08cqw rgba(42, 6, 2, 0.72),
+    0 0 0.35cqw rgba(255, 210, 150, 0.16);
+}
+.piece--blue .piece__insignia-code {
+  color: #e8f5ff;
+  text-shadow:
+    0 0.12cqw 0.08cqw rgba(2, 16, 28, 0.8),
+    0 0 0.35cqw rgba(166, 215, 255, 0.16);
+}
+.piece__insignia-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 2.02cqw;
+  height: 2.02cqw;
+  padding: 0 0.24cqw;
+  border: 0.1cqw solid rgba(255, 236, 196, 0.58);
+  border-radius: 0.55cqw;
+  color: rgba(255, 242, 210, 0.96);
+  background: rgba(24, 11, 5, 0.3);
+  box-shadow: inset 0 0.08cqw 0 rgba(255, 246, 220, 0.14);
+  font-family: var(--font-num);
+  font-size: 1.46cqw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+.piece--blue .piece__insignia-symbol {
+  border-color: rgba(218, 240, 255, 0.64);
+  background: rgba(4, 18, 31, 0.32);
+  color: rgba(232, 247, 255, 0.97);
+}
+.piece--insignia.piece--commander .piece__insignia-symbol {
+  border-color: rgba(255, 242, 205, 0.9);
+  background: linear-gradient(160deg, #f8e4b4, #c89544);
+  color: #3e2508;
+  text-shadow: none;
+}
+.piece--insignia.piece--hp-low.piece--face {
+  border-color: rgba(255, 168, 124, 0.78);
+}
+.piece--insignia .piece__hp-bar {
+  left: 7%;
+  right: 6%;
+  bottom: 7%;
+  height: 0.5cqw;
+}
+.piece--insignia.piece--has-hp .piece__hp-num {
+  top: 0.23cqw;
+  right: 0.5cqw;
+  font-size: 1.36cqw;
+}
+
 .pieces--enter .piece {
   animation: pieceDrop 0.5s cubic-bezier(0.2, 0.75, 0.25, 1.08) both;
   animation-delay: calc(var(--i, 0) * 16ms);

@@ -15,6 +15,8 @@
 | [pieces/](pieces/) | 24 张独立棋子 PNG：红/黑 × 12 种棋子，命名规则见下 |
 | [rules/junqi-2p-competition-rules.docx](rules/junqi-2p-competition-rules.docx) | 《二人军棋项目规则》原文（Word 文档，内含棋盘图与碰子胜负表） |
 | [splash-screen/](splash-screen/) | 五张竖版启动画面候选图（`陆军棋1/2/3/4/5.jpeg`）；应用采用 `陆军棋3.jpeg`，打包副本位于 `src/assets/splash-screen.jpg`，同时作为首页静态回退、非首页全屏底图与启动画面背景 |
+| [军种EN1.jpeg](军种EN1.jpeg) … [军种EN4.jpeg](军种EN4.jpeg) | 英文军种徽章棋子参考图；`Piece Symbol (EN)` 表也记录在 [军种2.md](军种2.md) 底部 |
+| [insignia-piece-samples/](insignia-piece-samples/) | 徽章棋子概念样张、12 枚透明徽章图标、English 模式实机预览；运行时图标副本位于 `src/assets/insignia/` |
 
 ## 棋盘图
 
