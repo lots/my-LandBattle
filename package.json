@@ -1,7 +1,7 @@
 {
   "name": "luzhanqi",
   "private": true,
-  "version": "1.1.4",
+  "version": "1.2.0",
   "description": "陆战军棋 —— 纯 HTML5 + CSS + TypeScript 的双人 / 人机军棋游戏",
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:sound": "node scripts/audition-sounds.mjs",
     "ai:bench": "rolldown scripts/bench-ai.ts --file .bench/bench.mjs --format esm --platform node && node .bench/bench.mjs",
+    "record:ai": "rolldown scripts/play-ai-record.ts --file .bench/play-ai-record.mjs --format esm --platform node && node .bench/play-ai-record.mjs",
     "verify:ui": "node scripts/verify.mjs && node scripts/verify-flows.mjs && node scripts/verify-battle.mjs && node scripts/verify-responsive.mjs && node scripts/verify-edge.mjs",
     "verify:modern": "node scripts/verify-modern.mjs && node scripts/verify-modern-camps.mjs && node scripts/verify-modern-ai.mjs && node scripts/verify-modern-mobile.mjs",
     "verify:language": "node scripts/verify-language.mjs && node scripts/verify-language-battle.mjs"

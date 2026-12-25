@@ -26,6 +26,11 @@ const PATHS: Record<string, string> = {
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   chevron: '<path d="m9 18 6-6-6-6"/>',
   play: '<path d="m7 4 13 8-13 8V4z"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  stepBack: '<path d="m14 6-6 6 6 6"/>',
+  stepForward: '<path d="m10 6 6 6-6 6"/>',
+  skipBack: '<path d="M6 5v14"/><path d="M19 6l-9 6 9 6V6z"/>',
+  skipForward: '<path d="M18 5v14"/><path d="M5 6l9 6-9 6V6z"/>',
   shield:
     '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',

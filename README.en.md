@@ -4,7 +4,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
-**Current release: v1.1.4** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
+**Current release: v1.2.0** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
@@ -34,10 +34,13 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
   - Full deployment constraints, combat, bomb/mine/engineer/flag rules.
   - Combat reveal, Commander-death flag reveal, no-moves loss, 160-ply battle-free draw.
 - **Animation & accessibility**
-  - Scatter-in, swap flips, lift/selection, route-following moves and railway trails, clashes, bursts, **in-situ blast + rolling smoke overlays** on every combat (heavier for bombs), floating damage labels, callouts, victory rays and confetti.
+- Scatter-in, swap flips, lift/selection, route-following moves and railway trails, clashes, bursts, **in-situ blast + rolling smoke overlays** on every combat (heavier for bombs), floating damage labels, callouts, victory rays and confetti.
+- **Record replay**: the third home option loads a saved `.lzq` record (pure AC2 for Classic, AC2 + JSON for Modern) into a view-only, fully open board with play/pause, step and jump controls. Piece travel is slowed down and combat replays the flash, shockwave and smoke overlay.
   - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
   - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
-  - **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork appears as a dimmed, softly blurred background behind the home screen, whose footer shows the app version (`Ver. 1.1.4`, injected from `package.json`).
+- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.2.0`, injected from `package.json`).
+  - **Home field reel**: the home backdrop randomly plays one of five battle clips from `public/media/home-reel/`. When a clip ends its last frame is held for **2 seconds**, then another clip is picked at random from the other four (no immediate repeats). Only the current clip is fetched; playback is muted and control-free. Navigating to a game stops the video and cancels its timers, and reduced-motion visitors / failed loads fall back to the static poster. A small HUD at the top-left of the hero stage names the current clip and its `01/05` position (localized as `战地影像` / `Field reel`). Logic: `src/ui/homeReel.ts`; ten unit tests: `src/ui/homeReel.test.ts`.
+  - **Other screens**: setup, battle and replay use the splash poster as their full-bleed backdrop (softly blurred, dimmed and darkened with a vertical gradient). It is defined by `body[data-screen]:not([data-screen="home"])::before` in `base.css`; the home screen is excluded and keeps its field reel.
   - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
 - **Responsive** across desktop, tablet and 390px phones.
 
@@ -69,6 +72,7 @@ npm run preview
 3. Online: click a free **GameXX** slot to host as Red, or join a waiting Red slot as Blue. Games start immediately with random deployments. AI mode: in the options dialog choose a difficulty, then deploy by swapping your own pieces or using **Shuffle setup**, and confirm when satisfied.
 4. Move: select your piece, then click a gold marker (empty target) or a red ring (legal attack). Hover/focus previews the route. In Modern Rules a voluntary move may enter an own camp **only when that camp is empty**; only automatic low-health defender retreats may enter an occupied camp and stack. When a camp holds a stack, clicking it cycles through selectable pieces.
 5. Use the sidebars for turn/AI state, living-piece counts and battle report; the topbar opens the manual, restarts or exits and toggles sound/language.
+6. Replay: choose **Record replay** on the home screen and select a `.lzq`, `.ac2` or `.txt` record. The viewer shows both armies face-up and is watch-only, with play/pause, previous/next and jump-to-start/end; moves and combats replay at a slower cinematic pace and cannot be edited or played as live moves.
 
 ### Corner badges
 
@@ -150,14 +154,20 @@ src/
     belief.ts         AI information-set sampling (camp stacks by piece id; hidden health reset)
     ai.ts             evaluation, RNG-threaded minimax, three levels, English/Chinese copy
     aiWorker.ts       Worker entry
+    record.ts         LZQ record parser and replay-frame validation (AC2 / AC2+JSON)
   ui/
     app.ts            stateful controller + all screen markup (localized via i18n)
     i18n.ts           all EN/中文 UI copy, language persistence, labels, log text
     boardView.ts      board SVG + piece/node/marker markup, bilingual ARIA labels
     effects.ts        movement, clashes, bursts, callouts, route preview
     audio.ts / ambient.ts / icons.ts / splash.ts
+    homeReel.ts       randomized five-clip home field reel, muted autoplay and poster fallback
+    homeReel.test.ts  reel selection / no-repeat / fallback tests
   net/online.ts       MQTT lobby presence, room protocol, hidden-info redaction, general-name list
   styles/             design tokens, home, board, game, overlays, online lobby, splash
+public/media/home-reel/   five home field-reel clips + poster stills; provenance in public/media/README.md
+records/              bundled Classic/Modern AI-vs-AI .lzq samples for replay and tests
+scripts/play-ai-record.ts  AI-vs-AI record generator (`npm run record:ai`)
   scripts/              Playwright verification + AI benchmark
   docs/                 maintainer guide + curated screenshots
   public/sounds/        10 CC0 clips + source/license notes
@@ -169,9 +179,10 @@ src/
 npm run dev           # Vite dev server, normally 127.0.0.1:5173
 npm run build         # tsc --noEmit + vite build
 npm run preview       # preview dist
-npm test              # 78 Vitest tests
+npm test              # 96 Vitest tests
 npm run test:sound    # opens the sound audition page and plays all 15 effects 3 s apart
 npm run ai:bench      # AI latency and self-play
+npm run record:ai     # generate the classic/modern AI-vs-AI .lzq sample records
 npm run verify:ui     # Classic browser regressions (dev server + system Chrome)
 npm run verify:modern # Modern rules UI: options, health, combat, camps, AI, mobile
 npm run verify:language # EN/中文 switching, English battle copy, persistence, English mobile
@@ -179,9 +190,9 @@ npm run verify:language # EN/中文 switching, English battle copy, persistence,
 
 All browser scripts use `playwright-core` with the locally installed Chrome; override `CHROME_PATH` if needed. They write process screenshots to ignored `shots/`; selected final images are kept in `docs/screenshots/`. `npm run test:sound` is the exception to the verification scripts' `--mute-audio`: it opens `sound-test.html` in a visible Chrome window, plays every effect through the real `SoundKit` at 3-second intervals, and closes after about 46 seconds. The same page is also built to the deployed site at `/sound-test.html`.
 
-The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (78 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
+The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (96 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
 
-Latest verified results for **v1.1.4**: `npm test` **78/78 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions.
+Latest verified results for **v1.2.0**: `npm test` **96/96 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
 
 ## More screenshots
 
@@ -198,11 +209,11 @@ Latest verified results for **v1.1.4**: `npm test` **78/78 passed**; `tsc --noEm
 | ![English modern battle](docs/screenshots/en-battle.png) | ![English modern callout](docs/screenshots/en-modern-callout.png) |
 | English Modern battle UI | English Modern battle callout and log |
 
-More images (all in `docs/screenshots/`): `home.png`, `rules.png`, `setup.png`, `route-preview.png`, `battle-callout.png`, `modern-options.png`, `modern-battle.png`, `modern-callout.png`, `modern-camp-stack.png`, `modern-camp-select.png`, `modern-ai-callout.png`, `modern-ai-after-response.png`, `en-options.png`, `en-setup.png`, `en-battle.png`, `en-rules.png`, `en-ai-options.png`, `en-modern-callout.png`, `en-modern-thinking.png`, `en-mobile-home.png`.
+More images (all in `docs/screenshots/`): `home.png`, `replay.png`, `rules.png`, `setup.png`, `route-preview.png`, `battle-callout.png`, `modern-options.png`, `modern-battle.png`, `modern-callout.png`, `modern-camp-stack.png`, `modern-camp-select.png`, `modern-ai-callout.png`, `modern-ai-after-response.png`, `en-options.png`, `en-setup.png`, `en-battle.png`, `en-rules.png`, `en-ai-options.png`, `en-modern-callout.png`, `en-modern-thinking.png`, `en-mobile-home.png`.
 
 ## Scope & notes
 
-- Included: online man-vs-man duel (Game01–Game99, nickname picker/custom names, Blue join, live spectators with HQ-only hiding), AI hidden play at three levels, Classic and Modern Rules, live English/Chinese switching, splash screen, dimmed home backdrop, version in the home footer, layered combat sound/visual effects, sound audition page, responsive layout, static build, GitHub Pages deployment, auto-closing `play.bat`.
-- Not included: accounts/authentication, reconnect/resync after a page reload, private/self-hosted game servers, turn timers, anti-cheat guarantees, save/resume, flip-chess mode, replay export, board editor. Changing the commander suggestion list is server-free: edit `GENERAL_NAMES` in `src/net/online.ts`.
+- Included: online man-vs-man duel (Game01–Game99, nickname picker/custom names, Blue join, live spectators with HQ-only hiding), AI hidden play at three levels, Classic and Modern Rules, live English/Chinese switching, splash screen, randomized home field reel over a static fallback, full-bleed non-home backdrop, version in the home footer, layered combat sound/visual effects, sound audition page, **record replay** (`.lzq` / AC2 loading, play/pause/step/jump and combat replay), responsive layout, static build, GitHub Pages deployment, auto-closing `play.bat`.
+- Not included: accounts/authentication, reconnect/resync after a page reload, private/self-hosted game servers, turn timers, anti-cheat guarantees, save/resume, flip-chess mode, in-browser record export, board editor. Changing the commander suggestion list is server-free: edit `GENERAL_NAMES` in `src/net/online.ts`.
 - Online rooms rely on the public MQTT broker `broker.emqx.io`: both players need internet access, the Red host must keep the page open, and closing the page ends the room. Snapshots sent to Blue and spectators are redacted by role, but the host browser holds the full state and there is no authenticated server arbiter.
 - Fonts prefer installed Chinese brush/Kai fonts for the calligraphy; Latin UI falls back to serif stacks. Decorative brand seal and tile calligraphy are part of the visual identity; functional text is localized through `src/ui/i18n.ts`.

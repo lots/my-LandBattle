@@ -92,6 +92,7 @@ import {
   piecesAt,
 } from '../engine/occupancy';
 import { KIND_INFO, KIND_ORDER, abilityOf, modernLevelOf } from '../engine/pieces';
+import { buildLzqReplay, type LzqReplay, type LzqRecordedEvent } from '../engine/record';
 import { mulberry32, randomSeed } from '../engine/rng';
 import {
   MODERN_HEAL_PER_ROUND,
@@ -155,6 +156,7 @@ import {
   type BurstVariant,
 } from './effects';
 import { icon } from './icons';
+import { mountHomeReel, stopHomeReel } from './homeReel';
 import {
   COPY,
   LOG_TEXT,
@@ -177,6 +179,12 @@ type Screen = 'home' | 'game';
 type Visibility = 'open' | 'hidden';
 /** Visual tone of one battle-log row (maps to `.log-entry--*` in game.css). */
 type LogTone = 'system' | 'red' | 'blue' | 'battle' | 'gold';
+/** Replay animation pacing: slower travel, then let the impact/smoke breathe. */
+const REPLAY_MOVE_SCALE = 1.8;
+const REPLAY_GAP_MS = 450;
+const REPLAY_QUIET_HOLD_MS = 140;
+const REPLAY_COMBAT_HOLD_MS = 1150;
+const REPLAY_BOMB_HOLD_MS = 1350;
 
 /** One row in the right-hand 战场纪要 panel (presentation only, not engine history). */
 interface LogEntry {
@@ -213,7 +221,7 @@ interface Curtain {
  * - `enter` / `flips` are one-shot visual queues consumed by the next `render()`.
  */
 interface Session {
-  mode: 'local' | 'ai' | 'online';
+  mode: 'local' | 'ai' | 'online' | 'replay';
   visibility: Visibility;
   difficulty: Difficulty;
   state: GameState;
@@ -237,6 +245,16 @@ interface Session {
   flips: Set<string>;
   /** Present only in an online room (host Red, guest Blue or spectator). */
   online?: OnlineContext;
+  /** Present only for a view-only LZQ record replay. */
+  replay?: ReplayState;
+}
+
+interface ReplayState {
+  fileName: string;
+  data: LzqReplay;
+  /** Index into `data.states`; equals the number of plies shown so far. */
+  frameIndex: number;
+  playing: boolean;
 }
 
 /** Transport + identity for one online room membership. */
@@ -374,6 +392,8 @@ export class App {
   private hostHeartbeat: number | null = null;
   private joinTimer: number | null = null;
   private watchTimer: number | null = null;
+  /** Interval handle for automatic LZQ record playback. */
+  private replayTimer: number | null = null;
 
   /**
    * Resolves the three mount points from index.html, registers delegated
@@ -389,6 +409,7 @@ export class App {
     this.appRoot.addEventListener('pointerout', this.onPointerOut);
     this.appRoot.addEventListener('focusin', this.onFocusIn);
     this.appRoot.addEventListener('focusout', this.onFocusOut);
+    this.appRoot.addEventListener('change', this.onFileChange);
     this.overlayRoot.addEventListener('input', this.onOverlayInput);
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('beforeunload', () => this.leaveOnline());
@@ -487,6 +508,15 @@ export class App {
     if (target?.id === 'online-nickname') this.nicknameDraft = target.value;
   };
 
+  /** Hidden home-screen file picker for loading an LZQ replay record. */
+  private onFileChange = (event: Event): void => {
+    const target = event.target as HTMLInputElement | null;
+    if (!target || target.id !== 'replay-file-input') return;
+    const file = target.files?.[0];
+    target.value = '';
+    if (file) void this.loadReplayFile(file);
+  };
+
   /** Hover over a node → optionally draw the route preview; touch pointers skipped. */
   private onPointerOver = (event: PointerEvent): void => {
     if (event.pointerType === 'touch') return;
@@ -554,6 +584,25 @@ export class App {
         this.sound.play('click');
         this.openModal({ type: 'ai-options' });
         break;
+      case 'open-replay':
+        this.sound.play('click');
+        this.appRoot.querySelector<HTMLInputElement>('#replay-file-input')?.click();
+        break;
+      case 'replay-toggle':
+        this.toggleReplayPlayback();
+        break;
+      case 'replay-prev':
+        this.replayStep(-1);
+        break;
+      case 'replay-next':
+        this.replayStep(1);
+        break;
+      case 'replay-start':
+        this.replayJump(0);
+        break;
+      case 'replay-end':
+        this.replayJump(Number.MAX_SAFE_INTEGER);
+        break;
       case 'open-rules':
         this.sound.play('click');
         this.openModal({ type: 'rules' });
@@ -607,6 +656,7 @@ export class App {
         });
         break;
       case 'request-new':
+        if (this.session?.mode === 'replay') break;
         this.sound.play('click');
         this.openModal({
           type: 'confirm',
@@ -622,6 +672,7 @@ export class App {
         });
         break;
       case 'request-resign':
+        if (this.session?.mode === 'replay') break;
         this.sound.play('click');
         this.openModal({
           type: 'confirm',
@@ -644,7 +695,7 @@ export class App {
         const config = this.session;
         this.closeModal();
         if (config) {
-          if (config.mode === 'online') {
+          if (config.mode === 'online' || config.mode === 'replay') {
             this.goHome();
           } else {
             this.startGame(config.mode, config.visibility, config.difficulty, config.state.ruleset);
@@ -661,7 +712,7 @@ export class App {
         const config = this.session;
         this.closeModal();
         if (config) {
-          if (config.mode === 'online') {
+          if (config.mode === 'online' || config.mode === 'replay') {
             this.goHome();
           } else {
             this.startGame(config.mode, config.visibility, config.difficulty, config.state.ruleset);
@@ -1773,6 +1824,7 @@ export class App {
     difficulty: Difficulty,
     ruleset: Ruleset = 'classic',
   ): void {
+    this.clearReplayTimer();
     this.generation++;
     this.pendingAI = null;
     this.modal = null;
@@ -1810,6 +1862,7 @@ export class App {
    * in-flight moves/worker replies become stale. Session is not persisted.
    */
   private goHome(): void {
+    this.clearReplayTimer();
     this.leaveOnline();
     this.generation++;
     this.pendingAI = null;
@@ -1820,6 +1873,307 @@ export class App {
     this.renderModal();
     this.render();
     this.scrollToTop();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  LZQ record replay (view-only)                                      */
+  /* ------------------------------------------------------------------ */
+
+  private clearReplayTimer(): void {
+    if (this.replayTimer !== null) {
+      window.clearTimeout(this.replayTimer);
+      this.replayTimer = null;
+    }
+  }
+
+  /** Read a user-selected .lzq file, validate/replay it, and open the viewer. */
+  private async loadReplayFile(file: File): Promise<void> {
+    const gen = this.generation;
+    try {
+      const text = await file.text();
+      if (gen !== this.generation) return;
+      if (this.screen !== 'home' && this.session?.mode !== 'replay') return;
+      const data = buildLzqReplay(text);
+      this.startReplay(data, file.name);
+    } catch {
+      if (gen === this.generation) this.toast(this.copy.replay.loadError, 'warn');
+    }
+  }
+
+  private startReplay(data: LzqReplay, fileName: string): void {
+    this.clearReplayTimer();
+    this.generation++;
+    this.pendingAI = null;
+    this.modal = null;
+    this.renderModal();
+    this.toastRoot.innerHTML = '';
+    this.session = {
+      mode: 'replay',
+      visibility: 'open',
+      difficulty: 'recruit',
+      state: data.states[0]!,
+      setupSide: null,
+      viewSide: null,
+      curtain: null,
+      selected: null,
+      selectedPieceId: null,
+      legalMoves: [],
+      swapTargets: new Set(),
+      busy: false,
+      thinking: false,
+      log: [],
+      logSeq: 0,
+      enter: false,
+      flips: new Set(),
+      replay: { fileName, data, frameIndex: 0, playing: false },
+    };
+    this.screen = 'game';
+    this.focusCell = null;
+    this.sound.play('click');
+    this.setReplayFrame(0);
+    this.scrollToTop();
+  }
+
+  /** Replace the visible board with replay frame `index` and rebuild its log. */
+  private setReplayFrame(index: number): void {
+    const s = this.session;
+    const replay = s?.replay;
+    if (!s || !replay) return;
+    const max = replay.data.states.length - 1;
+    const next = Math.max(0, Math.min(max, index));
+    replay.frameIndex = next;
+    s.state = replay.data.states[next]!;
+    s.selected = null;
+    s.selectedPieceId = null;
+    s.legalMoves = [];
+    s.swapTargets = new Set();
+    s.flips = new Set();
+    s.enter = false;
+    s.log = this.buildReplayLog(replay);
+    s.logSeq = s.log.length;
+    if (replay.playing && next >= max) {
+      this.clearReplayTimer();
+      replay.playing = false;
+    }
+    this.render();
+  }
+
+  private buildReplayLog(replay: ReplayState): LogEntry[] {
+    return replay.data.events.slice(0, replay.frameIndex).map((event, index) => ({
+      id: index + 1,
+      tone:
+        event.result === 'quiet'
+          ? event.side
+          : event.result === 'flagCaptured'
+            ? 'gold'
+            : 'battle',
+      zh: this.replayEventText(event, 'zh'),
+      en: this.replayEventText(event, 'en'),
+    }));
+  }
+
+  private replayEventText(event: LzqRecordedEvent, lang: Language): string {
+    const side = sideName(event.side, lang);
+    const mover = kindName(event.attacker.kind, lang);
+    const base =
+      lang === 'en'
+        ? `${side} ${mover} ${event.from}→${event.to}`
+        : `${side}${mover} ${event.from}→${event.to}`;
+    if (!event.defender) return base;
+    const defender = kindName(event.defender.kind, lang);
+    if (event.result === 'flagCaptured') {
+      return lang === 'en' ? `${base} — captured the flag` : `${base} — 夺取军旗`;
+    }
+    if (event.result === 'bothDie') {
+      return lang === 'en'
+        ? `${base} × ${defender} (both destroyed)`
+        : `${base} × ${defender}（同归于尽）`;
+    }
+    if (event.result === 'attackerWins') {
+      return lang === 'en'
+        ? `${base} — attacker wins vs ${defender}`
+        : `${base} — 进攻得手（对${defender}）`;
+    }
+    if (event.result === 'defenderWins') {
+      return lang === 'en' ? `${base} — ${defender} holds` : `${base} — ${defender}防守成功`;
+    }
+    return lang === 'en' ? `${base} — tie with ${defender}` : `${base} — 与${defender}势均力敌`;
+  }
+
+  private stopReplayPlayback(render: boolean): void {
+    const replay = this.session?.replay;
+    this.clearReplayTimer();
+    if (replay) replay.playing = false;
+    if (render) this.render();
+  }
+
+  private toggleReplayPlayback(): void {
+    const s = this.session;
+    const replay = s?.replay;
+    if (!s || !replay) return;
+    this.sound.play('click');
+    const max = replay.data.states.length - 1;
+    if (replay.playing) {
+      this.stopReplayPlayback(true);
+      return;
+    }
+    if (max === 0 || s.busy) return;
+    if (replay.frameIndex >= max) this.setReplayFrame(0);
+    replay.playing = true;
+    this.clearReplayTimer();
+    this.render();
+    void this.runReplayPlayback();
+  }
+
+  /** Auto-play loop: one animated ply, then wait a beat before the next. */
+  private async runReplayPlayback(): Promise<void> {
+    const s = this.session;
+    const replay = s?.replay;
+    if (!s || !replay || !replay.playing) return;
+    const gen = this.generation;
+    const max = replay.data.states.length - 1;
+    if (replay.frameIndex >= max) {
+      replay.playing = false;
+      this.render();
+      return;
+    }
+    await this.advanceReplayAnimated();
+    if (gen !== this.generation) return;
+    const current = this.session?.replay;
+    if (!current || !current.playing) return;
+    if (current.frameIndex >= max) {
+      current.playing = false;
+      this.render();
+      return;
+    }
+    this.clearReplayTimer();
+    this.replayTimer = window.setTimeout(() => {
+      this.replayTimer = null;
+      void this.runReplayPlayback();
+    }, REPLAY_GAP_MS);
+  }
+
+  private replayCombatVariant(event: LzqRecordedEvent): BurstVariant {
+    const defender = event.defender;
+    if (!defender) return 'quiet';
+    if (event.result === 'flagCaptured') return 'flag';
+    if (event.attacker.kind === 'bomb' || defender.kind === 'bomb') return 'bomb';
+    if (event.result === 'attackerWins' && event.attacker.kind === 'engineer' && defender.kind === 'mine') {
+      return 'mine-clear';
+    }
+    if (event.result === 'defenderWins' && defender.kind === 'mine') return 'mine-hit';
+    return 'clash';
+  }
+
+  /**
+   * Replays one ply from the current position: slow piece travel, collision,
+   * state commit, then the same in-situ blast/smoke overlay used in live play.
+   */
+  private async advanceReplayAnimated(): Promise<void> {
+    const s = this.session;
+    const replay = s?.replay;
+    if (!s || !replay || s.busy) return;
+    const fromIndex = replay.frameIndex;
+    const max = replay.data.states.length - 1;
+    if (fromIndex >= max) return;
+    const targetIndex = fromIndex + 1;
+    const event = replay.data.events[fromIndex];
+    const nextState = replay.data.states[targetIndex]!;
+    const move = nextState.lastMove;
+    if (!event || !move) {
+      this.setReplayFrame(targetIndex);
+      return;
+    }
+    const gen = this.generation;
+    s.busy = true;
+    s.selected = null;
+    s.selectedPieceId = null;
+    s.legalMoves = [];
+    this.render();
+    const boardEl = document.getElementById('board');
+    if (!boardEl) {
+      s.busy = false;
+      this.setReplayFrame(targetIndex);
+      return;
+    }
+    const pieceEl = this.findPieceEl(boardEl, event.pieceId);
+    const targetEl = this.findPieceEl(boardEl, event.defender?.pieceId);
+    const isAttack = event.defender !== null;
+    const blast = isAttack && (event.attacker.kind === 'bomb' || event.defender?.kind === 'bomb');
+    trailMove(boardEl, move);
+    let animation: Animation | null = null;
+    if (pieceEl) {
+      const handle = animatePieceMove(pieceEl, move, boardEl, REPLAY_MOVE_SCALE);
+      animation = handle.animation;
+      if (animation) {
+        try {
+          await animation.finished;
+        } catch {
+          /* cancelled by a reset */
+        }
+        if (gen !== this.generation) return;
+      }
+    } else {
+      await sleep(prefersReducedMotion() ? 0 : 420);
+      if (gen !== this.generation) return;
+    }
+    if (isAttack) {
+      if (pieceEl) {
+        rebasePieceToCell(pieceEl, move.to);
+        animation?.cancel();
+      }
+      this.sound.play(blast ? 'explosion' : 'clash');
+      await animateClash(pieceEl ?? null, targetEl, boardEl, blast);
+      if (gen !== this.generation) return;
+    }
+    this.setReplayFrame(targetIndex);
+    if (gen !== this.generation) return;
+    const boardAfter = document.getElementById('board');
+    if (isAttack && boardAfter) {
+      const variant = this.replayCombatVariant(event);
+      spawnBurst(boardAfter, move.to, variant);
+      spawnCombatBlast(boardAfter, move.to, variant);
+      if (variant === 'bomb') boardAfter.classList.add('board--shake-after');
+      if (variant === 'flag') {
+        spawnVictoryRays(boardAfter);
+        this.launchBoardConfetti(boardAfter);
+      }
+      await sleep(
+        prefersReducedMotion() ? 0 : variant === 'bomb' ? REPLAY_BOMB_HOLD_MS : REPLAY_COMBAT_HOLD_MS,
+      );
+    } else {
+      await sleep(prefersReducedMotion() ? 0 : REPLAY_QUIET_HOLD_MS);
+    }
+    if (gen !== this.generation) return;
+    s.busy = false;
+    this.render();
+  }
+
+  private findPieceEl(boardEl: HTMLElement, pieceId: string | undefined): HTMLElement | null {
+    if (!pieceId) return null;
+    for (const el of boardEl.querySelectorAll<HTMLElement>('.piece')) {
+      if (el.dataset.pieceId === pieceId) return el;
+    }
+    return null;
+  }
+
+  private replayStep(delta: number): void {
+    const s = this.session;
+    const replay = s?.replay;
+    if (!s || !replay || s.busy) return;
+    this.sound.play('click');
+    this.stopReplayPlayback(false);
+    if (delta > 0) void this.advanceReplayAnimated();
+    else this.setReplayFrame(replay.frameIndex + delta);
+  }
+
+  private replayJump(index: number): void {
+    const s = this.session;
+    const replay = s?.replay;
+    if (!s || !replay || s.busy) return;
+    this.sound.play('click');
+    this.stopReplayPlayback(false);
+    this.setReplayFrame(index);
   }
 
   /**
@@ -2071,6 +2425,7 @@ export class App {
   private handleCellClick(cell: number): void {
     const s = this.session;
     if (!s || s.curtain || s.busy || s.thinking) return;
+    if (s.mode === 'replay') return;
     if (s.mode === 'online') {
       const o = s.online;
       if (!o || o.role === 'spectator') return;
@@ -3069,9 +3424,16 @@ export class App {
    * must be followed by this call (unless it is inside #overlay-root only).
    */
   private render(): void {
+    // Stop any home-screen reel timer/video before replacing #app's markup.
+    // The home branch below mounts a fresh reel after setting innerHTML.
+    stopHomeReel();
     document.body.dataset.screen = this.screen;
     if (this.screen === 'home' || !this.session) {
       this.appRoot.innerHTML = this.homeMarkup();
+      mountHomeReel(this.appRoot.querySelector<HTMLElement>('.home'), {
+        label: this.copy.home.reelLabel,
+        titles: this.copy.home.reelTitles,
+      });
       this.renderModal();
       return;
     }
@@ -3164,7 +3526,15 @@ export class App {
     const tb = c.topbar;
     const phase = s.state.phase;
     let status = '';
-    if (phase === 'setup') status = tb.statusSetup(sideName(s.setupSide ?? 'red', this.lang));
+    if (s.mode === 'replay' && s.replay) {
+      const total = s.replay.data.states.length - 1;
+      status =
+        total === 0 || s.replay.frameIndex === 0
+          ? c.replay.statusStart
+          : s.replay.frameIndex >= total
+            ? c.replay.statusEnd
+            : c.replay.status(s.replay.frameIndex, total);
+    } else if (phase === 'setup') status = tb.statusSetup(sideName(s.setupSide ?? 'red', this.lang));
     else if (phase === 'over') status = tb.statusOver;
     else status = tb.statusTurn(sideName(s.state.turn, this.lang), s.state.moveNo + 1);
     if (s.mode === 'online' && s.online?.status === 'waiting-blue') {
@@ -3173,7 +3543,9 @@ export class App {
     const ruleTag = s.state.ruleset === 'modern' ? c.ruleset.modernShort : c.ruleset.classicShort;
     const aiName = aiCopy(AI_LEVELS[s.difficulty], this.lang).name;
     const modeLabel =
-      s.mode === 'ai'
+      s.mode === 'replay' && s.replay
+        ? escapeHtml(c.replay.topbar(ruleTag, s.replay.fileName))
+        : s.mode === 'ai'
         ? tb.modeAi(ruleTag, aiName)
         : s.mode === 'online' && s.online
           ? tb.modeOnline(
@@ -3198,7 +3570,11 @@ export class App {
           ${this.languageButtonMarkup()}
           <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="${this.sound.enabled ? c.common.soundMute : c.common.soundUnmute}" aria-pressed="${this.sound.enabled}">${icon(this.sound.enabled ? 'sound' : 'mute')}</button>
           <button type="button" class="topbar__link" data-action="open-rules">${icon('book')}<span>${tb.manual}</span></button>
-          <button type="button" class="topbar__link" data-action="request-new">${icon('retry')}<span>${tb.restart}</span></button>
+          ${
+            s.mode === 'replay'
+              ? ''
+              : `<button type="button" class="topbar__link" data-action="request-new">${icon('retry')}<span>${tb.restart}</span></button>`
+          }
           <button type="button" class="topbar__link topbar__link--quiet" data-action="request-home">${icon('home')}<span>${tb.exit}</span></button>
         </div>
       </header>
@@ -3211,6 +3587,12 @@ export class App {
     const c = this.copy;
     const u = c.underBoard;
     const ruleTag = s.state.ruleset === 'modern' ? c.ruleset.modern : c.ruleset.classic;
+    if (s.mode === 'replay') {
+      return `<div class="under-board">
+        ${icon('eye')}
+        <span>${ruleTag} · ${u.replay}</span>
+      </div>`;
+    }
     if (s.state.phase === 'setup') {
       const side = s.setupSide ?? 'red';
       return `<div class="under-board">
@@ -3379,7 +3761,7 @@ export class App {
     const online = s.mode === 'online' ? s.online : undefined;
     const c = this.copy.player;
     const ai = aiCopy(AI_LEVELS[s.difficulty], this.lang);
-    const name = isAi
+    let name = isAi
       ? c.blueAi(ai.name)
       : online
         ? (side === 'red' ? online.redNick : online.blueNick) || c.waitingNick
@@ -3388,7 +3770,7 @@ export class App {
             ? c.redYou
             : c.redHuman
           : c.blueHuman;
-    const role = isAi
+    let role = isAi
       ? `${ai.tagline} · ${ai.rank}`
       : online
         ? online.role === side
@@ -3399,6 +3781,10 @@ export class App {
         : side === 'red'
           ? c.roleRed
           : c.roleBlue;
+    if (s.mode === 'replay' && s.replay) {
+      name = escapeHtml(s.replay.data.players[side].name);
+      role = this.copy.replay.playerBadge;
+    }
     const thinking = active && isAi && s.thinking;
     return `
       <div class="player-card player-card--${side}${active ? ' is-active' : ''}${setting ? ' is-setting' : ''}">
@@ -3421,6 +3807,7 @@ export class App {
    */
   private battleLeftMarkup(): string {
     const s = this.session!;
+    if (s.mode === 'replay' && s.replay) return this.replayLeftMarkup(s);
     const state = s.state;
     const c = this.copy.battle;
     const activeSide = state.turn;
@@ -3528,12 +3915,74 @@ export class App {
     `;
   }
 
+  /** Left sidebar for a view-only LZQ record replay: transport controls + player cards. */
+  private replayLeftMarkup(s: Session): string {
+    const replay = s.replay!;
+    const c = this.copy.replay;
+    const total = replay.data.states.length - 1;
+    const index = replay.frameIndex;
+    const atStart = index <= 0;
+    const atEnd = index >= total;
+    const empty = total === 0;
+    const busy = s.busy;
+    const finished = atEnd && !busy;
+    const pct = total > 0 ? Math.round((index / total) * 100) : 0;
+    const control = (action: string, label: string, iconName: string, disabled: boolean): string =>
+      `<button type="button" class="btn btn--ghost replay-btn" data-action="${action}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"${disabled ? ' disabled' : ''}>${icon(iconName)}</button>`;
+    return `
+      <section class="panel panel--turn panel--enter replay-panel">
+        <p class="panel__eyebrow"><span class="eyebrow-line"></span>RECORD REPLAY</p>
+        <h2 class="turn-title">${c.title}</h2>
+        <p class="panel__desc">${c.hint}</p>
+        <div class="replay-progress">
+          <span class="replay-progress__track" aria-hidden="true"><span class="replay-progress__fill" style="width:${pct}%"></span></span>
+          <span class="replay-progress__count">${index} / ${total}</span>
+        </div>
+        <div class="replay-controls" role="group" aria-label="${escapeHtml(c.controlsAria)}">
+          ${control('replay-start', c.start, 'skipBack', atStart || empty || busy)}
+          ${control('replay-prev', c.prev, 'stepBack', atStart || empty || busy)}
+          ${control('replay-toggle', replay.playing ? c.pause : c.play, replay.playing ? 'pause' : 'play', empty || (busy && !replay.playing))}
+          ${control('replay-next', c.next, 'stepForward', atEnd || empty || busy)}
+          ${control('replay-end', c.end, 'skipForward', atEnd || empty || busy)}
+        </div>
+        ${
+          finished
+            ? `<div class="replay-finished">
+                <p class="replay-finished__text">${c.finishedHint}</p>
+                <button type="button" class="btn btn--primary replay-open-btn" data-action="open-replay">${icon('play')}<span>${c.chooseAnother}</span></button>
+              </div>`
+            : ''
+        }
+        <p class="turn-hint turn-hint--subtle replay-hint">${icon('eye')} ${c.viewOnly} · ${c.autoNote}</p>
+      </section>
+      <div class="player-stack">
+        ${this.playerCardMarkup('blue')}
+        <div class="player-stack__vs">VS<span>${this.copy.battle.moveLabel(index)}</span></div>
+        ${this.playerCardMarkup('red')}
+      </div>
+      <section class="panel panel--saying replay-meta">
+        <span class="saying__tag">${icon('book')} ${c.recordTag}</span>
+        <p class="replay-meta__file">${escapeHtml(replay.fileName)}</p>
+        <p class="replay-meta__players">${escapeHtml(c.players(replay.data.players.red.name, replay.data.players.blue.name))}</p>
+      </section>
+      <input id="replay-file-input" type="file" accept=".lzq,.ac2,.txt" hidden />
+    `;
+  }
+
   /** Right sidebar during playing: the public battle log and contextual play hint. */
   private battleRightMarkup(): string {
     const s = this.session!;
     const c = this.copy.battle;
     const modernHelp = c.modernHelp;
     const badgeHelp = c.badgeHelp;
+    const quickHint =
+      s.mode === 'replay'
+        ? this.copy.replay.hint
+        : s.mode === 'ai'
+          ? c.quickHintAi
+          : s.visibility === 'hidden'
+            ? c.quickHintHidden
+            : c.quickHintOpen;
     const logHtml =
       s.log.length === 0
         ? `<div class="log-empty">${c.logEmpty}</div>`
@@ -3556,7 +4005,7 @@ export class App {
       </section>
       <section class="panel panel--quick-help panel--enter">
         <h4 class="quick-help__title">${icon('info')} ${c.quickTitle}</h4>
-        <p>${s.mode === 'ai' ? c.quickHintAi : s.visibility === 'hidden' ? c.quickHintHidden : c.quickHintOpen}</p>
+        <p>${quickHint}</p>
         ${s.state.ruleset === 'modern' ? `<p class="quick-help__modern">${modernHelp}</p>` : ''}
         <p class="quick-help__badges" lang="en">${badgeHelp}</p>
       </section>
@@ -3581,6 +4030,10 @@ export class App {
         <div class="home__aurora home__aurora--one"></div>
         <div class="home__aurora home__aurora--two"></div>
         <div class="home__noise"></div>
+        <div class="home__reel" data-home-reel aria-hidden="true">
+          <video class="home__reel-video" data-home-reel-video muted playsinline preload="auto"></video>
+          <div class="home__reel-wash"></div>
+        </div>
         <header class="home__nav">
           <div class="brand">
             <span class="brand__seal">${c.brandSeal}</span>
@@ -3618,7 +4071,16 @@ export class App {
                 </span>
                 <span class="mode-card__arrow">${icon('arrowRight')}</span>
               </button>
+              <button type="button" class="mode-card mode-card--replay" data-action="open-replay">
+                <span class="mode-card__icon">${icon('play')}</span>
+                <span class="mode-card__body">
+                  <span class="mode-card__kicker">${h.replayKicker}</span>
+                  <span class="mode-card__desc">${h.replayDesc}</span>
+                </span>
+                <span class="mode-card__arrow">${icon('arrowRight')}</span>
+              </button>
             </div>
+            <input id="replay-file-input" type="file" accept=".lzq,.ac2,.txt" hidden />
             <div class="hero__meta">
               <button type="button" class="text-link" data-action="open-rules">${icon('book')}<span>${h.readManual}</span></button>
               <span class="hero__meta-dot"></span>
@@ -3628,6 +4090,11 @@ export class App {
             </div>
           </section>
           <section class="hero__stage" aria-hidden="true">
+            <div class="stage-reel-tag">
+              <span class="stage-reel-tag__dot"></span>
+              <span class="stage-reel-tag__label">${h.reelLabel}</span>
+              <span class="stage-reel-tag__now" data-home-reel-now></span>
+            </div>
             <div class="stage-orbit stage-orbit--one"></div>
             <div class="stage-orbit stage-orbit--two"></div>
             <div class="stage-board">

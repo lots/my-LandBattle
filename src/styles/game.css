@@ -794,6 +794,111 @@
   border-radius: 10px;
 }
 
+.replay-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0.65em;
+  color: var(--muted);
+  font-family: var(--font-num);
+  font-size: 0.64rem;
+  letter-spacing: 0.04em;
+}
+
+.replay-progress__track {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.replay-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #b4793a, #f0c56d);
+  transition: width 0.18s ease;
+}
+
+.replay-progress__count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.replay-controls {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.replay-controls .replay-btn {
+  justify-content: center;
+  min-width: 0;
+  padding: 0.58em 0.2em;
+  border-radius: 10px;
+}
+
+.replay-controls .replay-btn .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.replay-controls .replay-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.replay-hint {
+  margin-top: 10px;
+}
+
+.replay-finished {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 11px;
+  padding: 10px 11px;
+  border: 1px solid rgba(232, 190, 120, 0.28);
+  border-radius: 12px;
+  background: rgba(232, 190, 120, 0.075);
+}
+
+.replay-finished__text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+
+.replay-open-btn {
+  justify-content: center;
+  width: 100%;
+  padding: 0.68em 0.7em;
+  font-size: 0.74rem;
+  border-radius: 10px;
+}
+
+.replay-open-btn .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.replay-meta__file,
+.replay-meta__players {
+  margin: 0.25em 0 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.replay-meta__file {
+  color: #ead7b6;
+  font-family: var(--font-num);
+}
+
 .panel--saying {
   padding: 13px 15px;
   border-style: dashed;

@@ -47,8 +47,14 @@
 
 ## 启动画面原图
 
-- 文件：`splash-screen/陆军棋1.jpeg`、`陆军棋2.jpeg`、`陆军棋3.jpeg`（均为 864×1152 竖版插画）。
+- 文件：`splash-screen/陆军棋1.jpeg`、`陆军棋2.jpeg`、`陆军棋3.jpeg`、`陆军棋4.jpeg`、`陆军棋5.jpeg`（均为 864×1152 竖版插画候选）。
 - 来源：随项目提供的启动画面候选图，仓库内未记录第三方作者或开放许可。应用使用 `陆军棋3.jpeg`（打包副本 `src/assets/splash-screen.jpg`）；如日后确认外部来源，请在此补充作者与许可信息。
+
+## 首页战地影像（`public/media/home-reel/`）
+
+- 五段 4.0 秒、640×360、24 fps、静音 H.264 MP4 及对应的 JPG 海报：`01-mortar-strike`（迫击炮）、`02-tank-hit`（坦克中弹）、`03-aerial-bomb`（航拍轰炸）、`04-dusk-barrage`（黄昏炮击）、`05-ammo-dump`（弹药堆殉爆）。
+- 来源：本项目自制的 **Blast Lab — Five WWII battlefield explosion studies** 程序化动画。素材说明（`explosion-samples/README.md`）明确写明全部画面由程序逐帧绘制，不使用 stock footage、照片或真实弹药影像，仅作风格化战地效果研究。
+- 本地文件：从工作区 `explosion-samples/clips/*.mp4` 与 `explosion-samples/posters/*-hero.jpg` 复制到 `public/media/home-reel/`；未记录第三方作者或开放许可，版权按项目自制素材处理。渲染脚本与原始画廊不属于本仓库发布内容；如需修改影像，请先在 `explosion-samples/render.py` 重新渲染并同步此目录与 `docs/MAINTENANCE.md`。
 
 ## 规则速查文字的参考来源
 

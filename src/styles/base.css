@@ -75,6 +75,31 @@ body.has-modal {
   overflow: hidden;
 }
 
+/* Every non-home screen (currently setup / battle / replay) reuses the
+   splash-screen artwork as a soft, dimmed full-bleed backdrop. The home
+   screen is excluded because its field reel (home.css + ui/homeReel.ts)
+   supplies the moving background instead. This fixed layer sits above the
+   body gradient but below the ambient ember canvas and #app (both z-indexed
+   in tree order / at 1), so board panels, topbar blur and text stay readable. */
+body[data-screen]:not([data-screen="home"])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(5, 9, 13, 0.52) 0%,
+      rgba(5, 9, 13, 0.27) 22%,
+      rgba(5, 9, 13, 0.32) 68%,
+      rgba(5, 9, 13, 0.62) 100%
+    ),
+    url("../assets/splash-screen.jpg") center 43% / cover no-repeat;
+  filter: saturate(0.92) brightness(0.94) blur(0.55px);
+  transform: scale(1.03);
+}
+
 button {
   margin: 0;
   padding: 0;

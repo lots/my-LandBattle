@@ -72,7 +72,8 @@ export interface MoveAnimationHandle {
  *
  * The WAAPI keyframes use offsets proportional to cumulative distance along
  * the path, so long rail rides do not feel slower per cell than short hops.
- * The resulting duration is clamped to 300–980 ms. The animation uses
+ * The resulting duration is clamped to 300–980 ms before an optional
+ * `durationScale` (used by the slower replay viewer). The animation uses
  * `fill: 'forwards'` and leaves `style.zIndex = '70'` on the element so it
  * rides above other tiles. Callers must await `animation.finished` (catching
  * cancellation) before rebasing or committing the move.
@@ -81,6 +82,7 @@ export function animatePieceMove(
   pieceEl: HTMLElement,
   move: Move,
   boardEl: HTMLElement,
+  durationScale = 1,
 ): MoveAnimationHandle {
   if (prefersReducedMotion()) return { animation: null, duration: 0 };
   const { sx, sy } = boardScale(boardEl);
@@ -96,7 +98,7 @@ export function animatePieceMove(
   }
   total = cumulative || 1;
   const edgeCount = move.path.length - 1;
-  const duration = Math.min(980, Math.max(300, 300 + edgeCount * 52));
+  const duration = Math.round(Math.min(980, Math.max(300, 300 + edgeCount * 52)) * Math.max(0.1, durationScale));
   const keyframes: Keyframe[] = [];
   for (let i = 0; i < move.path.length; i++) {
     const p = cellPoint(move.path[i]!);
