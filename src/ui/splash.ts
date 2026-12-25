@@ -8,7 +8,7 @@
  */
 
 /** How long the splash stays up before automatically continuing. */
-export const SPLASH_MS = 2000;
+export const SPLASH_MS = 5000;
 /** Keep in sync with `.splash` transition duration in splash.css. */
 const SPLASH_FADE_MS = 340;
 

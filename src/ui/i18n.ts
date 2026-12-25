@@ -311,7 +311,7 @@ const zh = {
     quickHintHidden: '每次行动后请交接设备；己方棋子与已亮明的敌子会保持可见。',
     quickHintOpen: '点击己方棋子查看可落点：金点为空位，红环为可攻击的敌子。',
     modernHelp:
-      '现代规则：战力 = 能力×当前生命%×随机数；胜者无损，败者按战力差×随机数扣血。防守方低于30%退守己方行营；行营可叠子、免战，生命高于50%才能出战，每整回合恢复5%。',
+      '现代规则：战力 = 能力×当前生命%×随机数；胜者无损，败者按战力差×随机数扣血。防守方低于30%自动退守己方行营并可与营中己方棋子叠放；玩家主动走子只能进入空行营。行营免战，生命高于50%才能出战，每整回合恢复5%。',
     badgeHelp:
       'Corner badge: 9 Commander (strongest) … 1 Engineer (weakest); B Bomb, M Mine, F Flag.',
   },
@@ -375,7 +375,7 @@ const zh = {
       '<strong>公路</strong>（细线）：每次沿连线走一格。行营与周围斜向相连。',
       '<strong>铁路</strong>（粗虚线）：无阻挡时，可沿直线任意前进；<strong>不能转弯</strong>。',
       '<strong>工兵</strong>：在铁路上可自由转弯，是唯一能走“铁路拐角”的棋子。',
-      '<strong>行营</strong>（圆圈）：营中棋子不可被攻击。经典规则每个行营只能容纳一枚棋子且可正常走出；现代规则的行营可叠放己方棋子并用于疗伤，详见 05。',
+      '<strong>行营</strong>（圆圈）：营中棋子不可被攻击。经典规则每个行营只能容纳一枚棋子且可正常走出；现代规则中，玩家主动走子只能进入空行营，但低血自动退守可以与营中己方棋子叠放并疗伤，详见 05。',
       '<strong>大本营</strong>（深色方框）：进入或初始放在其中的棋子均不可移动；军旗只能放在此处。',
       '<strong>地雷、军旗</strong>不可移动；任何棋子不得攻击己方棋子。',
     ],
@@ -404,7 +404,7 @@ const zh = {
     section05Right: [
       '<strong>防守方结算</strong>：生命≤0%阵亡，胜方进入其格（攻方胜时）；生命1–29%时自动退往最近的己方半场行营，攻方留在原位；生命≥30%时留在原地，攻方也留在原位。',
       '<strong>攻击方结算</strong>：攻击方落败只扣生命，不撤退；即使低于50%仍可继续移动与攻击（战斗值按当前生命计算），生命≤0%才阵亡。胜方只有在防守方阵亡时才占据其位置。',
-      '<strong>行营（现代）</strong>：只有己方半场的5个行营可以进入；可叠放任意多枚己方棋子。营中棋子不能被攻击、不参加战斗。常规棋子生命值高于50%才能离开行营或从行营发动攻击；恰好50%或更低时只能留营疗伤。炸弹等特殊棋子按原规则可正常行动。',
+      '<strong>行营（现代）</strong>：只有己方半场的5个行营可以进入。<strong>玩家主动走子进入行营时，该行营必须为空</strong>；只有防守方生命降到1–29%触发的<strong>自动退守</strong>可以进入已有己方棋子的行营，因此行营内可以叠放多枚己方棋子。营中棋子不能被攻击、不参加战斗。常规棋子生命值高于50%才能离开行营或从行营发动攻击；恰好50%或更低时只能留营疗伤。炸弹等特殊棋子按原规则可正常行动。',
       '<strong>疗伤</strong>：每完成一个完整回合（红方、蓝方各行动一次，即蓝方走完后），所有停在行营中的常规棋子恢复5%生命，上限100%，在无子可动/和棋判定前结算。行营中的棋子每被点击一次可循环切换同营其他可出战棋子。',
     ],
     insigniaTitle:
@@ -657,7 +657,7 @@ const en: UiCopy = {
     quickHintHidden: 'Pass the device after each move. Your pieces and revealed enemies stay visible.',
     quickHintOpen: 'Click one of your pieces to see legal destinations: gold = empty, red = attack.',
     modernHelp:
-      'Modern Rules: battle power = ability × current health% × random roll. The winner loses no health; the loser takes (power gap × random roll) damage. A losing defender below 30% retreats to its own camp. A camp piece needs more than 50% health to leave or attack. Camps stack same-side pieces, grant immunity, and heal camped ranked pieces 5% every full round.',
+      'Modern Rules: battle power = ability × current health% × random roll. The winner loses no health; the loser takes (power gap × random roll) damage. A losing defender below 30% automatically retreats to its own camp and may stack with friends already there; a voluntary move may enter only an empty camp. Camps grant immunity, and camped ranked pieces heal 5% every full round; a camp piece needs more than 50% health to leave or attack.',
     badgeHelp:
       'Corner badge: 9 Commander (strongest) … 1 Engineer (weakest); B Bomb, M Mine, F Flag.',
   },
@@ -723,7 +723,7 @@ const en: UiCopy = {
       '<strong>Roads</strong> (thin lines): move one step per turn along a line. Camps connect diagonally to their neighbours.',
       '<strong>Railways</strong> (thick dashed lines): with no blocker, slide any distance in a straight line; <strong>no turning</strong>.',
       '<strong>Engineer</strong>: may turn freely on railways — the only piece that can take a “railway corner”.',
-      '<strong>Camp</strong> (circle): a piece inside cannot be attacked. In Classic each camp holds one piece and pieces may leave normally; in Modern camps may hold friendly stacks and heal, see 05.',
+      '<strong>Camp</strong> (circle): a piece inside cannot be attacked. In Classic each camp holds one piece and pieces may leave normally. In Modern a voluntary move may only enter an <strong>empty</strong> camp, while automatic low-health retreats may stack with friendly pieces already there; camps also heal, see 05.',
       '<strong>Headquarters</strong> (dark square): a piece that starts in or enters a headquarters can never move again; the flag may be placed only here.',
       '<strong>Mines and flags</strong> never move; no piece may attack a friendly piece.',
     ],
@@ -752,7 +752,7 @@ const en: UiCopy = {
     section05Right: [
       '<strong>Defender resolution</strong>: at ≤0% health the defender dies and the winning attacker enters its cell. At 1–29% it retreats automatically to its nearest own-half camp and the attacker stays put. At ≥30% it stays in place and so does the attacker.',
       '<strong>Attacker resolution</strong>: a losing attacker loses health but never retreats; even below 50% it can keep moving or attacking (battle power uses current health). It dies only at ≤0% health. A winner advances only when the defender died.',
-      "<strong>Camps (Modern)</strong>: only your own half's 5 camps may be entered; any number of friendly pieces may stack there. Pieces in camps cannot be attacked or fight. A ranked piece needs health above 50% to leave a camp or attack from it; at exactly 50% or below it can only stay and heal. Special pieces such as Bombs keep their normal movement and are not health-gated.",
+      "<strong>Camps (Modern)</strong>: only your own half's 5 camps may be entered. <strong>A voluntary road move may enter an own camp only while it is empty</strong>; only an automatic retreat caused by a defender ending at <strong>1–29%</strong> health may enter an occupied own camp, which is why camps may hold multiple friendly pieces. Pieces in camps cannot be attacked or fight. A ranked piece needs health above 50% to leave a camp or attack from it; at exactly 50% or below it can only stay and heal. Special pieces such as Bombs keep their normal movement and are not health-gated.",
       "<strong>Healing</strong>: after each full round (Red and Blue have each moved, i.e. after Blue's move), every ranked piece in a camp regains 5% health, capped at 100%, applied before the draw/no-move checks. Clicking a camp cycles through the pieces in that stack that can act.",
     ],
     insigniaTitle:

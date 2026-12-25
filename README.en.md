@@ -4,7 +4,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
-**Current release: v1.1.3** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
+**Current release: v1.1.4** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
@@ -37,7 +37,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
   - Scatter-in, swap flips, lift/selection, route-following moves and railway trails, clashes, bursts, **in-situ blast + rolling smoke overlays** on every combat (heavier for bombs), floating damage labels, callouts, victory rays and confetti.
   - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
   - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
-  - **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **2 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork appears as a dimmed, softly blurred background behind the home screen, whose footer shows the app version (`Ver. 1.1.3`, injected from `package.json`).
+  - **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork appears as a dimmed, softly blurred background behind the home screen, whose footer shows the app version (`Ver. 1.1.4`, injected from `package.json`).
   - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
 - **Responsive** across desktop, tablet and 390px phones.
 
@@ -64,10 +64,10 @@ npm run preview
 
 ## How to play
 
-1. After the launch splash, **every fresh page load automatically opens the Man-vs-Man online entry dialog**: choose/type a nickname to enter the lobby, or leave it blank and click the spectator button. Close it to reach the home screen and choose **Versus AI**. Use the `EN` / `中文` button (home header or in-game topbar) to switch language at any time.
+1. After the launch splash the app **stays on the home screen** and waits for the player to choose **Man-vs-Man · Online** or **Versus AI**; it no longer preselects online mode automatically. In the online entry dialog, choose/type a nickname to enter the lobby, or leave it blank and click the spectator button. Use the `EN` / `中文` button (home header or in-game topbar) to switch language at any time.
 2. Choose **Classic Rules** or **Modern Rules** in the online entry or AI options dialog. For online play, enter or pick a nickname and enter the lobby; skip the nickname to enter as a spectator.
 3. Online: click a free **GameXX** slot to host as Red, or join a waiting Red slot as Blue. Games start immediately with random deployments. AI mode: in the options dialog choose a difficulty, then deploy by swapping your own pieces or using **Shuffle setup**, and confirm when satisfied.
-4. Move: select your piece, then click a gold marker (empty target) or a red ring (legal attack). Hover/focus previews the route. In Modern Rules, clicking an own camp cycles through selectable pieces in that stack.
+4. Move: select your piece, then click a gold marker (empty target) or a red ring (legal attack). Hover/focus previews the route. In Modern Rules a voluntary move may enter an own camp **only when that camp is empty**; only automatic low-health defender retreats may enter an occupied camp and stack. When a camp holds a stack, clicking it cycles through selectable pieces.
 5. Use the sidebars for turn/AI state, living-piece counts and battle report; the topbar opens the manual, restarts or exits and toggles sound/language.
 
 ### Corner badges
@@ -114,7 +114,7 @@ Unchanged from Classic unless stated: deployment, movement, Engineer railway tur
 - **Rare exact tie convention**: both sides lose `round(tied battle power × damage roll)`, minimum 1; then normal death/retreat rules apply.
 - **Losing defender**: health ≤0 → dies; the winning attacker advances into its cell. Health **1–29** → automatically retreats to the nearest own-half camp; the attacker does not advance. Health **≥30** → stays in its cell; the attacker also stays.
 - **Losing attacker**: never retreats; stays at its origin with its remaining health and can keep moving/attacking even below 50% (power uses current health). It only dies at ≤0 health. A winner advances only when the defender died.
-- **Modern camps**: only the 5 camps in your own half can be entered/used; any number of same-side pieces may stack. Camp pieces cannot be attacked or fight. A ranked piece needs health **strictly above 50%** to leave a camp or attack from it; at ≤50% it can only stay and heal. Specials such as Bombs keep normal mobility and are not health-gated. Any own mobile piece may enter an own camp via a normal road move.
+- **Modern camps**: only the 5 camps in your own half can be entered/used. **A voluntary road move may enter an own camp only while it is empty**; only an automatic retreat caused by a defender ending at **1–29%** health may enter an occupied own camp (and stack there). That is why Modern camps can hold multiple same-side pieces even though players cannot voluntarily stack into them. Camp pieces cannot be attacked or fight. A ranked piece needs health **strictly above 50%** to leave a camp or attack from it; at ≤50% it can only stay and heal. Specials such as Bombs keep normal mobility and are not health-gated. Any own mobile piece may enter an **empty** own camp via a normal road move.
 - **Healing**: after every full round (Red and Blue have each acted; i.e. after Blue's move), every ranked piece in any camp regains **+5%** health, capped at 100%, before draw/no-moves checks. Specials have no health and are skipped.
 - **Retreat destination**: nearest own-half camp by Manhattan grid distance; ties choose the lower cell index.
 - **Local choices / assumptions**: health is an integer; damage uses already-rolled battle powers; the camp distance tie-break and rare-tie damage rule above are documented implementation choices. These are mirrored in the in-app field manual (both languages) and unit tests.
@@ -169,7 +169,7 @@ src/
 npm run dev           # Vite dev server, normally 127.0.0.1:5173
 npm run build         # tsc --noEmit + vite build
 npm run preview       # preview dist
-npm test              # 77 Vitest tests
+npm test              # 78 Vitest tests
 npm run test:sound    # opens the sound audition page and plays all 15 effects 3 s apart
 npm run ai:bench      # AI latency and self-play
 npm run verify:ui     # Classic browser regressions (dev server + system Chrome)
@@ -179,16 +179,16 @@ npm run verify:language # EN/中文 switching, English battle copy, persistence,
 
 All browser scripts use `playwright-core` with the locally installed Chrome; override `CHROME_PATH` if needed. They write process screenshots to ignored `shots/`; selected final images are kept in `docs/screenshots/`. `npm run test:sound` is the exception to the verification scripts' `--mute-audio`: it opens `sound-test.html` in a visible Chrome window, plays every effect through the real `SoundKit` at 3-second intervals, and closes after about 46 seconds. The same page is also built to the deployed site at `/sound-test.html`.
 
-The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (77 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
+The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (78 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
 
-Latest verified results for **v1.1.3**: `npm test` **77/77 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions.
+Latest verified results for **v1.1.4**: `npm test` **78/78 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions.
 
 ## More screenshots
 
 | | |
 |---|---|
 | ![Launch splash](docs/screenshots/splash.png) | ![Online lobby](docs/screenshots/online-lobby.png) |
-| Launch splash (≈2 s; click/tap to skip) | Online lobby with Game01–Game99 |
+| Launch splash (≈5 s; click/tap to skip) | Online lobby with Game01–Game99 |
 | ![Online battle](docs/screenshots/online-battle.png) | ![Spectator view](docs/screenshots/online-spectator.png) |
 | Online duel: nicknames in the topbar and player cards | Spectator: all pieces visible except Headquarters |
 | ![English options](docs/screenshots/en-options.png) | ![English deployment](docs/screenshots/en-setup.png) |

@@ -419,12 +419,11 @@ describe('Modern Rules — special pieces and engineer skill unchanged', () => {
   });
 });
 
-describe('Modern Rules — own-half camp stacks, entry and exit', () => {
-  it('enters an own camp and stacks with friendly pieces; only own-half camps are enterable', () => {
+describe('Modern Rules — own-half camp entry, automatic retreat stacks, and exit', () => {
+  it('voluntarily enters an empty own camp; an occupied own camp is not a legal entry target', () => {
     const redCamp = idx(9, 1); // 46, red own-half camp
     const adjacent = idx(10, 1); // 51, red station directly below it
     const state = modernState([[adjacent, 'red', 'regiment']]);
-    const resident = addCamp(state, redCamp, 'red', 'platoon', 60);
     const move = findMove(state, adjacent, redCamp);
     expect(move.pieceId).toBe('red-51');
     expect(move.kind).toBe('road');
@@ -433,15 +432,19 @@ describe('Modern Rules — own-half camp stacks, entry and exit', () => {
     expect(out.defender).toBeNull();
     expect(out.state.cells[adjacent]).toBeNull();
     expect(out.state.cells[redCamp]).toBeNull();
-    expect(piecesAt(out.state, redCamp)).toHaveLength(2);
-    expect(out.state.campStacks![redCamp].map((p) => p.kind)).toEqual(['platoon', 'regiment']);
-    expect(out.state.campStacks![redCamp][0].id).toBe(resident.id);
-    expect(out.state.campStacks![redCamp][1]).toMatchObject({
+    expect(piecesAt(out.state, redCamp)).toHaveLength(1);
+    expect(out.state.campStacks![redCamp][0]).toMatchObject({
       side: 'red',
       kind: 'regiment',
       health: 100,
       hasMoved: true,
     });
+
+    // An occupied own camp cannot be entered voluntarily, even by a healthy
+    // piece. (Automatic low-health retreat stacking is covered separately.)
+    const occupied = modernState([[adjacent, 'red', 'regiment']]);
+    addCamp(occupied, redCamp, 'red', 'platoon', 60);
+    expect(getLegalMoves(occupied, adjacent).some((m) => m.to === redCamp)).toBe(false);
 
     // A red piece adjacent to a blue camp cannot enter that camp.
     const blueCamp = idx(2, 1); // 11
@@ -458,6 +461,31 @@ describe('Modern Rules — own-half camp stacks, entry and exit', () => {
     const blocker2 = modernState([[blueNearRedCamp, 'blue', 'commander']]);
     addCamp(blocker2, redCamp2, 'red', 'platoon', 80);
     expect(getLegalMoves(blocker2, blueNearRedCamp).some((m) => m.to === redCamp2)).toBe(false);
+  });
+
+  it('allows an automatic low-health retreat to stack into an occupied own camp', () => {
+    const attackerCell = idx(5, 0);
+    const defenderCell = idx(4, 0);
+    const state = modernState([
+      [attackerCell, 'red', 'commander'],
+      [defenderCell, 'blue', 'engineer'],
+    ]);
+    const retreatCamp = idx(4, 1);
+    const resident = addCamp(state, retreatCamp, 'blue', 'platoon', 70);
+    const move = findMove(state, attackerCell, defenderCell);
+    // raw [0,0,0] → rolls all 1: 100 vs 20; 80 damage → defender ends at 20.
+    const out = applyMove(state, move, { checkNoMoves: false, rng: seqRng([0, 0, 0]) });
+    expect(out.modern!.defenderRetreatedTo).toBe(retreatCamp);
+    const camp = out.state.campStacks![retreatCamp]!;
+    expect(camp).toHaveLength(2);
+    expect(camp[0].id).toBe(resident.id);
+    expect(camp[1]).toMatchObject({
+      side: 'blue',
+      kind: 'engineer',
+      health: 20,
+      revealed: true,
+      hasMoved: true,
+    });
   });
 
   it('requires health > 50 to leave/attack from camp; exactly 50 is stuck, specials are not health-gated', () => {

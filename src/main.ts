@@ -20,5 +20,5 @@ import { initSplash } from './ui/splash';
 
 const ambient = new AmbientField();
 ambient.mount();
-const app = new App();
-initSplash(() => app.promptOnlineEntry());
+new App();
+initSplash();

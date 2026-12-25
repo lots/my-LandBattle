@@ -39,8 +39,10 @@
  *        Then each surviving piece follows normal rules (defender <30 retreats;
  *        dead pieces removed; a sole surviving attacker advances if the defender
  *        died).
- *     7. Own camps accept only their owner's pieces and allow unlimited
- *        same-side stacking. Opponent camps cannot be entered or attacked.
+ *     7. Own camps accept only their owner's pieces; a VOLUNTARY road move may
+ *        enter an own camp only while it is empty. Automatic low-health retreat
+ *        may still stack into an occupied own camp (unlimited same-side stack).
+ *        Opponent camps cannot be entered or attacked.
  *        Camp pieces cannot be attacked. A ranked camp piece needs health >50
  *        to leave or attack from camp (a camp piece at ≤50 is stuck until
  *        healed); mobile special pieces (bomb) may still move as usual. Once
@@ -121,8 +123,10 @@ export const MODERN_EXIT_THRESHOLD = 50;
  *  - empty → yes; friendly occupied → no; enemy in a camp → no (protected);
  *    enemy elsewhere → yes (attack).
  * Modern:
- *  - any camp: only the owner's own-half camps are enterable (stacks allowed);
- *    opponent camps are never enterable or attackable.
+ *  - any camp: only the owner's own-half camps are enterable, and a voluntary
+ *    move may enter only an EMPTY camp; automatic low-health retreats bypass
+ *    this helper and may stack into an occupied own camp. Opponent camps are
+ *    never enterable or attackable.
  *  - non-camp: empty → yes; own → no; enemy → yes (battle).
  *
  * Rail path updates in Modern never hit camp cells because camps are not rail
@@ -131,7 +135,13 @@ export const MODERN_EXIT_THRESHOLD = 50;
 function canEnter(state: GameState, piece: Piece, to: number): boolean {
   const target = state.cells[to];
   if (state.ruleset === 'modern') {
-    if (CAMPS.has(to)) return isOwnTerritory(piece.side, to);
+    if (CAMPS.has(to)) {
+      if (!isOwnTerritory(piece.side, to)) return false;
+      // Voluntary entry is legal only into an empty camp. The automatic
+      // below-threshold retreat in rollModernBattle() pushes directly into the
+      // nearest own camp and is allowed to form/join a stack.
+      return (state.campStacks?.[to]?.length ?? 0) === 0;
+    }
     if (!target) return true;
     return target.side !== piece.side;
   }
@@ -184,7 +194,9 @@ function pieceForQuery(state: GameState, from: number, pieceId?: string): Piece 
  *  - camp stacks live in `state.campStacks`, not `state.cells`;
  *  - a ranked camp piece with health ≤ 50 cannot leave/attack; mobile specials
  *    (bomb) are not blocked by health;
- *  - own camps of the mover are enterable and stackable; opponent camps are not;
+ *  - own camps of the mover are voluntarily enterable only while EMPTY;
+ *    automatic low-health retreats may still stack into an occupied own camp;
+ *    opponent camps are not enterable;
  *  - a camp piece only moves via road adjacency (camps are not railway nodes).
  * Low-health attackers OUTSIDE a camp are fully active at reduced power.
  */
