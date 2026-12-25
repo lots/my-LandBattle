@@ -87,12 +87,23 @@ export const GENERAL_NAMES: readonly GeneralName[] = [
 
 export const presenceFilter = `${TOPIC_PREFIX}/presence/+`;
 export const presenceTopic = (gameId: string): string => `${TOPIC_PREFIX}/presence/${gameId}`;
+export const userFilter = `${TOPIC_PREFIX}/users/+`;
+export const userTopic = (clientId: string): string => `${TOPIC_PREFIX}/users/${clientId}`;
+/** Broadcast "I just entered the lobby"; active hosts answer immediately with presence. */
+export const lobbyHelloTopic = `${TOPIC_PREFIX}/lobby/hello`;
 export const guestFilter = (gameId: string): string => `${TOPIC_PREFIX}/game/${gameId}/guest/+`;
 export const guestTopic = (gameId: string, clientId: string): string =>
   `${TOPIC_PREFIX}/game/${gameId}/guest/${clientId}`;
 export const blueTopic = (gameId: string, clientId: string): string =>
   `${TOPIC_PREFIX}/game/${gameId}/blue/${clientId}`;
 export const spectateTopic = (gameId: string): string => `${TOPIC_PREFIX}/game/${gameId}/spectate`;
+
+/** Named lobby/room occupant used to keep player nicknames unique. */
+export interface UserPresence {
+  clientId: string;
+  nickname: string;
+  updatedAt: number;
+}
 
 export interface RemoteStateMessage {
   kind: 'state';

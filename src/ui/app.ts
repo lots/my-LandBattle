@@ -117,12 +117,15 @@ import {
   blueTopic,
   guestFilter,
   guestTopic,
+  lobbyHelloTopic,
   parseJsonObject,
   presenceFilter,
   presenceTopic,
   redactForSide,
   redactForSpectator,
   spectateTopic,
+  userFilter,
+  userTopic,
   type GamePresence,
   type GameStatus,
   type GuestToHostMessage,
@@ -130,6 +133,7 @@ import {
   type NetStatus,
   type OnlineRole,
   type RemoteStateMessage,
+  type UserPresence,
 } from '../net/online';
 import { SoundKit, type SoundName } from './audio';
 import { renderBoardInner } from './boardView';
@@ -341,6 +345,15 @@ export class App {
   private onlineConnecting: Promise<OnlineNet> | null = null;
   private readonly onlineClientId = `lzq-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`;
   private readonly presence = new Map<string, GamePresence>();
+  /** Local receive times: never compare another device's clock with Date.now(). */
+  private readonly presenceSeenAt = new Map<string, number>();
+  /** Named users currently in the lobby/rooms, used to reserve nicknames uniquely. */
+  private readonly users = new Map<string, UserPresence>();
+  private readonly userSeenAt = new Map<string, number>();
+  private claimedNickname = '';
+  private userHeartbeat: number | null = null;
+  private lastGameGridHtml = '';
+  private lastOnlineStatusHtml = '';
   private presenceStarted = false;
   private presenceSweep: number | null = null;
   private nicknameDraft = (() => {
@@ -683,6 +696,7 @@ export class App {
         void this.enterOnlineLobby('', true);
         break;
       case 'online-back':
+        this.releaseNickname();
         this.lobbyBusy = false;
         this.lobbyMessage = null;
         this.lobbyError = null;
@@ -692,9 +706,7 @@ export class App {
         this.lobbyError = null;
         this.lobbyStatus = 'connecting';
         this.refreshOnlineModal();
-        void this.ensureOnline()
-          .then(() => this.refreshOnlineModal())
-          .catch(() => this.refreshOnlineModal());
+        void this.enterOnlineLobby(this.lobbyNickname, this.lobbyAsSpectator);
         break;
       case 'host-game':
         void this.hostOnlineGame(el.dataset.game ?? '');
@@ -723,6 +735,10 @@ export class App {
   /** Clears the active modal. Does not affect the game session. */
   private closeModal(): void {
     if (!this.modal) return;
+    if (this.modal.type === 'online-lobby') {
+      this.releaseNickname();
+      this.lobbyNickname = '';
+    }
     this.modal = null;
     this.renderModal();
   }
@@ -780,15 +796,34 @@ export class App {
     this.lobbyStatus = currentNet.status;
     const attempt = currentNet
       .connect()
-      .then(() => {
+      .then(async () => {
         this.lobbyStatus = 'online';
         this.lobbyError = null;
         if (!this.presenceStarted) {
           this.presenceStarted = true;
-          void currentNet.subscribe(presenceFilter, (text, topic) => this.onPresenceMessage(text, topic));
+          await currentNet.subscribe(presenceFilter, (text, topic) => this.onPresenceMessage(text, topic));
+          await currentNet.subscribe(userFilter, (text, topic) => this.onUserMessage(text, topic));
+          await currentNet.subscribe(lobbyHelloTopic, (text) => {
+            const hello = parseJsonObject<{ clientId?: string }>(text);
+            if (
+              hello?.clientId &&
+              hello.clientId !== this.onlineClientId
+            ) {
+              // A new device just opened the lobby; answer immediately with
+              // room presence and/or the nickname reservation it owns, so both
+              // the room list and duplicate-name checks work without waiting
+              // for the next 3 s heartbeat.
+              if (this.session?.online?.role === 'red') this.publishPresence();
+              if (this.claimedNickname) this.publishUserPresence();
+            }
+          });
+          currentNet.publishJson(lobbyHelloTopic, { clientId: this.onlineClientId });
+          // Give the broker a beat to deliver retained presence/user snapshots
+          // before callers run uniqueness checks or render the lobby.
+          await sleep(500);
           if (this.presenceSweep === null) {
             this.presenceSweep = window.setInterval(() => {
-              if (this.modal?.type === 'online-lobby') this.renderModal();
+              if (this.modal?.type === 'online-lobby') this.refreshOnlineModal();
             }, 5000);
           }
         }
@@ -807,40 +842,213 @@ export class App {
   }
 
   private refreshOnlineModal(): void {
-    if (this.modal?.type === 'online-lobby') this.renderModal();
+    if (this.modal?.type !== 'online-lobby') return;
+    const statusEl = document.getElementById('online-status-slot');
+    const gridEl = document.getElementById('game-grid');
+    if (!statusEl || !gridEl) {
+      this.renderModal();
+      return;
+    }
+    // Presence heartbeats arrive every few seconds. Update only the two live
+    // regions when their content actually changed; never rebuild the dialog
+    // for a timestamp-only heartbeat (that caused a visible flicker for the
+    // waiting player).
+    const statusHtml = this.onlineStatusMarkup();
+    if (statusHtml !== this.lastOnlineStatusHtml) {
+      statusEl.outerHTML = statusHtml;
+      this.lastOnlineStatusHtml = statusHtml;
+    }
+    const gridHtml = this.gameGridMarkup();
+    if (gridHtml !== this.lastGameGridHtml) {
+      gridEl.innerHTML = gridHtml;
+      this.lastGameGridHtml = gridHtml;
+    }
   }
 
   private onPresenceMessage(text: string, topic: string): void {
     const gameId = topic.split('/').pop() ?? '';
     if (!GAME_IDS.includes(gameId)) return;
     if (!text.trim()) {
-      if (this.presence.delete(gameId)) this.refreshOnlineModal();
+      if (this.presence.delete(gameId)) {
+        this.presenceSeenAt.delete(gameId);
+        this.refreshOnlineModal();
+      }
       return;
     }
     const presence = parseJsonObject<GamePresence>(text);
     if (!presence || presence.gameId !== gameId) return;
     this.presence.set(gameId, presence);
+    this.presenceSeenAt.set(gameId, Date.now());
     this.refreshOnlineModal();
   }
 
   private activePresence(gameId: string): GamePresence | null {
     const presence = this.presence.get(gameId);
-    if (!presence || Date.now() - presence.updatedAt > PRESENCE_STALE_MS) return null;
+    const seenAt = this.presenceSeenAt.get(gameId) ?? 0;
+    if (!presence || Date.now() - seenAt > PRESENCE_STALE_MS) return null;
     return presence;
+  }
+
+  private onUserMessage(text: string, topic: string): void {
+    const clientId = topic.split('/').pop() ?? '';
+    if (!clientId) return;
+    if (!text.trim()) {
+      this.users.delete(clientId);
+      this.userSeenAt.delete(clientId);
+      return;
+    }
+    const user = parseJsonObject<UserPresence>(text);
+    if (!user || user.clientId !== clientId || !user.nickname?.trim()) return;
+    this.users.set(clientId, user);
+    this.userSeenAt.set(clientId, Date.now());
+  }
+
+  private activeUser(clientId: string): UserPresence | null {
+    const user = this.users.get(clientId);
+    const seenAt = this.userSeenAt.get(clientId) ?? 0;
+    if (!user || Date.now() - seenAt > PRESENCE_STALE_MS) return null;
+    return user;
+  }
+
+  private static nickKey(nickname: string): string {
+    return nickname.trim().toLowerCase();
+  }
+
+  /** Another live client that already owns this nickname (case-insensitive), or null. */
+  private conflictingNicknameClient(nickname: string, selfClientId = this.onlineClientId): string | null {
+    const key = App.nickKey(nickname);
+    for (const clientId of this.users.keys()) {
+      if (clientId === selfClientId) continue;
+      const user = this.activeUser(clientId);
+      if (user && App.nickKey(user.nickname) === key) return clientId;
+    }
+    // Belt-and-braces: if a user-presence message was missed, an active room's
+    // seated nicknames still reserve the name.
+    for (const gameId of GAME_IDS) {
+      const presence = this.activePresence(gameId);
+      if (!presence || presence.hostId === selfClientId) continue;
+      if (App.nickKey(presence.hostNick) === key) return presence.hostId;
+      if (presence.guestNick && App.nickKey(presence.guestNick) === key) return presence.hostId;
+    }
+    return null;
+  }
+
+  /** True when another live user already owns this nickname (case-insensitive). */
+  private nicknameTaken(nickname: string, selfClientId = this.onlineClientId): boolean {
+    return this.conflictingNicknameClient(nickname, selfClientId) !== null;
+  }
+
+  /** Publishes this page's nickname reservation and keeps it alive while in the lobby/room. */
+  private claimNickname(nickname: string): void {
+    const net = this.onlineNet;
+    if (!net) return;
+    this.claimedNickname = nickname;
+    const publishAndCheck = (): void => {
+      this.publishUserPresence();
+      // A heartbeat also re-checks for a simultaneous claim; a lobby-only
+      // duplicate backs out of the picker instead of disturbing a seated game.
+      window.setTimeout(() => {
+        if (this.claimedNickname === nickname) this.yieldNicknameIfLost();
+      }, 250);
+    };
+    publishAndCheck();
+    if (this.userHeartbeat !== null) window.clearInterval(this.userHeartbeat);
+    this.userHeartbeat = window.setInterval(publishAndCheck, 3000);
+  }
+
+  /** Publishes this page's current nickname reservation (also used to answer lobby hellos). */
+  private publishUserPresence(): void {
+    const net = this.onlineNet;
+    if (!net || !this.claimedNickname) return;
+    net.publishJson(
+      userTopic(this.onlineClientId),
+      {
+        clientId: this.onlineClientId,
+        nickname: this.claimedNickname,
+        updatedAt: Date.now(),
+      } satisfies UserPresence,
+      true,
+    );
+  }
+
+  /**
+   * A lobby-only duplicate backs out. A page that is already seated in a room
+   * never yields, so an arriving duplicate cannot kick the earlier player.
+   */
+  private yieldNicknameIfLost(): boolean {
+    const nickname = this.claimedNickname;
+    if (!nickname) return false;
+    const conflict = this.conflictingNicknameClient(nickname);
+    if (!conflict) return false;
+    const s = this.session;
+    if (s?.mode === 'online' && (s.online?.role === 'red' || s.online?.role === 'blue')) {
+      // Existing seated player wins; the newcomer will see the room/nickname
+      // as taken (via user presence + active room host/guest names).
+      return false;
+    }
+    this.releaseNickname();
+    this.toast(this.copy.online.nicknameTaken, 'warn');
+    if (this.modal?.type === 'online-lobby') {
+      this.lobbyNickname = '';
+      this.lobbyAsSpectator = true;
+      this.lobbyBusy = false;
+      this.lobbyMessage = null;
+      this.openModal({ type: 'online-entry' });
+    }
+    return true;
+  }
+
+  private releaseNickname(): void {
+    if (this.userHeartbeat !== null) {
+      window.clearInterval(this.userHeartbeat);
+      this.userHeartbeat = null;
+    }
+    if (this.claimedNickname && this.onlineNet?.status === 'online') {
+      this.onlineNet.clearRetained(userTopic(this.onlineClientId));
+    }
+    this.claimedNickname = '';
+    this.users.delete(this.onlineClientId);
+    this.userSeenAt.delete(this.onlineClientId);
   }
 
   private async enterOnlineLobby(nickname: string, spectator: boolean): Promise<void> {
     if (this.lobbyBusy) return;
-    this.lobbyNickname = spectator ? '' : nickname.trim().slice(0, 24);
-    this.lobbyAsSpectator = spectator || !this.lobbyNickname;
+    const wanted = spectator ? '' : nickname.trim().slice(0, 24);
+    this.lobbyNickname = wanted;
+    this.lobbyAsSpectator = spectator || !wanted;
     this.lobbyBusy = true;
     this.lobbyError = null;
     this.lobbyMessage = this.copy.online.lobbyConnecting;
     this.openModal({ type: 'online-lobby' });
+    let connected = true;
     try {
       await this.ensureOnline();
     } catch {
+      connected = false;
       /* ensureOnline already sets lobbyError */
+    }
+    if (connected) {
+      // Active hosts subscribe to this and answer with their presence right away.
+      this.onlineNet?.publishJson(lobbyHelloTopic, { clientId: this.onlineClientId });
+      await sleep(200);
+    }
+    if (connected && wanted) {
+      if (this.nicknameTaken(wanted)) {
+        this.lobbyBusy = false;
+        this.lobbyMessage = null;
+        this.lobbyNickname = '';
+        this.lobbyAsSpectator = true;
+        this.openModal({ type: 'online-entry' });
+        this.toast(this.copy.online.nicknameTaken, 'warn');
+        return;
+      }
+      this.claimNickname(wanted);
+      // Resolve a simultaneous claim deterministically: the lexicographically
+      // smaller client id keeps the name, the other goes back to the picker.
+      await sleep(300);
+      if (this.yieldNicknameIfLost()) return;
+    } else {
+      this.releaseNickname();
     }
     this.lobbyBusy = false;
     this.lobbyMessage = null;
@@ -865,7 +1073,34 @@ export class App {
     this.refreshOnlineModal();
     try {
       const net = await this.ensureOnline();
+      if (this.nicknameTaken(nickname)) {
+        this.lobbyError = this.copy.online.nicknameTaken;
+        return;
+      }
       if (this.activePresence(gameId)) {
+        this.lobbyError = this.copy.online.hostFailed;
+        return;
+      }
+      // Claim the slot, wait briefly, and re-check. If two clients clicked the
+      // same free slot at almost the same instant, the losing claim backs off
+      // instead of publishing a competing host presence/state that would
+      // overwrite and kick out the other player.
+      net.publishJson(
+        presenceTopic(gameId),
+        {
+          gameId,
+          status: 'waiting-blue',
+          hostId: this.onlineClientId,
+          hostNick: nickname,
+          guestNick: null,
+          ruleset: this.pendingRuleset,
+          updatedAt: Date.now(),
+        } satisfies GamePresence,
+        true,
+      );
+      await sleep(250);
+      const raced = this.activePresence(gameId);
+      if (raced && raced.hostId !== this.onlineClientId) {
         this.lobbyError = this.copy.online.hostFailed;
         return;
       }
@@ -958,6 +1193,10 @@ export class App {
     this.refreshOnlineModal();
     try {
       const net = await this.ensureOnline();
+      if (this.nicknameTaken(nickname)) {
+        this.lobbyError = this.copy.online.nicknameTaken;
+        return;
+      }
       const clientId = this.onlineClientId;
       const topic = blueTopic(gameId, clientId);
       net.unsubscribe(topic);
@@ -1042,7 +1281,7 @@ export class App {
         return;
       }
       const nick = msg.nickname.trim().slice(0, 24);
-      if (!nick) {
+      if (!nick || this.nicknameTaken(nick, clientId)) {
         net.publishJson(blueTopic(gameId, clientId), { kind: 'reject', reason: 'invalid' });
         return;
       }
@@ -1132,7 +1371,7 @@ export class App {
       net.unsubscribe(blueTopic(gameId, clientId));
       this.lobbyBusy = false;
       this.lobbyMessage = null;
-      this.lobbyError = this.copy.online.joinFailed;
+      this.lobbyError = msg.reason === 'invalid' ? this.copy.online.nicknameTaken : this.copy.online.joinFailed;
       this.refreshOnlineModal();
       return;
     }
@@ -1446,6 +1685,7 @@ export class App {
     const s = this.session;
     const o = s?.online;
     const net = this.onlineNet;
+    this.releaseNickname();
     if (this.hostHeartbeat !== null) {
       window.clearInterval(this.hostHeartbeat);
       this.hostHeartbeat = null;
@@ -3520,13 +3760,13 @@ export class App {
   }
 
   /** Game01–Game99 lobby: host/join/watch depending on nickname and live presence. */
-  private onlineLobbyMarkup(): string {
+  /** Live grid inner HTML for the 99 room slots (also used for in-place refresh). */
+  private gameGridMarkup(): string {
     const c = this.copy.online;
     const player = !this.lobbyAsSpectator;
     const netStatus = this.onlineNet?.status ?? this.lobbyStatus;
     const ready = netStatus === 'online' && !this.lobbyBusy;
-    let liveCount = 0;
-    const cards = GAME_IDS.map((gameId) => {
+    return GAME_IDS.map((gameId) => {
       const presence = this.activePresence(gameId);
       let action = '';
       let label = '';
@@ -3543,7 +3783,6 @@ export class App {
         action = player ? 'join-game' : '';
         selectable = ready && player;
       } else if (presence.status === 'playing' || presence.status === 'over') {
-        if (presence.status === 'playing') liveCount++;
         state = presence.status === 'over' ? 'over' : 'live';
         label = presence.status === 'over' ? c.slotOver : player ? c.slotPlayingPlayer : c.slotPlayingSpectator;
         action = 'watch-game';
@@ -3562,16 +3801,34 @@ export class App {
         ${names}
       </button>`;
     }).join('');
+  }
 
-    let connection = '';
-    if (this.lobbyBusy || netStatus === 'connecting') {
-      connection = `<div class="online-status online-status--busy" role="status"><span class="online-spinner" aria-hidden="true"></span><span>${escapeHtml(this.lobbyMessage ?? c.lobbyConnecting)}</span></div>`;
-    } else if (netStatus !== 'online') {
-      connection = `<div class="online-status online-status--error" role="alert">${icon('info')}<span>${escapeHtml(this.lobbyError ?? c.lobbyConnectFailed)}</span><button type="button" class="btn btn--ghost btn--sm" data-action="online-retry">${c.retry}</button></div>`;
-    } else {
-      connection = `<div class="online-status online-status--ok" role="status"><span class="online-dot" aria-hidden="true"></span><span>${c.connected} · ${c.lobbyLive(liveCount)}</span></div>`;
+  /** Connection/busy/error strip with a stable id for targeted lobby refresh. */
+  private onlineStatusMarkup(): string {
+    const c = this.copy.online;
+    const netStatus = this.onlineNet?.status ?? this.lobbyStatus;
+    let liveCount = 0;
+    for (const gameId of GAME_IDS) {
+      if (this.activePresence(gameId)?.status === 'playing') liveCount++;
     }
+    if (this.lobbyBusy || netStatus === 'connecting') {
+      return `<div id="online-status-slot" class="online-status online-status--busy" role="status"><span class="online-spinner" aria-hidden="true"></span><span>${escapeHtml(this.lobbyMessage ?? c.lobbyConnecting)}</span></div>`;
+    }
+    if (netStatus !== 'online') {
+      return `<div id="online-status-slot" class="online-status online-status--error" role="alert">${icon('info')}<span>${escapeHtml(this.lobbyError ?? c.lobbyConnectFailed)}</span><button type="button" class="btn btn--ghost btn--sm" data-action="online-retry">${c.retry}</button></div>`;
+    }
+    return `<div id="online-status-slot" class="online-status online-status--ok" role="status"><span class="online-dot" aria-hidden="true"></span><span>${c.connected} · ${c.lobbyLive(liveCount)}</span></div>`;
+  }
 
+  private onlineLobbyMarkup(): string {
+    const c = this.copy.online;
+    const player = !this.lobbyAsSpectator;
+    const connection = this.onlineStatusMarkup();
+    const cards = this.gameGridMarkup();
+    // Cache the exact HTML regions so presence heartbeats that change only
+    // timestamps do not touch (or flicker) the DOM.
+    this.lastOnlineStatusHtml = connection;
+    this.lastGameGridHtml = cards;
     return `
       <button type="button" class="modal__close" data-action="close-modal" aria-label="${this.copy.common.close}">${icon('close')}</button>
       <p class="modal__eyebrow"><span class="eyebrow-line"></span>ONLINE LOBBY</p>
@@ -3583,7 +3840,7 @@ export class App {
       </div>
       ${connection}
       <p class="online-lobby__tip">${icon('info')} ${player ? c.quickStartNote : c.noLiveGames}</p>
-      <div class="game-grid" role="group" aria-label="${c.lobbyTitle}">${cards}</div>
+      <div class="game-grid" id="game-grid" role="group" aria-label="${c.lobbyTitle}">${cards}</div>
     `;
   }
 
