@@ -4,7 +4,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
-**Current release: v1.5.2** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
+**Current release: v1.6.0** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
@@ -30,7 +30,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
   - `EN` / `中文` buttons in the home header and game topbar switch immediately without losing the game.
   - Choice is saved in `localStorage["luzhanqi-lang"]`; default is Chinese.
   - Home, options, setup, battle, battle log/history, toasts, callouts, modal dialogs, end screen, field manual, AI copy, ARIA labels and meta title/description are localized.
-  - Chinese mode keeps the calligraphic Chinese names. English mode switches face-up tiles to the **insignia piece skin**: a badge in a dark medallion, the large reference code from the `Piece Symbol (EN)` table (`FM`, `GEN`, `MG`, `BG`, `COL`, `MAJ`, `CPT`, `LT`, `ENG`, `B`, `M`, `FLG`), and the symbol chip (`9…1`, `B`, `M`, `F`) underneath. The tile footprint is unchanged and the full English name is not printed on the tile; it stays in English ARIA labels, reports and the manual. Hidden backs remain unchanged and show no badge/health.
+  - Both languages use the same **insignia piece skin** on face-up tiles: a badge in a dark medallion, the large label, and the symbol chip (`9…1`, `B`, `M`, `F`) underneath. In Chinese the large label is the game name (`司令`, `军长` … `军旗`); in English it is the reference code from the `Piece Symbol (EN)` table (`FM`, `GEN`, `MG`, `BG`, `COL`, `MAJ`, `CPT`, `LT`, `ENG`, `B`, `M`, `FLG`). The tile footprint is unchanged, and English face-up tiles do not print the full English name; it stays in English ARIA labels, reports and the manual. Hidden backs remain unchanged and show no badge/health.
 - **Complete local board engine**
   - 12 × 5 Luzhanqi board with roads, railways, camps, headquarters and diagonal camp links.
   - Full deployment constraints, combat, bomb/mine/engineer/flag rules.
@@ -42,11 +42,11 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 - **Published sample-games folder**: the deployed site includes `samples/` with two complete AI-vs-AI games (**Classic, 75 plies**; **Modern, 325 plies**). Open `https://lots.github.io/my-LandBattle/samples/` and choose **Auto-play / 自动播放** on either card to jump straight into the view-only replay and start playing (`?sample=classic` or `?sample=modern`, skipping the splash). Both `.lzq` files can also be downloaded and opened manually from **Record replay** on the home screen.
   - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
   - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
-- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.5.2`, injected from `package.json`).
+- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.6.0`, injected from `package.json`).
   - **Home field reel**: the home backdrop randomly plays one of five battle clips from `public/media/home-reel/`. When a clip ends its last frame is held for **2 seconds**, then another clip is picked at random from the other four (no immediate repeats). Only the current clip is fetched; playback is muted and control-free. Navigating to a game stops the video and cancels its timers, and reduced-motion visitors / failed loads fall back to the static poster. A small HUD at the top-left of the hero stage names the current clip and its `01/05` position (localized as `战地影像` / `Field reel`). Logic: `src/ui/homeReel.ts`; ten unit tests: `src/ui/homeReel.test.ts`.
   - **Other screens**: setup, battle and replay use the splash poster as their full-bleed backdrop (softly blurred, dimmed and darkened with a vertical gradient). It is defined by `body[data-screen]:not([data-screen="home"])::before` in `base.css`; the home screen is excluded and keeps its field reel.
   - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
-- **Localized game-over tomb icon**: the battle marker in the middle of the result stats is now a tomb instead of crossed swords, switching with the UI language — a rounded burial mound with an upright tablet in Chinese mode, and a rounded Western headstone with a cross in English mode. The surrounding stats (alive counts, move number, casualties) remain unchanged.
+- **Localized game-over tomb icon**: the battle marker in the middle of the result stats is now a tomb instead of crossed swords, switching with the UI language — a rounded burial mound with an upright tablet in Chinese mode, and a rounded Western headstone with a cross in English mode. The surrounding stats (alive counts, move number, casualties) are unchanged.
 - **Responsive** across desktop, tablet and 390px phones.
 
 ## Quick start
@@ -81,7 +81,7 @@ npm run preview
 
 ### Piece symbol badges
 
-Every visible piece carries the same language-neutral symbol badge — on the upper-left in Chinese mode, and beneath the reference code in the English insignia skin:
+Every visible piece carries the same language-neutral symbol badge beneath the large label in the insignia skin:
 
 | Badge | Ranked piece |
 |---|---|
@@ -198,7 +198,7 @@ All browser scripts use `playwright-core` with the locally installed Chrome; ove
 
 The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (101 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
 
-Latest verified results for **v1.5.2**: `npm test` **101/101 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
+Latest verified results for **v1.6.0**: `npm test` **101/101 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
 
 ## More screenshots
 
@@ -215,7 +215,7 @@ Latest verified results for **v1.5.2**: `npm test` **101/101 passed**; `tsc --no
 | ![English modern battle](docs/screenshots/en-battle.png) | ![English modern callout](docs/screenshots/en-modern-callout.png) |
 | English Modern battle UI | English Modern battle callout and log |
 
-More images (all in `docs/screenshots/`): `home.png`, `replay.png`, `save-record.png`, `samples.png`, `rules.png`, `setup.png`, `route-preview.png`, `battle-callout.png`, `modern-options.png`, `modern-battle.png`, `modern-callout.png`, `modern-camp-stack.png`, `modern-camp-select.png`, `modern-ai-callout.png`, `modern-ai-after-response.png`, `en-options.png`, `en-setup.png`, `en-battle.png`, `en-rules.png`, `en-ai-options.png`, `en-modern-callout.png`, `en-modern-thinking.png`, `en-mobile-home.png`, `en-insignia.png` (English-mode insignia piece skin).
+More images (all in `docs/screenshots/`): `home.png`, `replay.png`, `save-record.png`, `samples.png`, `rules.png`, `setup.png`, `route-preview.png`, `battle-callout.png`, `modern-options.png`, `modern-battle.png`, `modern-callout.png`, `modern-camp-stack.png`, `modern-camp-select.png`, `modern-ai-callout.png`, `modern-ai-after-response.png`, `en-options.png`, `en-setup.png`, `en-battle.png`, `en-rules.png`, `en-ai-options.png`, `en-modern-callout.png`, `en-modern-thinking.png`, `en-mobile-home.png`, `en-insignia.png`, `zh-insignia.png` (bilingual insignia piece skin: English reference codes vs Chinese names).
 
 ## Scope & notes
 

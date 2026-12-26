@@ -56,11 +56,11 @@
 - 来源：本项目自制的 **Blast Lab — Five WWII battlefield explosion studies** 程序化动画。素材说明（`explosion-samples/README.md`）明确写明全部画面由程序逐帧绘制，不使用 stock footage、照片或真实弹药影像，仅作风格化战地效果研究。
 - 本地文件：从工作区 `explosion-samples/clips/*.mp4` 与 `explosion-samples/posters/*-hero.jpg` 复制到 `public/media/home-reel/`；未记录第三方作者或开放许可，版权按项目自制素材处理。渲染脚本与原始画廊不属于本仓库发布内容；如需修改影像，请先在 `explosion-samples/render.py` 重新渲染并同步此目录与 `docs/MAINTENANCE.md`。
 
-## 军种参考图与徽章棋子（v1.5.0）
+## 军种参考图与徽章棋子（v1.5.0 / v1.6.0）
 
 - 参考图：`军种EN1.jpeg`、`军种EN2.jpeg`、`军种EN3.jpeg`、`军种EN4.jpeg`。由项目随任务提供的英文军种徽章/棋子参考图；仓库内未记录第三方作者、来源链接或开放许可。参考图中的西式军衔称呼与游戏现有英文名不完全一致，映射对照见 `Reference/军种2.md` 底部的 `Piece Symbol (EN)` 表。
 - 样张与图标：`Reference/insignia-piece-samples/` 中的 12 枚透明徽章图标（`icons/*.png`）从 `军种EN4.jpeg` 的 12 个格子裁切、去除深蓝底并轻度平滑；`samples/`、`blue/`、`contact-sheet*.png` 和 `preview.html` 是基于这些图标的样张/预览，按项目自制整理素材提供。
-- 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的一一对应副本（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。应用在 **English 模式**用它们渲染明子的徽章皮肤；中文模式继续使用原有书法棋子与角落符号徽记；暗子背面在两语言都只显示原设计。
+- 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的一一对应副本（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。自 **v1.6.0** 起，两种语言的**所有明子**都使用它们渲染的军种徽章皮肤：徽章窗下方的大标签在中文模式为中文棋名，English 模式为参考代码（FM…FLG），再下方为符号徽记（9…1 / B / M / F）；暗子背面在两语言都沿用原设计、不显示徽记。
 - 如确认了参考图或徽章的外部作者/许可，请在此补充署名与许可说明，并同步更新 `Reference/insignia-piece-samples/README.md`。
 
 ## 规则速查文字的参考来源

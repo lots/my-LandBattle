@@ -283,14 +283,14 @@ function ariaLabelForCell(
 }
 
 /**
- * One piece tile. Classes drive colors via board.css. In Chinese mode every
- * FACE-UP tile carries the name plus the language-neutral upper-left badge
- * (`piece__glyph--badge` with KIND_INFO[kind].symbol: rank 9…1 / B(omb)
- * M(ine) F(lag)). In English mode the same face switches to the insignia
- * skin: cutout badge, reference code from the Piece Symbol (EN) table, and
- * the same symbol chip. Hidden backs get NO badge or data-kind in either
- * mode. `--x`/`--y` are percentages of the board's inner box; `--i` is used
- * for stagger delays of entry/reveal animations.
+ * One piece tile. Classes drive colors via board.css. Every FACE-UP tile uses
+ * the insignia skin: cutout badge, a large label and the language-neutral
+ * symbol chip (KIND_INFO[kind].symbol: rank 9…1 / B(omb) M(ine) F(lag)).
+ * Chinese mode puts the game name in the large label; English mode puts the
+ * reference code from the Piece Symbol (EN) table there. Hidden backs get NO
+ * badge, code, name or data-kind in either mode. `--x`/`--y` are percentages
+ * of the board's inner box; `--i` is used for stagger delays of entry/reveal
+ * animations.
  */
 function pieceMarkup(
   piece: Piece,
@@ -302,7 +302,7 @@ function pieceMarkup(
 ): string {
   const point = cellPoint(cell);
   const faceUp = !spectatorHidden(cell, options.spectator) && isVisible(piece, options.viewSide);
-  const englishSkin = faceUp && options.lang === 'en';
+  const english = options.lang === 'en';
   const isSelected =
     options.selectedPieceId !== undefined && options.selectedPieceId !== null
       ? piece.id === options.selectedPieceId
@@ -310,7 +310,7 @@ function pieceMarkup(
   const classes = ['piece', `piece--${piece.side}`, faceUp ? 'piece--face' : 'piece--back'];
   if (isSelected) classes.push('piece--selected');
   if (faceUp) classes.push(`piece--${piece.kind}`);
-  if (englishSkin) classes.push('piece--insignia');
+  if (faceUp) classes.push('piece--insignia', english ? 'piece--insignia-en' : 'piece--insignia-zh');
   if (stackSize > 1) classes.push('piece--stacked');
   if (faceUp && options.state.ruleset === 'modern' && piece.health !== undefined) {
     classes.push('piece--has-hp');
@@ -341,27 +341,17 @@ function pieceMarkup(
     options.state.ruleset === 'modern' && piece.health !== undefined
       ? `<span class="piece__hp-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, piece.health))}%"></i></span><span class="piece__hp-num" aria-hidden="true">${piece.health}</span>`
       : '';
-  if (englishSkin) {
-    return `<div ${attrs} data-kind="${piece.kind}" aria-hidden="true">
-      <span class="piece__sheen"></span>
-      <span class="piece__insignia-icon"><img src="${INSIGNIA_ICONS[piece.kind]}" alt="" draggable="false"></span>
-      <span class="piece__insignia-body">
-        <span class="piece__insignia-code">${INSIGNIA_CODES[piece.kind]}</span>
-        <span class="piece__insignia-symbol">${info.symbol}</span>
-      </span>
-      ${hpMarkup}
-      ${piece.revealed ? '<span class="piece__reveal-mark"></span>' : ''}
-    </div>`;
-  }
-  // Language-neutral corner badge: comparable rank number for officers
-  // (9 strongest … 1 weakest) or mnemonic B/M/F for special pieces. The
-  // Chinese name stays centred for existing players. Hidden backs returned
-  // above never reach this markup, so no info leaks for unrevealed enemies.
-  const glyph = `<span class="piece__glyph piece__glyph--badge piece__glyph--${piece.kind}" aria-hidden="true">${info.symbol}</span>`;
+  const label = english ? INSIGNIA_CODES[piece.kind] : info.name;
+  // Keep `piece__name` on the Chinese label and the old badge hook classes on
+  // the symbol chip so existing browser checks can still find them.
+  const labelClass = english ? 'piece__insignia-code' : 'piece__insignia-code piece__name';
   return `<div ${attrs} data-kind="${piece.kind}" aria-hidden="true">
     <span class="piece__sheen"></span>
-    ${glyph}
-    <span class="piece__name">${info.name}</span>
+    <span class="piece__insignia-icon"><img src="${INSIGNIA_ICONS[piece.kind]}" alt="" draggable="false"></span>
+    <span class="piece__insignia-body">
+      <span class="${labelClass}">${label}</span>
+      <span class="piece__insignia-symbol piece__glyph--badge piece__glyph--${piece.kind}">${info.symbol}</span>
+    </span>
     ${hpMarkup}
     ${piece.revealed ? '<span class="piece__reveal-mark"></span>' : ''}
   </div>`;

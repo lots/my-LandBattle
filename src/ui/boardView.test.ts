@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KIND_INFO } from '../engine/pieces';
+import { KIND_INFO, KIND_ORDER } from '../engine/pieces';
 import { mulberry32 } from '../engine/rng';
 import { randomGameState } from '../engine/setup';
 import { renderBoardInner } from './boardView';
@@ -10,7 +10,7 @@ function countMatches(html: string, re: RegExp): number {
   return [...html.matchAll(re)].length;
 }
 
-describe('English-mode insignia piece skin', () => {
+describe('insignia piece skin in both UI languages', () => {
   const state = randomGameState(mulberry32(20261225), 'playing', 'modern');
   const base = { state, selected: null, legalMoves: null };
 
@@ -23,14 +23,25 @@ describe('English-mode insignia piece skin', () => {
     );
     expect(codes).toHaveLength(50);
     expect(new Set(codes)).toEqual(new Set(EN_INSIGNIA_CODES));
-    expect(countMatches(html, /class="piece__insignia-symbol"/g)).toBe(50);
+    expect(countMatches(html, /class="[^"]*piece__insignia-symbol/g)).toBe(50);
     expect(countMatches(html, /class="piece__insignia-icon"><img src="[^"]+\.png"/g)).toBe(50);
+    expect(countMatches(html, /class="[^"]*piece--insignia-en/g)).toBe(50);
   });
 
-  it('leaves Chinese mode on the existing name tiles', () => {
+  it('uses Chinese names in the large label slot of the same skin', () => {
     const html = renderBoardInner({ ...base, viewSide: null, lang: 'zh' });
-    expect(html).not.toContain('piece--insignia');
-    expect(countMatches(html, /class="piece__name"/g)).toBe(50);
+    expect(countMatches(html, /class="[^"]*piece--insignia/g)).toBe(50);
+    expect(countMatches(html, /class="[^"]*piece--insignia-zh/g)).toBe(50);
+    expect(countMatches(html, /class="[^"]*piece--insignia-en/g)).toBe(0);
+    expect(countMatches(html, /class="[^"]*piece__insignia-symbol/g)).toBe(50);
+    expect(countMatches(html, /class="piece__insignia-icon"><img src="[^"]+\.png"/g)).toBe(50);
+    expect(countMatches(html, /class="[^"]*piece__glyph--badge/g)).toBe(50);
+    const labels = [...html.matchAll(/class="piece__insignia-code[^"]*">([^<]+)<\/span>/g)].map(
+      (match) => match[1],
+    );
+    expect(labels).toHaveLength(50);
+    expect(new Set(labels)).toEqual(new Set(KIND_ORDER.map((kind) => KIND_INFO[kind].name)));
+    expect(countMatches(html, /class="[^"]*piece__name[^"]*"/g)).toBe(50);
     expect(html).toContain(KIND_INFO.commander.name);
   });
 

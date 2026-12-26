@@ -4,7 +4,7 @@
 
 > English README: [README.en.md](README.en.md)
 
-**当前版本：v1.5.2** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
+**当前版本：v1.6.0** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
 
 > **接手维护请先读 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)**：包含架构总览、状态机与异步时序、规则实现对照表、AI 信息集说明、CSS 分层、常见修改配方、调试手册和测试指南。源码各模块顶部也有详细的维护注释。
 
@@ -37,12 +37,12 @@
   - 战斗碰撞、棋盘震动、**原位的爆炸火光与翻滚烟雾叠加层**（炸弹更重）、炸弹/地雷/夺旗粒子特效、浮动伤亡数字与中景战报。
   - **战斗音效**：`clash` 为爆炸 + 机枪连射 + 飞弹呼啸的合成分层音效，另有进攻/防守/退守/排雷/触雷/夺旗结果提示、炸弹爆炸与界面音效。10 个音效使用随包附带的 CC0 采样（Kenney，经 tuff-stuff/game-sounds 整理，见 [public/sounds/README.md](public/sounds/README.md)）；其余 5 个由 Web Audio 实时合成，采样加载失败时自动回退到合成音。
   - **音效试听页**：`npm run test:sound` 会在可见 Chrome 中打开 `sound-test.html`，每 3 秒播放一个、共 15 个音效；该页面也部署在 `/sound-test.html`。
-- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.5.2`，构建时从 `package.json` 注入）。
+- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.6.0`，构建时从 `package.json` 注入）。
   - **首页战地影像轮播**：首页背景从 5 段战地短片（`public/media/home-reel/`）中随机播放一段；播放结束后保留最后一帧 **2 秒**，再从其余 4 段中随机选下一段（不会连续重复）。一次只加载当前一段，静音、无控件；切换到对局页立即停止并清理计时器，`prefers-reduced-motion` 或加载失败时回退到静态海报。舞台左上角显示当前片段名与序号（中文「战地影像」/ 英文「Field reel」）。逻辑在 `src/ui/homeReel.ts`，含 10 项单测 `src/ui/homeReel.test.ts`。
   - **其他页面底图**：布阵 / 对局 / 棋谱回放等非首页界面统一使用启动海报作为全屏底图（调暗、轻微模糊与上下渐变压暗），定义在 `base.css` 的 `body[data-screen]:not([data-screen="home"])::before`；首页不使用它，继续播放战地影像。
   - 现代规则专属：棋子血条与生命数值、行营叠子扇形与数量角标、点击行营循环选子、战力/扣血/退守战报。
-- 语言友好徽记：中文模式每枚明子左上角都有不依赖中文的兵种徽记（9 司令 … 1 工兵，B 炸弹、M 地雷、F 军旗）；English 模式改为参考图徽章窗、参考代码与同一符号徽记。作战手册附英文兵种名对照，暗子背面不显示徽记。
-  - 暗棋交接幕布、阵营印章入场、终局金色射线与彩带。
+- 语言友好徽记：每枚明子都有一个不依赖中文的兵种徽记（9 司令 … 1 工兵，B 炸弹、M 地雷、F 军旗），位于军种徽章皮肤的参考代码或中文棋名下方；作战手册附英文兵种名对照，暗子背面不显示徽记。
+- 暗棋交接幕布、阵营印章入场、终局金色射线与彩带。
 - **终局统计墓碑图标**：结算弹窗中部的战斗标记已从交叉刀剑改为墓碑，随界面语言切换——中文模式是圆顶坟丘与立碑，English 模式是圆顶西式墓碑与十字；两侧继续显示双方存活数，中间显示手数与阵亡数。
   - **棋谱回放**：首页第三入口可读取 `.lzq` 记录（经典纯 AC2 / 现代 AC2+JSON），在双方明棋的只读棋盘上播放、暂停、步进与跳转；行棋使用放慢的移动动画，交战重播火球、冲击波与烟尘特效。
   - **保存对局棋谱**：对局结束（含认输、无子可动等）后，左侧栏和结算弹窗都会出现「保存棋谱」按钮，点击下载 `.lzq`；经典规则为纯 AC2（认输附加 LZQ 标记），现代规则为 AC2+JSON sidecar。下载后可在首页「棋谱回放」重新打开。联机由红方房主录制，终局快照把棋谱一并发送给蓝方和旁观者。
@@ -51,7 +51,7 @@
   - 尊重 `prefers-reduced-motion`，并提供音效开关。
 - **响应式**：桌面三栏作战界面；≤1000px 切换为棋盘优先的纵向布局；390px 手机宽度无横向溢出。
 - **可访问性细节**：按钮语义、可见的键盘焦点、棋盘节点的 `aria-label`、Escape 关闭普通弹窗、模态 dialog 语义。
-- **双语界面（简体中文 / English）**：首页与对局顶栏都有 `EN` / `中文` 按钮，一键即时切换全部界面文案（首页、选项、布阵、对局、战报、操作提示、弹窗、作战手册、终局）；选择保存在 `localStorage.luzhanqi-lang`，刷新后保持。中文模式保留中文书法棋子与左上角符号徽记；English 模式把明子正面换成参考图的军种徽章皮肤：深色徽章窗 + 按 `Piece Symbol (EN)` 表的参考代码（FM、GEN、MG、BG、COL、MAJ、CPT、LT、ENG、B、M、FLG）+ 下方符号徽记（9…1、B、M、F）。棋子尺寸不变，不在棋子上印完整英文名；完整英文兵种名仍出现在英文 ARIA、战报与手册中。暗子背面不显示徽记，保持原设计；战报历史以双语存储，切换语言后旧战报也会重新本地化。
+- **双语界面（简体中文 / English）**：首页与对局顶栏都有 `EN` / `中文` 按钮，一键即时切换全部界面文案（首页、选项、布阵、对局、战报、操作提示、弹窗、作战手册、终局）；选择保存在 `localStorage.luzhanqi-lang`，刷新后保持。两种语言的所有明子都使用同一套参考图军种徽章皮肤：深色徽章窗内为徽记，下方为符号徽记（9…1、B、M、F）。大标签在中文模式为棋名（司令、军长 … 军旗），English 模式为按 `Piece Symbol (EN)` 表的参考代码（FM、GEN、MG、BG、COL、MAJ、CPT、LT、ENG、B、M、FLG）；English 模式不在棋子上印完整英文名，完整英文兵种名仍出现在英文 ARIA、战报与手册中。棋子尺寸不变；暗子背面不显示徽记，保持原设计；战报历史以双语存储，切换语言后旧战报也会重新本地化。
 
 ## 快速开始
 
@@ -96,7 +96,7 @@ npm run preview
 - 炸弹与任何非军旗敌子同归于尽；炸旗仍然算夺旗。工兵胜地雷，其余棋子攻地雷则败；炸弹遇地雷同归于尽。
 - 任意攻击（无论结果）都会公开双方参战棋子的身份。司令阵亡会暴露己方军旗。
 - 夺旗立即获胜；轮到一方无任何合法步时该方判负；连续 160 个半回合无战斗判和。
-- **符号徽记（两套规则通用）**：每枚明子有一个小徽记，常规棋子为 9（司令，最强）至 1（工兵，最弱）的可比数字，特殊棋子为 B（炸弹）、M（地雷）、F（军旗）；中文模式位于左上角，English 军种徽章模式位于参考代码下方。作战手册内附对应的英文兵种名（Commander、Engineer、Bomb…）。暗子背面不显示徽记。
+- **符号徽记（两套规则通用）**：每枚明子有一个小徽记，常规棋子为 9（司令，最强）至 1（工兵，最弱）的可比数字，特殊棋子为 B（炸弹）、M（地雷）、F（军旗），位于中文棋名或 English 参考代码下方。作战手册内附对应的英文兵种名（Commander、Engineer、Bomb…）。暗子背面不显示徽记。
 - 联机暗棋通过界面与中继快照按视角隐藏未亮明的棋子；旁观者收到除大本营外全部明示的公开快照。公共 MQTT 中继 + 房主权威端属于轻量休闲方案，**不是加固的联网反作弊服务器**。
 
 ### 现代规则（军种2）
@@ -198,7 +198,7 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 - `verify:ui` 由 `playwright-core` 驱动系统 Chrome，不额外下载浏览器。默认查找 `C:/Program Files/Google/Chrome/Application/chrome.exe`；其他路径可用环境变量 `CHROME_PATH` 指定。
 - `npm run test:sound` 与其它验证脚本不同：它会保持声音开启，在可见的 Chrome 窗口中打开 `sound-test.html`，用真正的 `SoundKit` 每 3 秒播放一个配方，约 46 秒后自动关闭；同一页面也会随构建发布到 `/sound-test.html`，可直接在线试听全部音效。
 - **注意：** 仓库内的 `npm run verify:ui` / `verify:modern` / `verify:language` 脚本仍面向改造前的「本地双人对弈」入口（会点击旧的 Local Duel 卡片与旧选项框），**尚未适配新的联机大厅与启动画面**；请把它们当作历史回归参考，而不是当前发布门槛。当前发布门槛为 `npx tsc --noEmit`、`npm test`（101 项）与 `npm run build`，这些会在 GitHub Pages 部署工作流中自动执行。
-- 当前 **v1.5.2** 实测：`npm test` 101/101 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
+- 当前 **v1.6.0** 实测：`npm test` 101/101 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
 - 生产构建通过 `npm run build` 后再以 `npm run preview -- --port 4173` 启动，可用 `node scripts/verify-prod.mjs` 做旧版本地流程/Worker 资源的 smoke；该脚本同样尚未适配在线大厅与启动画面。
 - `scripts/verify*.mjs` 会把过程截图写入 `shots/`（已加入 `.gitignore`），`docs/screenshots/` 中保留的是精选终版截图。
 
@@ -229,7 +229,7 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 | ![English field manual](docs/screenshots/en-rules.png) | ![English modern callout](docs/screenshots/en-modern-callout.png) |
 | English field manual and piece guide | English Modern Rules battle callout and log |
 
-其它图片：`rules.png`（作战手册）、`local-options.png`、`ai-options.png`、`open-battle.png`、`gameover.png`、`save-record.png`（结算弹窗的保存棋谱按钮）、`samples.png`（发布版示例棋谱目录），以及现代规则的 `modern-setup.png`、`modern-camp-select.png`、`modern-ai-callout.png`、`modern-ai-after-response.png`；英文界面的 `en-options.png`、`en-setup.png`、`en-ai-options.png`、`en-modern-thinking.png`、`en-mobile-home.png`、`en-insignia.png`（English 模式的军种徽章棋子皮肤），以及联机 / 启动画面 / 回放的 `splash.png`、`online-lobby.png`、`online-battle.png`、`online-spectator.png`、`replay.png`，均位于 `docs/screenshots/`。
+其它图片：`rules.png`（作战手册）、`local-options.png`、`ai-options.png`、`open-battle.png`、`gameover.png`、`save-record.png`（结算弹窗的保存棋谱按钮）、`samples.png`（发布版示例棋谱目录），以及现代规则的 `modern-setup.png`、`modern-camp-select.png`、`modern-ai-callout.png`、`modern-ai-after-response.png`；英文界面的 `en-options.png`、`en-setup.png`、`en-ai-options.png`、`en-modern-thinking.png`、`en-mobile-home.png`，以及军种徽章棋子的 `en-insignia.png`、`zh-insignia.png`（两种语言的大标签分别为英文参考代码 / 中文棋名），联机 / 启动画面 / 回放的 `splash.png`、`online-lobby.png`、`online-battle.png`、`online-spectator.png`、`replay.png`，均位于 `docs/screenshots/`。
 
 ## 当前范围与后续方向
 
