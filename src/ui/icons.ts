@@ -9,6 +9,10 @@
 const PATHS: Record<string, string> = {
   swords:
     '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M19.5 17.5 21 6V3h-3L6.5 14.5"/><path d="m5 14-2 2"/><path d="m8 8-4 4"/>',
+  tombZh:
+    '<path d="M3 20h18"/><path d="M4.2 20c0-5 3.3-8.8 7.8-8.8s7.8 3.8 7.8 8.8"/><rect x="9.7" y="5" width="4.6" height="10" rx=".7"/><path d="M10.7 8h2.6M10.7 10.2h2.6"/><path d="M8 20v-1.7h8V20"/>',
+  tombWest:
+    '<path d="M2.5 20h19"/><path d="M7.5 20V9a4.5 4.5 0 0 1 9 0v11"/><path d="M12 5.8v8.4M9.3 9h5.4"/><path d="M5.5 20h13"/>',
   bot:
     '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4"/><circle cx="12" cy="3" r="1"/><path d="M9 13h.01M15 13h.01"/><path d="M9 16h6"/><path d="M2 12v3M22 12v3"/>',
   book:

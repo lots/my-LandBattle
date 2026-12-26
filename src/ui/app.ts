@@ -4743,7 +4743,7 @@ export class App {
       <p class="gameover__desc">${desc}</p>
       <div class="gameover__stats">
         <div class="result-stat"><span class="result-stat__label">${isAi ? c.labelYouRed : c.labelRed}</span><strong>${aliveRed}<small>/25</small></strong><span class="result-stat__unit">${c.alive}</span></div>
-        <div class="result-stat result-stat__mid"><span class="result-stat__label">${c.moveLabel(state.moveNo)}</span><span class="result-stat__flag">${icon('swords')}</span><span class="result-stat__unit">${c.deadCount(deadCount)}</span></div>
+        <div class="result-stat result-stat__mid"><span class="result-stat__label">${c.moveLabel(state.moveNo)}</span><span class="result-stat__flag">${icon(this.lang === 'en' ? 'tombWest' : 'tombZh')}</span><span class="result-stat__unit">${c.deadCount(deadCount)}</span></div>
         <div class="result-stat"><span class="result-stat__label">${isAi ? c.labelEnemyBlue : c.labelBlue}</span><strong>${aliveBlue}<small>/25</small></strong><span class="result-stat__unit">${c.alive}</span></div>
       </div>
       <div class="modal__actions gameover__actions">
