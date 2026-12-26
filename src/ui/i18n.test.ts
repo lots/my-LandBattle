@@ -58,7 +58,7 @@ describe('bilingual UI copy', () => {
     expect([sideChar('red', zh), sideChar('blue', zh)]).toEqual(['红', '蓝']);
     expect([sideChar('red', en), sideChar('blue', en)]).toEqual(['R', 'B']);
     expect(kindName('commander', zh)).toBe('司令');
-    expect(kindName('commander', en)).toBe('Commander');
+  expect(kindName('commander', en)).toBe('Field Marshal');
     expect(kindBlurb('bomb', en)).toContain('except a flag');
     expect(kindBlurb('bomb', zh)).toContain('同归于尽');
     expect(localize(zh, '中文', 'English')).toBe('中文');
