@@ -178,6 +178,24 @@ describe('container framing validation', () => {
       blue: { name: 'Recruit AI Blue' },
     });
   });
+
+  it('replays the two additional AI-vs-AI sample records', () => {
+    const classic = buildLzqReplay(
+      readFileSync(fileURLToPath(new URL('../../records/ai-vs-ai-classic-2.lzq', import.meta.url)), 'utf8'),
+    );
+    expect(classic.format).toBe('ac2-classic');
+    expect(classic.states).toHaveLength(104);
+    expect(classic.result).toMatchObject({ status: 'over', winner: 'red', reason: 'flag', plies: 103 });
+
+    const modern = buildLzqReplay(
+      readFileSync(fileURLToPath(new URL('../../records/ai-vs-ai-modern-2.lzq', import.meta.url)), 'utf8'),
+    );
+    expect(modern.format).toBe('lzq-modern');
+    expect(modern.sidecar).not.toBeNull();
+    expect(modern.states).toHaveLength(89);
+    expect(modern.events).toHaveLength(88);
+    expect(modern.result).toMatchObject({ status: 'over', winner: 'blue', reason: 'flag', plies: 88 });
+  });
 });
 
 describe('Classic pure AC2 record', () => {

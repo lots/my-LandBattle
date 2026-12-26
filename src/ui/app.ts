@@ -2047,11 +2047,12 @@ export class App {
   }
 
   /**
-   * Load one of the two published sample records and start auto-playback.
-   * Called by main.ts for the `/samples/` gallery links (`?sample=classic`
-   * or `?sample=modern`); the splash is skipped for these direct watch links.
+   * Load one of the published sample records and start auto-playback.
+   * Called by main.ts for the `/samples/` gallery links (`?sample=classic`,
+   * `?sample=modern`, `?sample=classic-2`, `?sample=modern-2`); the splash is
+   * skipped for these direct watch links.
    */
-  async openSampleRecord(sample: 'classic' | 'modern'): Promise<void> {
+  async openSampleRecord(sample: 'classic' | 'modern' | 'classic-2' | 'modern-2'): Promise<void> {
     const fileName = `ai-vs-ai-${sample}.lzq`;
     const url = new URL(`samples/${fileName}`, document.baseURI).href;
     try {

@@ -1,6 +1,6 @@
 # Migration Guide — 陆战军棋 / Land Battle Chess
 
-> **Historical note (updated 2026-12-25):** this guide describes the original source-only migration archive. The repository has since gained online man-vs-man rooms, the launch splash, randomized five-clip home field reel and full-bleed non-home backdrop, sampled + synthesized sound effects, the sound audition page, `.lzq` / AC2 record replay, AI-vs-AI sample records, **Save record download after finished games**, a published `samples/` gallery with two auto-play records, a **bilingual insignia piece skin** (Chinese names / English reference codes), a **localized game-over tomb icon** (Chinese/Western), a **two-player duel icon** on the home online card, a single-line Chinese mobile home title, a **Combat reveal option** (default Do not reveal), **home hero tiles using the badge-left insignia skin**, the home-footer version (`Ver. 1.7.1`), and the auto-closing `play.bat`. Use [README.md](README.md), [README.en.md](README.en.md) and [docs/MAINTENANCE.md](docs/MAINTENANCE.md) for the current feature set, commands and verification; the extraction/install steps below remain valid.
+> **Historical note (updated 2026-12-25):** this guide describes the original source-only migration archive. The repository has since gained online man-vs-man rooms, the launch splash, randomized five-clip home field reel and full-bleed non-home backdrop, sampled + synthesized sound effects, the sound audition page, `.lzq` / AC2 record replay, AI-vs-AI sample records, **Save record download after finished games**, a published `samples/` gallery with four auto-play records, a **bilingual insignia piece skin** (Chinese names / English reference codes), a **localized game-over tomb icon** (Chinese/Western), a **two-player duel icon** on the home online card, a single-line Chinese mobile home title, a **Combat reveal option** (default Do not reveal), **home hero tiles using the badge-left insignia skin**, the home-footer version (`Ver. 1.7.2`), and the auto-closing `play.bat`. Use [README.md](README.md), [README.en.md](README.en.md) and [docs/MAINTENANCE.md](docs/MAINTENANCE.md) for the current feature set, commands and verification; the extraction/install steps below remain valid.
 
 This archive is a **source-only snapshot** for continuing development on another device. It contains the complete application source, automated tests, verification scripts, documentation screenshots and the external reference material.
 
@@ -24,7 +24,7 @@ npm ci
 npm run dev
 # Open the printed URL, normally http://127.0.0.1:5173/
 
-npm test              # unit tests: currently 106 tests
+npm test              # unit tests: currently 107 tests
 npx tsc --noEmit      # TypeScript check
 npm run build         # production build into dist/
 npm run preview       # preview dist/, normally http://127.0.0.1:4173/
@@ -38,7 +38,7 @@ On Windows you can also double-click `play.bat`. On macOS/Linux use the npm comm
 - Modern health, random battle power, damage, own-half camp stacks/immunity, automatic retreat, full-round healing. Retreat threshold is **30%**; camp leave/attack gate remains **50%**.
 - Language-neutral upper-left badges on face-up pieces: ranked `9` Field Marshal … `1` Engineer; `B` Bomb, `M` Landmine, `F` Flag.
 - Bilingual UI: **English / 简体中文**, switchable with the `EN` / `中文` button on the home header and in-game topbar. Preference persists in `localStorage["luzhanqi-lang"]`; default is Chinese.
-- AI at three levels in a Web Worker, online man-vs-man rooms (Game01–Game99, nicknames, spectators), Classic/Modern rules, animation/audio, splash screen, randomized home field reel, `.lzq` / AC2 record replay, responsive layout (see the current READMEs for v1.7.1 details).
+- AI at three levels in a Web Worker, online man-vs-man rooms (Game01–Game99, nicknames, spectators), Classic/Modern rules, animation/audio, splash screen, randomized home field reel, `.lzq` / AC2 record replay, responsive layout (see the current READMEs for v1.7.2 details).
 - Documentation: `README.md`, `README.en.md`, `docs/MAINTENANCE.md`, `docs/screenshots/`, plus in-app field manual in both languages.
 - Reference material: `Reference/` (`军种2.md`, `军种.md`, rules DOCX, board diagrams, piece icon PNGs; see `Reference/CREDITS.md` for licences).
 
@@ -78,7 +78,7 @@ All source, styles, HTML, public favicon, tests, scripts, docs screenshots, refe
 ## 7. Last verified state (snapshot)
 
 - `npx tsc --noEmit` passed
-- `npm test` — **106/106 passed**
+- `npm test` — **107/107 passed**
 - `npm run build` passed
 - `npm run verify:ui`, `npm run verify:modern`, `npm run verify:language` and `scripts/verify-prod.mjs` passed on the source snapshot
 - UI languages: English and 简体中文; default 简体中文

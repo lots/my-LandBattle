@@ -333,9 +333,10 @@
 {
   "format": "lzq-modern-sidecar/1",
   "ruleset": "modern",
+  "revealOnCombat": true,
   "mode": "ai-vs-ai",
   "authoritative": true,
-  "createdAt": "2026-12-25T07:39:54.883Z",
+  "createdAt": "2026-12-26T08:05:34.588Z",
   "players": {
     "red": {
       "name": "Recruit AI Red",

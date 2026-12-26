@@ -22,7 +22,7 @@ const ambient = new AmbientField();
 ambient.mount();
 const app = new App();
 const sample = new URLSearchParams(window.location.search).get('sample');
-if (sample === 'classic' || sample === 'modern') {
+if (sample === 'classic' || sample === 'modern' || sample === 'classic-2' || sample === 'modern-2') {
   skipSplash();
   void app.openSampleRecord(sample);
 } else {

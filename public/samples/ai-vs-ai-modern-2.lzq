@@ -1,0 +1,3498 @@
+(
+;INFO[1.0]PA[Recruit AI Red]PB[Recruit AI Blue]TL[0]SL[160]
+;AA[hhfbgekhcigaekijdfgicjjld]
+;AB[ilfjjcgdijehkegcdghkihbfa]
+;MA[I4H3]RA[3]FB[00]
+;MB[B0C1]RB[3]FA[00]
+;MA[I0H1]RA[3]FB[00]
+;MB[D4E3]RB[3]FA[00]
+;MA[G2F2]RA[3]FB[00]
+;MB[F2G2]RB[3]FA[00]
+;MA[K1J1]RA[3]FB[00]
+;MB[F2G2]RB[3]FA[00]
+;MA[G3F3]RA[3]FB[00]
+;MB[D0E1]RB[3]FA[00]
+;MA[J2I2]RA[3]FB[00]
+;MB[B2C3]RB[3]FA[00]
+;MA[G0F0]RA[3]FB[00]
+;MB[F2G2]RB[1]FA[00]
+;MA[G3G2]RA[3]FB[00]
+;MB[C2D2]RB[3]FA[00]
+;MA[H1G2]RA[3]FB[00]
+;MB[F4G4]RB[3]FA[00]
+;MA[H2G2]RA[2]FB[00]
+;MB[C0D0]RB[3]FA[00]
+;MA[G1F1]RA[3]FB[00]
+;MB[C4D4]RB[3]FA[00]
+;MA[K4J3]RA[3]FB[00]
+;MB[A2B2]RB[3]FA[00]
+;MA[G3F3]RA[3]FB[00]
+;MB[F3G3]RB[3]FA[00]
+;MA[L4K4]RA[3]FB[00]
+;MB[B2C2]RB[3]FA[00]
+;MA[J0I0]RA[3]FB[00]
+;MB[F4G4]RB[3]FA[00]
+;MA[G3F3]RA[3]FB[00]
+;MB[F4G4]RB[3]FA[00]
+;MA[H3G4]RA[3]FB[00]
+;MB[E4F4]RB[3]FA[00]
+;MA[G3G4]RA[3]FB[00]
+;MB[F3G3]RB[3]FA[00]
+;MA[G3F3]RA[3]FB[00]
+;MB[A0B0]RB[3]FA[00]
+;MA[K2J2]RA[3]FB[00]
+;MB[G4G3]RB[3]FA[00]
+;MA[H3G4]RA[3]FB[00]
+;MB[D4E4]RB[3]FA[00]
+;MA[H3G4]RA[3]FB[00]
+;MB[G4G3]RB[3]FA[00]
+;MA[G3F3]RA[3]FB[00]
+;MB[G4H4]RB[3]FA[00]
+;MA[H3G4]RA[3]FB[00]
+;MB[G4H4]RB[3]FA[00]
+;MA[H3G4]RA[3]FB[00]
+;MB[F3G3]RB[3]FA[00]
+;MA[G3G4]RA[3]FB[00]
+;MB[B0C0]RB[3]FA[00]
+;MA[H4G4]RA[3]FB[00]
+;MB[G4G3]RB[3]FA[00]
+;MA[H3G3]RA[3]FB[00]
+;MB[F1G1]RB[3]FA[00]
+;MA[G3F3]RA[3]FB[00]
+;MB[F4G4]RB[3]FA[00]
+;MA[F3F1]RA[3]FB[00]
+;MB[E4F4]RB[3]FA[00]
+;MA[H4G4]RA[2]FB[00]
+;MB[F4F3]RB[2]FA[L3]
+;MA[J4B4]RA[1]FB[00]
+;MB[C3B4]RB[3]FA[L3]
+;MA[B4B3]RA[3]FB[00]
+;MB[C3B4]RB[3]FA[L3]
+;MA[K4C4]RA[3]FB[00]
+;MB[C3B4]RB[3]FA[L3]
+;MA[B4A4]RA[1]FB[00]
+;MB[C3C4]RB[3]FA[L3]
+;MA[A4A3]RA[1]FB[00]
+;MB[B3C4]RB[3]FA[L3]
+;MA[C4B4]RA[3]FB[00]
+;MB[C3B4]RB[3]FA[L3]
+;MA[B4B3]RA[3]FB[00]
+;MB[C3B4]RB[3]FA[L3]
+;MA[G0F0]RA[3]FB[00]
+;MB[E2F2]RB[3]FA[L3]
+;MA[G1F1]RA[3]FB[00]
+;MB[B1B2]RB[3]FA[L3]
+;MA[B4A4]RA[3]FB[00]
+;MB[B3J4]RB[3]FA[L3]
+;MA[K3K1]RA[3]FB[00]
+;MB[J4K1]RB[3]FA[L3]
+;MA[J3J4]RA[3]FB[00]
+;MB[J4K3]RB[3]FA[L3]
+;MA[K1K3]RA[3]FB[00]
+;MB[K3L3]RB[1]FA[L3]
+;EA[0]EB[1]
+)
+--- LZQ-MODERN-SIDECAR v1 ---
+{
+  "format": "lzq-modern-sidecar/1",
+  "ruleset": "modern",
+  "revealOnCombat": true,
+  "mode": "ai-vs-ai",
+  "authoritative": true,
+  "createdAt": "2026-12-26T08:05:43.488Z",
+  "players": {
+    "red": {
+      "name": "Recruit AI Red",
+      "difficulty": "recruit"
+    },
+    "blue": {
+      "name": "Recruit AI Blue",
+      "difficulty": "recruit"
+    }
+  },
+  "ac2Projection": {
+    "resultCodes": {
+      "0": "mover removed from board",
+      "1": "defender removed, mover survives",
+      "2": "both removed",
+      "3": "neither removed (quiet, damage-only, tie without death, or retreat)"
+    },
+    "note": "RA/RB are an occupancy-only AC2 projection. The following JSON events are authoritative for Modern Rules."
+  },
+  "status": "over",
+  "result": {
+    "winner": "blue",
+    "reason": "flag",
+    "plies": 88
+  },
+  "alive": {
+    "red": 20,
+    "blue": 19
+  },
+  "seeds": {
+    "setup": 20261227,
+    "ai": 2667729106,
+    "battle": 2267083734
+  },
+  "events": [
+    {
+      "ply": 1,
+      "side": "red",
+      "from": "I4",
+      "to": "H3",
+      "pieceId": "red-44",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 2,
+      "side": "blue",
+      "from": "B0",
+      "to": "C1",
+      "pieceId": "blue-5",
+      "attacker": {
+        "kind": "division",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 3,
+      "side": "red",
+      "from": "I0",
+      "to": "H1",
+      "pieceId": "red-40",
+      "attacker": {
+        "kind": "division",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 4,
+      "side": "blue",
+      "from": "D4",
+      "to": "E3",
+      "pieceId": "blue-19",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 5,
+      "side": "red",
+      "from": "G2",
+      "to": "F2",
+      "pieceId": "red-32",
+      "attacker": {
+        "kind": "battalion",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-27",
+        "kind": "army",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-32",
+          "side": "red",
+          "kind": "battalion"
+        },
+        {
+          "pieceId": "blue-27",
+          "side": "blue",
+          "kind": "army"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.0282376604154706,
+        "defenderRoll": 0.6380852123256773,
+        "damageRoll": 0.7284443723037839,
+        "attackerBattlePower": 1.41188302077353,
+        "defenderBattlePower": 57.427669109310955,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 41,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 59,
+        "defenderHealthAfter": 100,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 6,
+      "side": "blue",
+      "from": "F2",
+      "to": "G2",
+      "pieceId": "blue-27",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-32",
+        "kind": "battalion",
+        "healthBefore": 59
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.3360568778589368,
+        "defenderRoll": 0.9062820982653648,
+        "damageRoll": 0.7051694681867957,
+        "attackerBattlePower": 30.24511900730431,
+        "defenderBattlePower": 26.73532189882826,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 59,
+        "attackerDamage": 0,
+        "defenderDamage": 2,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 57,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 7,
+      "side": "red",
+      "from": "K1",
+      "to": "J1",
+      "pieceId": "red-51",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 8,
+      "side": "blue",
+      "from": "F2",
+      "to": "G2",
+      "pieceId": "blue-27",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-32",
+        "kind": "battalion",
+        "healthBefore": 57
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.5453823504503816,
+        "defenderRoll": 0.8771733066532761,
+        "damageRoll": 0.7518386531155556,
+        "attackerBattlePower": 49.08441154053435,
+        "defenderBattlePower": 24.999439239618365,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 57,
+        "attackerDamage": 0,
+        "defenderDamage": 18,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 39,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 9,
+      "side": "red",
+      "from": "G3",
+      "to": "F3",
+      "pieceId": "red-33",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-28",
+        "kind": "battalion",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "kind": "army"
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "kind": "battalion"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.085383819648996,
+        "defenderRoll": 0.4426125204190612,
+        "damageRoll": 0.6800513188354671,
+        "attackerBattlePower": 7.68454376840964,
+        "defenderBattlePower": 22.13062602095306,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 10,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 90,
+        "defenderHealthAfter": 100,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 10,
+      "side": "blue",
+      "from": "D0",
+      "to": "E1",
+      "pieceId": "blue-15",
+      "attacker": {
+        "kind": "regiment",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 11,
+      "side": "red",
+      "from": "J2",
+      "to": "I2",
+      "pieceId": "red-47",
+      "attacker": {
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 12,
+      "side": "blue",
+      "from": "B2",
+      "to": "C3",
+      "pieceId": "blue-7",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 13,
+      "side": "red",
+      "from": "G0",
+      "to": "F0",
+      "pieceId": "red-30",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-25",
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-30",
+          "side": "red",
+          "kind": "platoon"
+        },
+        {
+          "pieceId": "blue-25",
+          "side": "blue",
+          "kind": "engineer"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.1809895639307797,
+        "defenderRoll": 0.7493636605795473,
+        "damageRoll": 0.6347949802875519,
+        "attackerBattlePower": 5.429686917923391,
+        "defenderBattlePower": 14.987273211590946,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 6,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 94,
+        "defenderHealthAfter": 100,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 14,
+      "side": "blue",
+      "from": "F2",
+      "to": "G2",
+      "pieceId": "blue-27",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-32",
+        "kind": "battalion",
+        "healthBefore": 39
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 1,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.9827326775994152,
+        "defenderRoll": 0.22286228695884347,
+        "damageRoll": 0.8674980530049652,
+        "attackerBattlePower": 88.44594098394737,
+        "defenderBattlePower": 4.345814595697448,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 39,
+        "attackerDamage": 0,
+        "defenderDamage": 39,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 0,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": true,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": true
+      },
+      "healed": []
+    },
+    {
+      "ply": 15,
+      "side": "red",
+      "from": "G3",
+      "to": "G2",
+      "pieceId": "red-33",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 90
+      },
+      "defender": {
+        "pieceId": "blue-27",
+        "kind": "army",
+        "healthBefore": 100
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.5183508528862149,
+        "defenderRoll": 0.3969311125110835,
+        "damageRoll": 0.8356362928170711,
+        "attackerBattlePower": 41.9864190837834,
+        "defenderBattlePower": 35.72380012599751,
+        "attackerHealthBefore": 90,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 0,
+        "defenderDamage": 5,
+        "attackerHealthAfter": 90,
+        "defenderHealthAfter": 95,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 16,
+      "side": "blue",
+      "from": "C2",
+      "to": "D2",
+      "pieceId": "blue-12",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 17,
+      "side": "red",
+      "from": "H1",
+      "to": "G2",
+      "pieceId": "red-40",
+      "attacker": {
+        "kind": "division",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-27",
+        "kind": "army",
+        "healthBefore": 95
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-40",
+          "side": "red",
+          "kind": "division"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.7663183973636478,
+        "defenderRoll": 0.5956177359912544,
+        "damageRoll": 0.15109672280959785,
+        "attackerBattlePower": 61.305471789091825,
+        "defenderBattlePower": 50.925316427252255,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 95,
+        "attackerDamage": 0,
+        "defenderDamage": 2,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 93,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 18,
+      "side": "blue",
+      "from": "F4",
+      "to": "G4",
+      "pieceId": "blue-29",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-34",
+        "kind": "company",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "kind": "commander"
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "kind": "company"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.05111192399635911,
+        "defenderRoll": 0.17453105025924742,
+        "damageRoll": 0.0688894665800035,
+        "attackerBattlePower": 5.111192399635911,
+        "defenderBattlePower": 6.981242010369897,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 1,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 99,
+        "defenderHealthAfter": 100,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 19,
+      "side": "red",
+      "from": "H2",
+      "to": "G2",
+      "pieceId": "red-37",
+      "attacker": {
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "defender": {
+        "pieceId": "blue-27",
+        "kind": "army",
+        "healthBefore": 93
+      },
+      "result": "bothDie",
+      "ac2Outcome": 2,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-37",
+          "side": "red",
+          "kind": "bomb"
+        }
+      ],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 20,
+      "side": "blue",
+      "from": "C0",
+      "to": "D0",
+      "pieceId": "blue-10",
+      "attacker": {
+        "kind": "regiment",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 21,
+      "side": "red",
+      "from": "G1",
+      "to": "F1",
+      "pieceId": "red-31",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-26",
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-31",
+          "side": "red",
+          "kind": "platoon"
+        },
+        {
+          "pieceId": "blue-26",
+          "side": "blue",
+          "kind": "platoon"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.5840485342778265,
+        "defenderRoll": 0.36197297531180084,
+        "damageRoll": 0.7877739991527051,
+        "attackerBattlePower": 17.521456028334796,
+        "defenderBattlePower": 10.859189259354025,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 0,
+        "defenderDamage": 5,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 95,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 22,
+      "side": "blue",
+      "from": "C4",
+      "to": "D4",
+      "pieceId": "blue-14",
+      "attacker": {
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 23,
+      "side": "red",
+      "from": "K4",
+      "to": "J3",
+      "pieceId": "red-54",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 24,
+      "side": "blue",
+      "from": "A2",
+      "to": "B2",
+      "pieceId": "blue-2",
+      "attacker": {
+        "kind": "battalion",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 25,
+      "side": "red",
+      "from": "G3",
+      "to": "F3",
+      "pieceId": "red-33",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 90
+      },
+      "defender": {
+        "pieceId": "blue-28",
+        "kind": "battalion",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.1587904787156731,
+        "defenderRoll": 0.6940143133979291,
+        "damageRoll": 0.9189951154403389,
+        "attackerBattlePower": 12.86202877596952,
+        "defenderBattlePower": 34.700715669896454,
+        "attackerHealthBefore": 90,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 20,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 70,
+        "defenderHealthAfter": 100,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 26,
+      "side": "blue",
+      "from": "F3",
+      "to": "G3",
+      "pieceId": "blue-28",
+      "attacker": {
+        "kind": "battalion",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-33",
+        "kind": "army",
+        "healthBefore": 70
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.1321870090905577,
+        "defenderRoll": 0.9088238258846104,
+        "damageRoll": 0.7704129470512271,
+        "attackerBattlePower": 6.609350454527885,
+        "defenderBattlePower": 57.25590103073045,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 70,
+        "attackerDamage": 39,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 61,
+        "defenderHealthAfter": 70,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 27,
+      "side": "red",
+      "from": "L4",
+      "to": "K4",
+      "pieceId": "red-59",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 28,
+      "side": "blue",
+      "from": "B2",
+      "to": "C2",
+      "pieceId": "blue-2",
+      "attacker": {
+        "kind": "battalion",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 29,
+      "side": "red",
+      "from": "J0",
+      "to": "I0",
+      "pieceId": "red-45",
+      "attacker": {
+        "kind": "regiment",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 30,
+      "side": "blue",
+      "from": "F4",
+      "to": "G4",
+      "pieceId": "blue-29",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 99
+      },
+      "defender": {
+        "pieceId": "red-34",
+        "kind": "company",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.3742250835057348,
+        "defenderRoll": 0.9465997652150691,
+        "damageRoll": 0.13754007080569863,
+        "attackerBattlePower": 37.048283267067745,
+        "defenderBattlePower": 37.86399060860276,
+        "attackerHealthBefore": 99,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 1,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 98,
+        "defenderHealthAfter": 100,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 31,
+      "side": "red",
+      "from": "G3",
+      "to": "F3",
+      "pieceId": "red-33",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 70
+      },
+      "defender": {
+        "pieceId": "blue-28",
+        "kind": "battalion",
+        "healthBefore": 61
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.613950519124046,
+        "defenderRoll": 0.7048910262528807,
+        "damageRoll": 0.2182228728197515,
+        "attackerBattlePower": 38.67888270481489,
+        "defenderBattlePower": 21.49917630071286,
+        "attackerHealthBefore": 70,
+        "defenderHealthBefore": 61,
+        "attackerDamage": 0,
+        "defenderDamage": 4,
+        "attackerHealthAfter": 70,
+        "defenderHealthAfter": 57,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 32,
+      "side": "blue",
+      "from": "F4",
+      "to": "G4",
+      "pieceId": "blue-29",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 98
+      },
+      "defender": {
+        "pieceId": "red-34",
+        "kind": "company",
+        "healthBefore": 100
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.8958523832261562,
+        "defenderRoll": 0.24456886015832424,
+        "damageRoll": 0.9287025551311672,
+        "attackerBattlePower": 87.79353355616331,
+        "defenderBattlePower": 9.78275440633297,
+        "attackerHealthBefore": 98,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 0,
+        "defenderDamage": 72,
+        "attackerHealthAfter": 98,
+        "defenderHealthAfter": 28,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": 38,
+        "attackerAdvanced": true
+      },
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 28,
+          "after": 33
+        }
+      ]
+    },
+    {
+      "ply": 33,
+      "side": "red",
+      "from": "H3",
+      "to": "G4",
+      "pieceId": "red-44",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 98
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-44",
+          "side": "red",
+          "kind": "commander"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.14760583150200546,
+        "defenderRoll": 0.6344865646678954,
+        "damageRoll": 0.27166084572672844,
+        "attackerBattlePower": 14.760583150200546,
+        "defenderBattlePower": 62.17968333745375,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 98,
+        "attackerDamage": 13,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 87,
+        "defenderHealthAfter": 98,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 34,
+      "side": "blue",
+      "from": "E4",
+      "to": "F4",
+      "pieceId": "blue-24",
+      "attacker": {
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 33,
+          "after": 38
+        },
+        {
+          "pieceId": "red-44",
+          "side": "red",
+          "cell": 38,
+          "before": 87,
+          "after": 92
+        }
+      ]
+    },
+    {
+      "ply": 35,
+      "side": "red",
+      "from": "G3",
+      "to": "G4",
+      "pieceId": "red-33",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 70
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 98
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.23952015512622893,
+        "defenderRoll": 0.42167192162014544,
+        "damageRoll": 0.7928855842910707,
+        "attackerBattlePower": 15.08976977295242,
+        "defenderBattlePower": 41.32384831877425,
+        "attackerHealthBefore": 70,
+        "defenderHealthBefore": 98,
+        "attackerDamage": 21,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 49,
+        "defenderHealthAfter": 98,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 36,
+      "side": "blue",
+      "from": "F3",
+      "to": "G3",
+      "pieceId": "blue-28",
+      "attacker": {
+        "kind": "battalion",
+        "healthBefore": 57
+      },
+      "defender": {
+        "pieceId": "red-33",
+        "kind": "army",
+        "healthBefore": 49
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.29727865383028984,
+        "defenderRoll": 0.9481533679645509,
+        "damageRoll": 0.5906961916480213,
+        "attackerBattlePower": 8.472441634163259,
+        "defenderBattlePower": 41.813563527236695,
+        "attackerHealthBefore": 57,
+        "defenderHealthBefore": 49,
+        "attackerDamage": 20,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 37,
+        "defenderHealthAfter": 49,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 38,
+          "after": 43
+        },
+        {
+          "pieceId": "red-44",
+          "side": "red",
+          "cell": 38,
+          "before": 92,
+          "after": 97
+        }
+      ]
+    },
+    {
+      "ply": 37,
+      "side": "red",
+      "from": "G3",
+      "to": "F3",
+      "pieceId": "red-33",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 49
+      },
+      "defender": {
+        "pieceId": "blue-28",
+        "kind": "battalion",
+        "healthBefore": 37
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.41918411292135715,
+        "defenderRoll": 0.6515571640338749,
+        "damageRoll": 0.6706915113609284,
+        "attackerBattlePower": 18.486019379831852,
+        "defenderBattlePower": 12.053807534626685,
+        "attackerHealthBefore": 49,
+        "defenderHealthBefore": 37,
+        "attackerDamage": 0,
+        "defenderDamage": 4,
+        "attackerHealthAfter": 49,
+        "defenderHealthAfter": 33,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 38,
+      "side": "blue",
+      "from": "A0",
+      "to": "B0",
+      "pieceId": "blue-0",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 43,
+          "after": 48
+        },
+        {
+          "pieceId": "red-44",
+          "side": "red",
+          "cell": 38,
+          "before": 97,
+          "after": 100
+        }
+      ]
+    },
+    {
+      "ply": 39,
+      "side": "red",
+      "from": "K2",
+      "to": "J2",
+      "pieceId": "red-52",
+      "attacker": {
+        "kind": "battalion",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 40,
+      "side": "blue",
+      "from": "G4",
+      "to": "G3",
+      "pieceId": "blue-29",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 98
+      },
+      "defender": {
+        "pieceId": "red-33",
+        "kind": "army",
+        "healthBefore": 49
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.15539552294649184,
+        "defenderRoll": 0.7131196651607752,
+        "damageRoll": 0.5897136894054711,
+        "attackerBattlePower": 15.2287612487562,
+        "defenderBattlePower": 31.448577233590186,
+        "attackerHealthBefore": 98,
+        "defenderHealthBefore": 49,
+        "attackerDamage": 10,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 88,
+        "defenderHealthAfter": 49,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 48,
+          "after": 53
+        }
+      ]
+    },
+    {
+      "ply": 41,
+      "side": "red",
+      "from": "H3",
+      "to": "G4",
+      "pieceId": "red-44",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 88
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.946112935198471,
+        "defenderRoll": 0.30167511641047895,
+        "damageRoll": 0.35128710651770234,
+        "attackerBattlePower": 94.6112935198471,
+        "defenderBattlePower": 26.547410244122148,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 88,
+        "attackerDamage": 0,
+        "defenderDamage": 24,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 64,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 42,
+      "side": "blue",
+      "from": "D4",
+      "to": "E4",
+      "pieceId": "blue-14",
+      "attacker": {
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 53,
+          "after": 58
+        }
+      ]
+    },
+    {
+      "ply": 43,
+      "side": "red",
+      "from": "H3",
+      "to": "G4",
+      "pieceId": "red-34",
+      "attacker": {
+        "kind": "company",
+        "healthBefore": 58
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 64
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.7235635893885046,
+        "defenderRoll": 0.5773909450508654,
+        "damageRoll": 0.774994088569656,
+        "attackerBattlePower": 16.786675273813305,
+        "defenderBattlePower": 36.953020483255386,
+        "attackerHealthBefore": 58,
+        "defenderHealthBefore": 64,
+        "attackerDamage": 16,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 42,
+        "defenderHealthAfter": 64,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 44,
+      "side": "blue",
+      "from": "G4",
+      "to": "G3",
+      "pieceId": "blue-29",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 64
+      },
+      "defender": {
+        "pieceId": "red-33",
+        "kind": "army",
+        "healthBefore": 49
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.886417925124988,
+        "defenderRoll": 0.3946524588391185,
+        "damageRoll": 0.27950970036908984,
+        "attackerBattlePower": 56.73074720799923,
+        "defenderBattlePower": 17.404173434805127,
+        "attackerHealthBefore": 64,
+        "defenderHealthBefore": 49,
+        "attackerDamage": 0,
+        "defenderDamage": 11,
+        "attackerHealthAfter": 64,
+        "defenderHealthAfter": 38,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 42,
+          "after": 47
+        }
+      ]
+    },
+    {
+      "ply": 45,
+      "side": "red",
+      "from": "G3",
+      "to": "F3",
+      "pieceId": "red-33",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 38
+      },
+      "defender": {
+        "pieceId": "blue-28",
+        "kind": "battalion",
+        "healthBefore": 33
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.2979801103938371,
+        "defenderRoll": 0.6788176666013896,
+        "damageRoll": 0.544839491834864,
+        "attackerBattlePower": 10.19091977546923,
+        "defenderBattlePower": 11.20049149892293,
+        "attackerHealthBefore": 38,
+        "defenderHealthBefore": 33,
+        "attackerDamage": 1,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 37,
+        "defenderHealthAfter": 33,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 46,
+      "side": "blue",
+      "from": "G4",
+      "to": "H4",
+      "pieceId": "blue-29",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 64
+      },
+      "defender": {
+        "pieceId": "red-39",
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-39",
+          "side": "red",
+          "kind": "platoon"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.2156937592662871,
+        "defenderRoll": 0.9163288159761578,
+        "damageRoll": 0.2153094590175897,
+        "attackerBattlePower": 13.804400593042374,
+        "defenderBattlePower": 27.489864479284734,
+        "attackerHealthBefore": 64,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 3,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 61,
+        "defenderHealthAfter": 100,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 47,
+          "after": 52
+        }
+      ]
+    },
+    {
+      "ply": 47,
+      "side": "red",
+      "from": "H3",
+      "to": "G4",
+      "pieceId": "red-44",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 61
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.3557507221121341,
+        "defenderRoll": 0.15079204179346561,
+        "damageRoll": 0.8883688428904861,
+        "attackerBattlePower": 35.57507221121341,
+        "defenderBattlePower": 9.198314549401402,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 61,
+        "attackerDamage": 0,
+        "defenderDamage": 23,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 38,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 48,
+      "side": "blue",
+      "from": "G4",
+      "to": "H4",
+      "pieceId": "blue-29",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 38
+      },
+      "defender": {
+        "pieceId": "red-39",
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.5814151491504163,
+        "defenderRoll": 0.8442635445389897,
+        "damageRoll": 0.1759141320362687,
+        "attackerBattlePower": 22.093775667715818,
+        "defenderBattlePower": 25.32790633616969,
+        "attackerHealthBefore": 38,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 1,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 37,
+        "defenderHealthAfter": 100,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 52,
+          "after": 57
+        }
+      ]
+    },
+    {
+      "ply": 49,
+      "side": "red",
+      "from": "H3",
+      "to": "G4",
+      "pieceId": "red-34",
+      "attacker": {
+        "kind": "company",
+        "healthBefore": 57
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 37
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.2958361722994596,
+        "defenderRoll": 0.8381758925970644,
+        "damageRoll": 0.7761489113327116,
+        "attackerBattlePower": 6.7450647284276775,
+        "defenderBattlePower": 31.012508026091382,
+        "attackerHealthBefore": 57,
+        "defenderHealthBefore": 37,
+        "attackerDamage": 19,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 38,
+        "defenderHealthAfter": 37,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 50,
+      "side": "blue",
+      "from": "F3",
+      "to": "G3",
+      "pieceId": "blue-28",
+      "attacker": {
+        "kind": "battalion",
+        "healthBefore": 33
+      },
+      "defender": {
+        "pieceId": "red-33",
+        "kind": "army",
+        "healthBefore": 37
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.7125215013511479,
+        "defenderRoll": 0.5499315608758479,
+        "damageRoll": 0.46227417583577335,
+        "attackerBattlePower": 11.75660477229394,
+        "defenderBattlePower": 18.312720977165736,
+        "attackerHealthBefore": 33,
+        "defenderHealthBefore": 37,
+        "attackerDamage": 3,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 30,
+        "defenderHealthAfter": 37,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 38,
+          "after": 43
+        }
+      ]
+    },
+    {
+      "ply": 51,
+      "side": "red",
+      "from": "G3",
+      "to": "G4",
+      "pieceId": "red-33",
+      "attacker": {
+        "kind": "army",
+        "healthBefore": 37
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 37
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.431369221303612,
+        "defenderRoll": 0.7481380745302886,
+        "damageRoll": 0.6100722311530262,
+        "attackerBattlePower": 14.364595069410278,
+        "defenderBattlePower": 27.681108757620677,
+        "attackerHealthBefore": 37,
+        "defenderHealthBefore": 37,
+        "attackerDamage": 8,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 29,
+        "defenderHealthAfter": 37,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 52,
+      "side": "blue",
+      "from": "B0",
+      "to": "C0",
+      "pieceId": "blue-0",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 43,
+          "after": 48
+        }
+      ]
+    },
+    {
+      "ply": 53,
+      "side": "red",
+      "from": "H4",
+      "to": "G4",
+      "pieceId": "red-39",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 37
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.33880004985257983,
+        "defenderRoll": 0.5978752644732594,
+        "damageRoll": 0.8736852221190929,
+        "attackerBattlePower": 10.164001495577395,
+        "defenderBattlePower": 22.1213847855106,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 37,
+        "attackerDamage": 10,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 90,
+        "defenderHealthAfter": 37,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 54,
+      "side": "blue",
+      "from": "G4",
+      "to": "G3",
+      "pieceId": "blue-29",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 37
+      },
+      "defender": {
+        "pieceId": "red-33",
+        "kind": "army",
+        "healthBefore": 29
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.9262757378164679,
+        "defenderRoll": 0.4452306085731834,
+        "damageRoll": 0.9329213364981115,
+        "attackerBattlePower": 34.27220229920931,
+        "defenderBattlePower": 11.620518883760086,
+        "attackerHealthBefore": 37,
+        "defenderHealthBefore": 29,
+        "attackerDamage": 0,
+        "defenderDamage": 21,
+        "attackerHealthAfter": 37,
+        "defenderHealthAfter": 8,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": 38,
+        "attackerAdvanced": true
+      },
+      "healed": [
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 48,
+          "after": 53
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 8,
+          "after": 13
+        }
+      ]
+    },
+    {
+      "ply": 55,
+      "side": "red",
+      "from": "H3",
+      "to": "G3",
+      "pieceId": "red-44",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-29",
+        "kind": "commander",
+        "healthBefore": 37
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.7657890501432121,
+        "defenderRoll": 0.4655338190495968,
+        "damageRoll": 0.22017919877544045,
+        "attackerBattlePower": 76.57890501432121,
+        "defenderBattlePower": 17.22475130483508,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 37,
+        "attackerDamage": 0,
+        "defenderDamage": 13,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 24,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": 23,
+        "attackerAdvanced": true
+      },
+      "healed": []
+    },
+    {
+      "ply": 56,
+      "side": "blue",
+      "from": "F1",
+      "to": "G1",
+      "pieceId": "blue-26",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 95
+      },
+      "defender": {
+        "pieceId": "red-31",
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.9695822428911924,
+        "defenderRoll": 0.2469960313756019,
+        "damageRoll": 0.15460459818132222,
+        "attackerBattlePower": 27.633093922398984,
+        "defenderBattlePower": 7.409880941268057,
+        "attackerHealthBefore": 95,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 0,
+        "defenderDamage": 3,
+        "attackerHealthAfter": 95,
+        "defenderHealthAfter": 97,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 24,
+          "after": 29
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 53,
+          "after": 58
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 13,
+          "after": 18
+        }
+      ]
+    },
+    {
+      "ply": 57,
+      "side": "red",
+      "from": "G3",
+      "to": "F3",
+      "pieceId": "red-44",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-28",
+        "kind": "battalion",
+        "healthBefore": 30
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.2725173747166991,
+        "defenderRoll": 0.740867217304185,
+        "damageRoll": 0.8885537162423134,
+        "attackerBattlePower": 27.251737471669912,
+        "defenderBattlePower": 11.113008259562775,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 30,
+        "attackerDamage": 0,
+        "defenderDamage": 14,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 16,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": 23,
+        "attackerAdvanced": true
+      },
+      "healed": []
+    },
+    {
+      "ply": 58,
+      "side": "blue",
+      "from": "F4",
+      "to": "G4",
+      "pieceId": "blue-24",
+      "attacker": {
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 29,
+          "after": 34
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 16,
+          "after": 21
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 58,
+          "after": 63
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 18,
+          "after": 23
+        }
+      ]
+    },
+    {
+      "ply": 59,
+      "side": "red",
+      "from": "F3",
+      "to": "F1",
+      "pieceId": "red-44",
+      "attacker": {
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-26",
+        "kind": "platoon",
+        "healthBefore": 95
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.8843278624117374,
+        "defenderRoll": 0.2966061474289745,
+        "damageRoll": 0.09746115328744054,
+        "attackerBattlePower": 88.43278624117374,
+        "defenderBattlePower": 8.453275201725774,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 95,
+        "attackerDamage": 0,
+        "defenderDamage": 8,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 87,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 60,
+      "side": "blue",
+      "from": "E4",
+      "to": "F4",
+      "pieceId": "blue-14",
+      "attacker": {
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 34,
+          "after": 39
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 21,
+          "after": 26
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 63,
+          "after": 68
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 23,
+          "after": 28
+        }
+      ]
+    },
+    {
+      "ply": 61,
+      "side": "red",
+      "from": "H4",
+      "to": "G4",
+      "pieceId": "red-39",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 90
+      },
+      "defender": {
+        "pieceId": "blue-24",
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "result": "bothDie",
+      "ac2Outcome": 2,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "blue-24",
+          "side": "blue",
+          "kind": "bomb"
+        }
+      ],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 62,
+      "side": "blue",
+      "from": "F4",
+      "to": "F3",
+      "pieceId": "blue-14",
+      "attacker": {
+        "kind": "bomb",
+        "healthBefore": null
+      },
+      "defender": {
+        "pieceId": "red-44",
+        "kind": "commander",
+        "healthBefore": 100
+      },
+      "result": "bothDie",
+      "ac2Outcome": 2,
+      "commandersLost": [
+        "red"
+      ],
+      "revealed": [
+        {
+          "pieceId": "blue-14",
+          "side": "blue",
+          "kind": "bomb"
+        },
+        {
+          "pieceId": "red-58",
+          "side": "red",
+          "kind": "flag"
+        }
+      ],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 39,
+          "after": 44
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 26,
+          "after": 31
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 68,
+          "after": 73
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 28,
+          "after": 33
+        }
+      ]
+    },
+    {
+      "ply": 63,
+      "side": "red",
+      "from": "J4",
+      "to": "B4",
+      "pieceId": "red-49",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-9",
+        "kind": "mine",
+        "healthBefore": null
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 1,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-49",
+          "side": "red",
+          "kind": "engineer"
+        },
+        {
+          "pieceId": "blue-9",
+          "side": "blue",
+          "kind": "mine"
+        }
+      ],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 64,
+      "side": "blue",
+      "from": "C3",
+      "to": "B4",
+      "pieceId": "blue-7",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-49",
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "blue-7",
+          "side": "blue",
+          "kind": "brigade"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.3425373979844153,
+        "defenderRoll": 0.7417013091035187,
+        "damageRoll": 0.6092982590198517,
+        "attackerBattlePower": 23.97761785890907,
+        "defenderBattlePower": 14.834026182070374,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 0,
+        "defenderDamage": 6,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 94,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 44,
+          "after": 49
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 31,
+          "after": 36
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 73,
+          "after": 78
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 33,
+          "after": 38
+        }
+      ]
+    },
+    {
+      "ply": 65,
+      "side": "red",
+      "from": "B4",
+      "to": "B3",
+      "pieceId": "red-49",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 94
+      },
+      "defender": {
+        "pieceId": "blue-8",
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "blue-8",
+          "side": "blue",
+          "kind": "engineer"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.275454418733716,
+        "defenderRoll": 0.9483003113418818,
+        "damageRoll": 0.5589165240526199,
+        "attackerBattlePower": 5.17854307219386,
+        "defenderBattlePower": 18.966006226837635,
+        "attackerHealthBefore": 94,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 8,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 86,
+        "defenderHealthAfter": 100,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 66,
+      "side": "blue",
+      "from": "C3",
+      "to": "B4",
+      "pieceId": "blue-7",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-49",
+        "kind": "engineer",
+        "healthBefore": 86
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.5154355461709201,
+        "defenderRoll": 0.30615233862772584,
+        "damageRoll": 0.39654025179333985,
+        "attackerBattlePower": 36.08048823196441,
+        "defenderBattlePower": 5.265820224396884,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 86,
+        "attackerDamage": 0,
+        "defenderDamage": 12,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 74,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 49,
+          "after": 54
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 36,
+          "after": 41
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 78,
+          "after": 83
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 38,
+          "after": 43
+        }
+      ]
+    },
+    {
+      "ply": 67,
+      "side": "red",
+      "from": "K4",
+      "to": "C4",
+      "pieceId": "red-59",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 68,
+      "side": "blue",
+      "from": "C3",
+      "to": "B4",
+      "pieceId": "blue-7",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-49",
+        "kind": "engineer",
+        "healthBefore": 74
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.8976863084826618,
+        "defenderRoll": 0.8130866521969438,
+        "damageRoll": 0.08540787268429995,
+        "attackerBattlePower": 62.83804159378633,
+        "defenderBattlePower": 12.033682452514768,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 74,
+        "attackerDamage": 0,
+        "defenderDamage": 4,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 70,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 54,
+          "after": 59
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 41,
+          "after": 46
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 83,
+          "after": 88
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 43,
+          "after": 48
+        }
+      ]
+    },
+    {
+      "ply": 69,
+      "side": "red",
+      "from": "B4",
+      "to": "A4",
+      "pieceId": "red-49",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 70
+      },
+      "defender": {
+        "pieceId": "blue-4",
+        "kind": "mine",
+        "healthBefore": null
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 1,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "blue-4",
+          "side": "blue",
+          "kind": "mine"
+        }
+      ],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 70,
+      "side": "blue",
+      "from": "C3",
+      "to": "C4",
+      "pieceId": "blue-7",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-59",
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-59",
+          "side": "red",
+          "kind": "brigade"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.6823131220880896,
+        "defenderRoll": 0.6454872009344399,
+        "damageRoll": 0.03332480555400252,
+        "attackerBattlePower": 47.76191854616627,
+        "defenderBattlePower": 45.18410406541079,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 0,
+        "defenderDamage": 1,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 99,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 59,
+          "after": 64
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 46,
+          "after": 51
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 88,
+          "after": 93
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 48,
+          "after": 53
+        }
+      ]
+    },
+    {
+      "ply": 71,
+      "side": "red",
+      "from": "A4",
+      "to": "A3",
+      "pieceId": "red-49",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 70
+      },
+      "defender": {
+        "pieceId": "blue-3",
+        "kind": "mine",
+        "healthBefore": null
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 1,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "blue-3",
+          "side": "blue",
+          "kind": "mine"
+        }
+      ],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 72,
+      "side": "blue",
+      "from": "B3",
+      "to": "C4",
+      "pieceId": "blue-8",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-59",
+        "kind": "brigade",
+        "healthBefore": 99
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.9047649272251874,
+        "defenderRoll": 0.936452443478629,
+        "damageRoll": 0.07620630436576903,
+        "attackerBattlePower": 18.09529854450375,
+        "defenderBattlePower": 64.89615433306899,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 99,
+        "attackerDamage": 4,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 96,
+        "defenderHealthAfter": 99,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 64,
+          "after": 69
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 51,
+          "after": 56
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 93,
+          "after": 98
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 53,
+          "after": 58
+        }
+      ]
+    },
+    {
+      "ply": 73,
+      "side": "red",
+      "from": "C4",
+      "to": "B4",
+      "pieceId": "red-59",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 99
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 74,
+      "side": "blue",
+      "from": "C3",
+      "to": "B4",
+      "pieceId": "blue-7",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-59",
+        "kind": "brigade",
+        "healthBefore": 99
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.9455455099232495,
+        "defenderRoll": 0.16024102084338665,
+        "damageRoll": 0.22490756353363395,
+        "attackerBattlePower": 66.18818569462746,
+        "defenderBattlePower": 11.104702744446694,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 99,
+        "attackerDamage": 0,
+        "defenderDamage": 12,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 87,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 69,
+          "after": 74
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 56,
+          "after": 61
+        },
+        {
+          "pieceId": "red-34",
+          "side": "red",
+          "cell": 38,
+          "before": 98,
+          "after": 100
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 58,
+          "after": 63
+        }
+      ]
+    },
+    {
+      "ply": 75,
+      "side": "red",
+      "from": "B4",
+      "to": "B3",
+      "pieceId": "red-59",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 87
+      },
+      "defender": {
+        "pieceId": "blue-8",
+        "kind": "engineer",
+        "healthBefore": 96
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.47783475066535175,
+        "defenderRoll": 0.16386677278205752,
+        "damageRoll": 0.4607669699471444,
+        "attackerBattlePower": 29.100136315519922,
+        "defenderBattlePower": 3.1462420374155045,
+        "attackerHealthBefore": 87,
+        "defenderHealthBefore": 96,
+        "attackerDamage": 0,
+        "defenderDamage": 12,
+        "attackerHealthAfter": 87,
+        "defenderHealthAfter": 84,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 76,
+      "side": "blue",
+      "from": "C3",
+      "to": "B4",
+      "pieceId": "blue-7",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "red-59",
+        "kind": "brigade",
+        "healthBefore": 87
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.9047120148316026,
+        "defenderRoll": 0.07218332961201668,
+        "damageRoll": 0.4823472641874105,
+        "attackerBattlePower": 63.32984103821218,
+        "defenderBattlePower": 4.395964773371816,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 87,
+        "attackerDamage": 0,
+        "defenderDamage": 28,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 59,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 74,
+          "after": 79
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 61,
+          "after": 66
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 63,
+          "after": 68
+        }
+      ]
+    },
+    {
+      "ply": 77,
+      "side": "red",
+      "from": "G0",
+      "to": "F0",
+      "pieceId": "red-30",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 94
+      },
+      "defender": {
+        "pieceId": "blue-25",
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.853911537444219,
+        "defenderRoll": 0.21160778612829745,
+        "damageRoll": 0.32858693739399314,
+        "attackerBattlePower": 24.080305355926974,
+        "defenderBattlePower": 4.232155722565949,
+        "attackerHealthBefore": 94,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 0,
+        "defenderDamage": 7,
+        "attackerHealthAfter": 94,
+        "defenderHealthAfter": 93,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 78,
+      "side": "blue",
+      "from": "E2",
+      "to": "F2",
+      "pieceId": "blue-22",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 79,
+          "after": 84
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 66,
+          "after": 71
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 68,
+          "after": 73
+        }
+      ]
+    },
+    {
+      "ply": 79,
+      "side": "red",
+      "from": "G1",
+      "to": "F1",
+      "pieceId": "red-31",
+      "attacker": {
+        "kind": "platoon",
+        "healthBefore": 97
+      },
+      "defender": {
+        "pieceId": "blue-26",
+        "kind": "platoon",
+        "healthBefore": 87
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.4847794594243169,
+        "defenderRoll": 0.17333339294418693,
+        "damageRoll": 0.26465257653035223,
+        "attackerBattlePower": 14.10708226924762,
+        "defenderBattlePower": 4.524001555843279,
+        "attackerHealthBefore": 97,
+        "defenderHealthBefore": 87,
+        "attackerDamage": 0,
+        "defenderDamage": 3,
+        "attackerHealthAfter": 97,
+        "defenderHealthAfter": 84,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 80,
+      "side": "blue",
+      "from": "B1",
+      "to": "B2",
+      "pieceId": "blue-6",
+      "attacker": {
+        "kind": "company",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 84,
+          "after": 89
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 71,
+          "after": 76
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 73,
+          "after": 78
+        }
+      ]
+    },
+    {
+      "ply": 81,
+      "side": "red",
+      "from": "B4",
+      "to": "A4",
+      "pieceId": "red-59",
+      "attacker": {
+        "kind": "brigade",
+        "healthBefore": 59
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 82,
+      "side": "blue",
+      "from": "B3",
+      "to": "J4",
+      "pieceId": "blue-8",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 84
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 89,
+          "after": 94
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 76,
+          "after": 81
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 78,
+          "after": 83
+        }
+      ]
+    },
+    {
+      "ply": 83,
+      "side": "red",
+      "from": "K3",
+      "to": "K1",
+      "pieceId": "red-53",
+      "attacker": {
+        "kind": "company",
+        "healthBefore": 100
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    },
+    {
+      "ply": 84,
+      "side": "blue",
+      "from": "J4",
+      "to": "K1",
+      "pieceId": "blue-8",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 84
+      },
+      "defender": {
+        "pieceId": "red-53",
+        "kind": "company",
+        "healthBefore": 100
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-53",
+          "side": "red",
+          "kind": "company"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.9952258309349418,
+        "defenderRoll": 0.5534462425857782,
+        "damageRoll": 0.33362887403927743,
+        "attackerBattlePower": 16.719793959707022,
+        "defenderBattlePower": 22.13784970343113,
+        "attackerHealthBefore": 84,
+        "defenderHealthBefore": 100,
+        "attackerDamage": 2,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 82,
+        "defenderHealthAfter": 100,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 94,
+          "after": 99
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 81,
+          "after": 86
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 83,
+          "after": 88
+        }
+      ]
+    },
+    {
+      "ply": 85,
+      "side": "red",
+      "from": "J3",
+      "to": "J4",
+      "pieceId": "red-54",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-8",
+        "kind": "engineer",
+        "healthBefore": 82
+      },
+      "result": "defenderWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [
+        {
+          "pieceId": "red-54",
+          "side": "red",
+          "kind": "engineer"
+        }
+      ],
+      "modern": {
+        "attackerRoll": 0.5942035550251603,
+        "defenderRoll": 0.75886046490632,
+        "damageRoll": 0.057057676604017615,
+        "attackerBattlePower": 11.884071100503206,
+        "defenderBattlePower": 12.445311624463647,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 82,
+        "attackerDamage": 1,
+        "defenderDamage": 0,
+        "attackerHealthAfter": 99,
+        "defenderHealthAfter": 82,
+        "winner": "blue",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 86,
+      "side": "blue",
+      "from": "J4",
+      "to": "K3",
+      "pieceId": "blue-8",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 82
+      },
+      "defender": null,
+      "result": "quiet",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": [
+        {
+          "pieceId": "blue-29",
+          "side": "blue",
+          "cell": 23,
+          "before": 99,
+          "after": 100
+        },
+        {
+          "pieceId": "blue-28",
+          "side": "blue",
+          "cell": 23,
+          "before": 86,
+          "after": 91
+        },
+        {
+          "pieceId": "red-33",
+          "side": "red",
+          "cell": 38,
+          "before": 88,
+          "after": 93
+        },
+        {
+          "pieceId": "red-54",
+          "side": "red",
+          "cell": 48,
+          "before": 99,
+          "after": 100
+        }
+      ]
+    },
+    {
+      "ply": 87,
+      "side": "red",
+      "from": "K1",
+      "to": "K3",
+      "pieceId": "red-53",
+      "attacker": {
+        "kind": "company",
+        "healthBefore": 100
+      },
+      "defender": {
+        "pieceId": "blue-8",
+        "kind": "engineer",
+        "healthBefore": 82
+      },
+      "result": "attackerWins",
+      "ac2Outcome": 3,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": {
+        "attackerRoll": 0.9376203520223498,
+        "defenderRoll": 0.5366265599150211,
+        "damageRoll": 0.8319090844597667,
+        "attackerBattlePower": 37.50481408089399,
+        "defenderBattlePower": 8.800675582606345,
+        "attackerHealthBefore": 100,
+        "defenderHealthBefore": 82,
+        "attackerDamage": 0,
+        "defenderDamage": 24,
+        "attackerHealthAfter": 100,
+        "defenderHealthAfter": 58,
+        "winner": "red",
+        "attackerDied": false,
+        "defenderDied": false,
+        "defenderRetreatedTo": null,
+        "attackerAdvanced": false
+      },
+      "healed": []
+    },
+    {
+      "ply": 88,
+      "side": "blue",
+      "from": "K3",
+      "to": "L3",
+      "pieceId": "blue-8",
+      "attacker": {
+        "kind": "engineer",
+        "healthBefore": 58
+      },
+      "defender": {
+        "pieceId": "red-58",
+        "kind": "flag",
+        "healthBefore": null
+      },
+      "result": "flagCaptured",
+      "ac2Outcome": 1,
+      "commandersLost": [],
+      "revealed": [],
+      "modern": null,
+      "healed": []
+    }
+  ]
+}
