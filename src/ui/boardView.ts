@@ -66,7 +66,7 @@ import platoonIcon from '../assets/insignia/platoon.png';
 import regimentIcon from '../assets/insignia/regiment.png';
 
 /** English-mode face skin: reference insignia, code and symbol per piece kind. */
-const INSIGNIA_ICONS: Record<Kind, string> = {
+export const INSIGNIA_ICONS: Record<Kind, string> = {
   commander: commanderIcon,
   army: armyIcon,
   division: divisionIcon,

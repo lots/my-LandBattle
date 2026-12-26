@@ -144,7 +144,7 @@ import {
   type UserPresence,
 } from '../net/online';
 import { SoundKit, type SoundName } from './audio';
-import { INSIGNIA_CODES, renderBoardInner } from './boardView';
+import { INSIGNIA_CODES, INSIGNIA_ICONS, renderBoardInner } from './boardView';
 import {
   animateClash,
   animatePieceMove,
@@ -4361,15 +4361,19 @@ export class App {
               <span></span><span></span><span></span><span></span><span></span>
             </div>
             <div class="stage-glow"></div>
-            <div class="hero-tile hero-tile--red hero-tile--one">
-              <span class="hero-tile__star">★</span>
-              <span class="hero-tile__name">${h.heroTile1}</span>
-              <span class="hero-tile__en">${h.heroTileEn1}</span>
+            <div class="hero-tile hero-tile--red hero-tile--one hero-tile--insignia">
+              <span class="hero-tile__badge"><img src="${INSIGNIA_ICONS.commander}" alt="" draggable="false"></span>
+              <span class="hero-tile__body">
+                <span class="hero-tile__name">${this.lang === 'en' ? INSIGNIA_CODES.commander : KIND_INFO.commander.name}</span>
+                <span class="hero-tile__symbol">${KIND_INFO.commander.symbol}</span>
+              </span>
             </div>
-            <div class="hero-tile hero-tile--blue hero-tile--two">
-              <span class="hero-tile__star">★</span>
-              <span class="hero-tile__name">${h.heroTile2}</span>
-              <span class="hero-tile__en">${h.heroTileEn2}</span>
+            <div class="hero-tile hero-tile--blue hero-tile--two hero-tile--insignia">
+              <span class="hero-tile__badge"><img src="${INSIGNIA_ICONS.army}" alt="" draggable="false"></span>
+              <span class="hero-tile__body">
+                <span class="hero-tile__name">${this.lang === 'en' ? INSIGNIA_CODES.army : KIND_INFO.army.name}</span>
+                <span class="hero-tile__symbol">${KIND_INFO.army.symbol}</span>
+              </span>
             </div>
             <div class="hero-tile hero-tile--back hero-tile--three">
               <span class="hero-tile__seal">${c.brandSeal}</span>
