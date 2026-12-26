@@ -4,3 +4,4 @@ dist
 .npm-cache
 shots
 *.log
+Reference/temp/

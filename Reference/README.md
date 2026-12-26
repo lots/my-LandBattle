@@ -17,6 +17,8 @@
 | [军种EN1.jpeg](军种EN1.jpeg) … [军种EN4.jpeg](军种EN4.jpeg) | 英文军种徽章棋子参考图；`军种EN4.jpeg` 由项目用 Nano Banana 生成，是运行时徽章的来源参考图；`军种EN1`–`EN3` 仅作参考，来源尚未记录。`Piece Symbol (EN)` 表也记录在 [军种2.md](军种2.md) 底部 |
 | [insignia-piece-samples/](insignia-piece-samples/) | 源自项目生成参考图 `军种EN4.jpeg` 的徽章棋子样张、12 枚透明徽章图标与实机预览；运行时图标位于 `src/assets/insignia/`；生成与条款记录见 [AI-GENERATION.md](AI-GENERATION.md) |
 | [AI-GENERATION.md](AI-GENERATION.md) | 启动画面与运行时徽章的 Nano Banana 生成日期、生成链、文件对应关系及条款记录 |
+| [PDF/](PDF/) | 6 份离线 PDF 参考资料：AncientChess 英文小册子原文与双语版、二人军棋竞赛规则中文版与双语版、参考资料包 EN_ZH 版与双语版；逐项来源/权利与校验见 [PDF/README.md](PDF/README.md) |
+| [Audit1.md](Audit1.md) | 早期的源代码/版权审计草稿；现已附状态更新，记录 LICENSE、DOCX 移除、AI 生成来源和 PDF 参考集等后续修复（非法律意见） |
 
 ## 棋盘图
 

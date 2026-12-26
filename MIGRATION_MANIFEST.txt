@@ -1,5 +1,11 @@
-﻿陆战军棋 / Land Battle Chess — migration bundle manifest
-Snapshot date: 2026-12-24
+陆战军棋 / Land Battle Chess — migration bundle manifest (historical)
+Original snapshot date: 2026-12-24
+NOTE (2026-12-26): This manifest describes the ORIGINAL source-only migration bundle of
+2026-12-24 and is retained for historical reference — it is NOT the current repository
+inventory. Current docs/features are in README.md, README.en.md, MIGRATION.md and
+docs/MAINTENANCE.md. In particular, Reference/rules/junqi-2p-competition-rules.docx was
+removed in v1.6.1; see Reference/PDF/README.md and Reference/CREDITS.md for the current
+offline PDF reference set (six PDFs with SHA256SUMS).
 Project root inside archive: luzhanqi/
 Files: 122 (includes this manifest)
 Total file bytes before zip: 31028765

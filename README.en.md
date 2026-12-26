@@ -4,7 +4,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
-**Current release: v1.8.1** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
+**Current release: v1.8.2** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
@@ -45,7 +45,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 - **Published sample-games folder**: the deployed site includes `samples/` with four complete AI-vs-AI games: the original **Classic, 75 plies** (Red wins) and **Modern, 325 plies** (Red wins), plus **Classic #2, 103 plies** (Red wins) and **Modern #2, 88 plies** (Blue wins). The home meta row has a visible **Sample games** link next to **Read the Field Manual**, and the replay page has **Browse sample games**; the gallery is also directly at `https://lots.github.io/my-LandBattle/samples/`. Choose **Auto-play / 自动播放** on any card to jump straight into the view-only replay (`?sample=classic`, `?sample=modern`, `?sample=classic-2`, `?sample=modern-2`, skipping the splash). All four `.lzq` files can also be downloaded and opened manually from **Record replay** on the home screen.
   - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
   - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
-- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.8.1`, injected from `package.json`).
+- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.8.2`, injected from `package.json`).
   - **Home field reel**: the home backdrop randomly plays one of five battle clips from `public/media/home-reel/`. When a clip ends its last frame is held for **2 seconds**, then another clip is picked at random from the other four (no immediate repeats). Only the current clip is fetched; playback is muted and control-free. Navigating to a game stops the video and cancels its timers, and reduced-motion visitors / failed loads fall back to the static poster. A small HUD at the top-left of the hero stage names the current clip and its `01/05` position (localized as `战地影像` / `Field reel`). Logic: `src/ui/homeReel.ts`; ten unit tests: `src/ui/homeReel.test.ts`.
   - **Other screens**: setup, battle and replay use the splash poster as their full-bleed backdrop (softly blurred, dimmed and darkened with a vertical gradient). It is defined by `body[data-screen]:not([data-screen="home"])::before` in `base.css`; the home screen is excluded and keeps its field reel.
   - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
@@ -176,6 +176,7 @@ src/
 public/media/home-reel/   five home field-reel clips + poster stills; provenance in public/media/README.md
 records/              bundled Classic/Modern AI-vs-AI .lzq samples for replay and tests
 public/samples/       published sample-games folder (index.html + four .lzq records) with auto-play links
+Reference/PDF/        six offline reference/bilingual PDFs; provenance, rights and SHA256 checksums in Reference/PDF/README.md
 scripts/play-ai-record.ts  AI-vs-AI record generator (`npm run record:ai`)
   scripts/              Playwright verification + AI benchmark
   docs/                 maintainer guide + curated screenshots
@@ -201,7 +202,7 @@ All browser scripts use `playwright-core` with the locally installed Chrome; ove
 
 The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (107 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
 
-Latest verified results for **v1.8.1**: `npm test` **107/107 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
+Latest verified results for **v1.8.2**: `npm test` **107/107 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
 
 ## More screenshots
 
@@ -229,4 +230,4 @@ More images (all in `docs/screenshots/`): `home.png`, `replay.png`, `save-record
 
 ## Licence
 
-Unless otherwise stated, the project's original source code and project-authored content are available under the [MIT License](LICENSE). The MIT License does not change the terms of third-party material: reference assets and derived Chinese notes marked CC BY-SA or under other terms in `Reference/`, and the CC0 sound samples in `public/sounds/`, remain under their respective terms. See [Reference/CREDITS.md](Reference/CREDITS.md) and [public/sounds/README.md](public/sounds/README.md) for full attribution and licence details.
+Unless otherwise stated, the project's original source code and project-authored content are available under the [MIT License](LICENSE). The MIT License does not change the terms of third-party material: reference assets and derived Chinese notes marked CC BY-SA or under other terms in `Reference/`, the third-party rules/reference PDFs in `Reference/PDF/`, and the CC0 sound samples in `public/sounds/`, remain under their respective terms. See [Reference/CREDITS.md](Reference/CREDITS.md), [Reference/PDF/README.md](Reference/PDF/README.md) and [public/sounds/README.md](public/sounds/README.md) for full attribution and licence details.

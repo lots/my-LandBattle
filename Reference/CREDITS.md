@@ -53,9 +53,18 @@
 
 ## 军种参考图与徽章棋子（v1.5.0 / v1.6.0）
 
-- 参考图：`军种EN4.jpeg` 是运行时徽章所依据的参考图，由项目于 2026-12-25 使用 Google Gemini Nano Banana 生成（完整生成链见 [AI-GENERATION.md](AI-GENERATION.md)）。`军种EN1.jpeg`–`军种EN3.jpeg` 仅作参考、不在运行时生成链中，来源尚未记录。参考图中的西式军衔称呼与游戏现有英文名不完全一致，映射对照见 `Reference/军种2.md` 底部的 `Piece Symbol (EN)` 表。
+- 参考图：`军种EN4.jpeg` 是运行时徽章所依据的参考图，由项目于 2026-12-25 使用 Google Gemini Nano Banana 生成（完整生成链见 [AI-GENERATION.md](AI-GENERATION.md)）。`军种EN1.jpeg`–`军种EN3.jpeg` 仅作参考、不在运行时生成链中，来源尚未记录。自 v1.6.3 起游戏英文名已与参考图的西式军衔称呼一致（Field Marshal、General、Major General…），映射对照见 `Reference/军种2.md` 底部的 `Piece Symbol (EN)` 表。
 - 样张与图标：`Reference/insignia-piece-samples/` 中的 12 枚透明徽章图标（`icons/*.png`）是从项目生成的 `军种EN4.jpeg` 的 12 个格子裁切、去除深蓝底并轻度平滑而来；`samples/`、`blue/`、`contact-sheet*.png` 和 `preview.html` 是基于这些图标的项目衍生样张/预览。
 - 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的 12 个对应文件（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。自 **v1.6.0** 起，两种语言的**所有明子**都使用它们渲染的军种徽章皮肤：徽章窗下方的大标签在中文模式为中文棋名，English 模式为参考代码（FM…FLG），再下方为符号徽记（9…1 / B / M / F）；暗子背面在两语言都沿用原设计、不显示徽记。
+
+## 离线 PDF 参考资料（`Reference/PDF/`，2026-12-26）
+
+- `AncientChess_Luzhanqi_Rules_Booklet.pdf`（3 页）— 从 fichier-pdf.fr 公开副本下载的 AncientChess.com 英文小册子，© 2007 Rick Knowlton；原文件未改动，原页允许非营利的印刷/电子再分发（须完整保留版权与联系信息且不得修改）。
+- `AncientChess_Luzhanqi_Rules_Booklet_Bilingual_EN_ZH.pdf`（6 页）— 本项目据上述小册子编制的英中双语参考版（原文署名保留）；属于翻译/排版衍生文件，不是未改动的原始小册子。
+- `Two_Player_Luzhanqi_Competition_Rules_CN.pdf`（2 页）— 由 China Computer Game Competition 网站发布的 `junqi-2p-competition-rules.docx` 排版转换；原作者/开放许可未记录，权利归原发布方。原 DOCX 已于 v1.6.1 从本仓库移除，本 PDF 保留作规则参考。
+- `Two_Player_Luzhanqi_Competition_Rules_Bilingual_EN_ZH.pdf`（4 页）— 同一竞赛规则的英中双语参考版，由项目翻译/排版；原文权利仍归原发布者。
+- `Luzhanqi_Reference_Packet_EN_ZH.pdf`（5 页）与 `Luzhanqi_Reference_Packet_Bilingual_EN_ZH.pdf`（10 页）— 项目自编的参考资料包（书目、合法访问链接、许可说明、规则对照与来源；双语版为扩充版），不复制任何受版权保护的整本书正文。
+- 完整说明、版本差异、完整性校验（`SHA256SUMS.txt`）与在线来源见 [PDF/README.md](PDF/README.md)。MIT 许可不覆盖这些第三方 PDF；再分发前请按各自条款核对权利。
 
 ## 规则速查文字的参考来源
 
