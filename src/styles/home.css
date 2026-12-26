@@ -1333,6 +1333,16 @@
     margin-bottom: .18em;
     font-size: clamp(3rem, 19vw, 4.8rem);
   }
+  /* On phones the four Chinese characters fit on one line at a slightly
+     smaller size; desktop keeps the original two-line hero treatment. */
+  .home:not(.home--en) .hero__title {
+    flex-direction: row;
+    align-items: baseline;
+    font-size: clamp(2.75rem, 17vw, 4.3rem);
+    line-height: 1;
+    letter-spacing: .01em;
+    white-space: nowrap;
+  }
   .home .hero__lede {
     margin: .65em 0 .85em;
     font-size: .82rem;
