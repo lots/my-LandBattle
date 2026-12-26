@@ -76,6 +76,46 @@ function playAutoClose(): Plugin {
 }
 
 /**
+ * Vite's dev server serves files from public/ directly (including
+ * /samples/index.html) but its SPA fallback takes a directory URL such as
+ * /samples/ back to the app shell. That made the home "Sample games" link
+ * show the splash and, when clicked again, nest into /samples/samples/... .
+ * Serve the gallery index for the directory URL in dev too, and redirect the
+ * slash-less form so relative download links resolve inside /samples/.
+ */
+function publicSampleGalleryIndex(): Plugin {
+  return {
+    name: 'luzhanqi-public-sample-gallery-index',
+    apply: 'serve',
+    configureServer(server) {
+      const indexFile = fileURLToPath(new URL('./public/samples/index.html', import.meta.url));
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0];
+        if (path === '/samples') {
+          res.statusCode = 302;
+          res.setHeader('Location', '/samples/');
+          res.end();
+          return;
+        }
+        if (path === '/samples/') {
+          try {
+            const html = readFileSync(indexFile);
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(html);
+          } catch {
+            next();
+          }
+          return;
+        }
+        next();
+      });
+    },
+  };
+}
+
+/**
  * Vite + Vitest configuration.
  *
  * - `base: './'` emits relative asset URLs so the `dist/` bundle can be hosted
@@ -96,7 +136,10 @@ function playAutoClose(): Plugin {
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: process.env.LUZHANQI_AUTOCLOSE === '1' ? [playAutoClose()] : [],
+  plugins: [
+    ...(process.env.LUZHANQI_AUTOCLOSE === '1' ? [playAutoClose()] : []),
+    publicSampleGalleryIndex(),
+  ],
   build: {
     rollupOptions: {
       input: {
