@@ -9,6 +9,8 @@
 const PATHS: Record<string, string> = {
   swords:
     '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M19.5 17.5 21 6V3h-3L6.5 14.5"/><path d="m5 14-2 2"/><path d="m8 8-4 4"/>',
+  duel:
+    '<circle cx="6.5" cy="7" r="2.2"/><path d="M2.5 21v-3.2c0-2.4 1.8-4.3 4-4.3s4 1.9 4 4.3V21"/><circle cx="17.5" cy="7" r="2.2"/><path d="M21.5 21v-3.2c0-2.4-1.8-4.3-4-4.3s-4 1.9-4 4.3V21"/><path d="m12 8.8-1.4 3h2.8l-1.4 3.3"/>',
   tombZh:
     '<path d="M3 20h18"/><path d="M4.2 20c0-5 3.3-8.8 7.8-8.8s7.8 3.8 7.8 8.8"/><rect x="9.7" y="5" width="4.6" height="10" rx=".7"/><path d="M10.7 8h2.6M10.7 10.2h2.6"/><path d="M8 20v-1.7h8V20"/>',
   tombWest:

@@ -4209,7 +4209,7 @@ export class App {
             <p class="hero__lede">${h.lede}</p>
             <div class="hero__modes">
               <button type="button" class="mode-card mode-card--online" data-action="open-online">
-                <span class="mode-card__icon">${icon('swords')}</span>
+                <span class="mode-card__icon">${icon('duel')}</span>
                 <span class="mode-card__body">
                   <span class="mode-card__kicker">${h.localKicker}</span>
                   <span class="mode-card__desc">${h.localDesc}</span>
