@@ -220,4 +220,26 @@ describe('belief sampling', () => {
       }
     }
   });
+
+  it('keeps unrevealed casualties as anonymous ghost slots when revealOnCombat is off', () => {
+    const state = randomGameState(mulberry32(91), 'playing', 'classic', false);
+    const blueCell = state.cells.findIndex((piece) => piece?.side === 'blue' && !piece.revealed);
+    expect(blueCell).toBeGreaterThanOrEqual(0);
+    const casualty = state.cells[blueCell]!;
+    state.cells[blueCell] = null;
+    state.dead.push({ ...casualty, revealed: false });
+
+    const slots = hiddenEnemySlots(state, 'red');
+    const counts = remainingUnknownCounts(state, 'red');
+    const unknown = Object.values(counts).reduce((a, b) => a + b, 0);
+    expect(unknown).toBe(slots.length + 1);
+
+    const rng = mulberry32(2026);
+    for (let i = 0; i < 30; i++) {
+      const world = sampleWorld(state, 'red', rng);
+      expect(world.dead).toHaveLength(1);
+      expect(world.dead[0]!.revealed).toBe(false);
+      expect(world.cells.filter(Boolean).filter((piece) => piece!.side === 'blue')).toHaveLength(24);
+    }
+  });
 });

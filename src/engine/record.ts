@@ -97,6 +97,11 @@ export interface LzqRecordedEvent {
 export interface LzqSidecar {
   format: typeof LZQ_SIDECAR_FORMAT;
   ruleset: 'modern';
+  /**
+   * Combat reveal option in effect for this game. Old sidecars omitted it when
+   * reveal was always on, so a missing value means true on replay.
+   */
+  revealOnCombat?: boolean;
   mode: string;
   authoritative: true;
   createdAt: string;
@@ -279,6 +284,7 @@ export class LzqGameRecorder {
     const sidecar: LzqSidecar = {
       format: LZQ_SIDECAR_FORMAT,
       ruleset: 'modern',
+      revealOnCombat: finalState.revealOnCombat !== false,
       mode: this.meta.mode,
       authoritative: true,
       createdAt: this.meta.createdAt ?? new Date().toISOString(),
@@ -491,6 +497,7 @@ function splitAc2AndSidecar(text: string): { ac2: string; sidecar: LzqSidecar | 
   if (
     sidecar.format !== LZQ_SIDECAR_FORMAT ||
     sidecar.ruleset !== 'modern' ||
+    (sidecar.revealOnCombat !== undefined && typeof sidecar.revealOnCombat !== 'boolean') ||
     sidecar.authoritative !== true ||
     !Array.isArray(sidecar.events)
   ) {
@@ -597,7 +604,14 @@ function parseAc2MoveLines(ac2: string): Ac2MoveLine[] {
 }
 
 function replayModern(ac2: string, sidecar: LzqSidecar): LzqReplay {
-  const initial = layoutsToState(decodeAc2Layout(ac2, 'AA'), decodeAc2Layout(ac2, 'AB'), 'playing', 'modern');
+  const initial = layoutsToState(
+    decodeAc2Layout(ac2, 'AA'),
+    decodeAc2Layout(ac2, 'AB'),
+    'playing',
+    'modern',
+    // Legacy sidecars had no option field and were recorded with reveal on.
+    sidecar.revealOnCombat !== false,
+  );
   const states: GameState[] = [initial];
   let state = initial;
   for (const event of sidecar.events) {

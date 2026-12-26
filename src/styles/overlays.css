@@ -965,6 +965,33 @@
   line-height: 1.5;
 }
 
+.reveal-picker {
+  margin: 0 0 1em;
+}
+
+.reveal-picker__title {
+  margin: 0 0 0.42em;
+  color: #c8b698;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.reveal-picker .ruleset-picker {
+  margin: 0;
+}
+
+.reveal-picker .ruleset-option {
+  padding: 10px 13px 10px;
+}
+
+.reveal-picker .ruleset-option strong {
+  font-size: 1rem;
+}
+
+.reveal-picker .ruleset-option small {
+  line-height: 1.45;
+}
+
 /* Field manual — language-neutral corner badge key (R2). */
 .insignia-key {
   margin: 0 0 0.9em;

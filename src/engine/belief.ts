@@ -15,7 +15,9 @@ import { other } from './types';
  *
  * The AI only samples worlds that are consistent with everything it has
  * legitimately observed:
- *  - fight participants are public after a battle;
+ *  - fight participants are public after a battle when `revealOnCombat` is
+ *    on; with it off, unrevealed casualties are anonymous "ghost" slots that
+ *    consume kinds from the unknown pool without appearing on the board;
  *  - mines and flags have never moved;
  *  - mines started in the back two rows, the flag started in a headquarters,
  *    and bombs were never on the front line at setup.
@@ -61,20 +63,22 @@ function makeCounts(): Record<Kind, number> {
  *
  * Starts from the full 25-piece bag in `KIND_INFO` and subtracts every revealed
  * opponent piece — both pieces still on the board and revealed casualties in
- * `state.dead`. Unrevealed pieces on the board are the slots that remain to be
- * assigned, so the returned counts must sum to `hiddenEnemySlots().length`.
+ * `state.dead`. Unrevealed casualties are not subtracted: their kinds remain
+ * part of the unknown pool as anonymous ghost slots. The returned counts sum
+ * to `hiddenEnemySlots().length` plus the number of unrevealed enemy dead.
  */
 export function remainingUnknownCounts(state: GameState, viewerSide: Side): Record<Kind, number> {
   const opponent = other(viewerSide);
   const counts = makeCounts();
   for (const kind of KIND_ORDER) counts[kind] = KIND_INFO[kind].count;
   // All revealed opponent pieces on the board (ordinary cells AND Modern camp
-  // stacks) are public. `state.dead` casualties are revealed by rule.
+  // stacks) are public. Revealed `state.dead` casualties are public too;
+  // unrevealed casualties stay anonymous in the unknown pool.
   forEachBoardPiece(state, (piece) => {
     if (piece.side === opponent && piece.revealed) counts[piece.kind] -= 1;
   });
   for (const piece of state.dead) {
-    if (piece.side === opponent) counts[piece.kind] -= 1;
+    if (piece.side === opponent && piece.revealed) counts[piece.kind] -= 1;
   }
   return counts;
 }
@@ -127,6 +131,24 @@ export function sampleWorld(state: GameState, viewerSide: Side, rng: Rng): GameS
   const counts = remainingUnknownCounts(state, viewerSide);
   const hiddenRefs = hiddenEnemyRefs(state, viewerSide);
   const hidden = hiddenRefs; // each entry is one hidden piece occurrence (camp stacks included)
+  // Unrevealed dead enemies are real pieces whose kinds are unknown to the
+  // viewer. They are not on the board, but their kinds still consume the
+  // unknown bag. Model each as a ghost slot with no cell constraints.
+  const unrevealedDead = state.dead.filter(
+    (piece) => piece.side === opponent && !piece.revealed,
+  ).length;
+  type PendingRef =
+    | { id: string; cell: number; piece: Piece; ghost: false }
+    | { id: null; cell: null; piece: null; ghost: true };
+  const pending: PendingRef[] = hidden.map(({ cell, piece }) => ({
+    id: piece.id,
+    cell,
+    piece,
+    ghost: false,
+  }));
+  for (let i = 0; i < unrevealedDead; i++) {
+    pending.push({ id: null, cell: null, piece: null, ghost: true });
+  }
 
   // Verify that our bookkeeping adds up; a mismatch means a caller passed an
   // inconsistent state and it is better to know loudly than to bias the search.
@@ -137,27 +159,24 @@ export function sampleWorld(state: GameState, viewerSide: Side, rng: Rng): GameS
     }
     unknownTotal += counts[kind];
   }
-  if (unknownTotal !== hidden.length) {
-    throw new Error(`belief: ${unknownTotal} unknown kinds for ${hidden.length} hidden pieces`);
+  if (unknownTotal !== pending.length) {
+    throw new Error(`belief: ${unknownTotal} unknown kinds for ${pending.length} unknown pieces`);
   }
 
-  // Assign by piece id rather than by cell: Modern Rules can stack several
-  // hidden enemy pieces in one camp, so a cell is not a unique piece identity.
-  const pending = new Map<string, { cell: number; piece: Piece }>();
-  for (const ref of hidden) pending.set(ref.piece.id, ref);
+  // Assign living pieces by id rather than by cell: Modern Rules can stack
+  // several hidden enemy pieces in one camp. Ghost slots have no id/cell.
   const assigned = new Map<string, Kind>();
 
   const placeOne = (kind: Kind, allowed: (cell: number, piece: Piece) => boolean): void => {
-    const candidates: { id: string; cell: number; piece: Piece }[] = [];
-    for (const [id, ref] of pending) {
-      if (allowed(ref.cell, ref.piece)) candidates.push({ id, cell: ref.cell, piece: ref.piece });
-    }
+    const candidates = pending.filter((ref) =>
+      ref.ghost ? kind !== 'flag' : allowed(ref.cell, ref.piece),
+    );
     const chosen = randomTake(candidates, rng);
     if (chosen === undefined) {
       throw new Error(`belief: no legal hiding place for ${kind}`);
     }
-    assigned.set(chosen.id, kind);
-    pending.delete(chosen.id);
+    if (!chosen.ghost) assigned.set(chosen.id, kind);
+    pending.splice(pending.indexOf(chosen), 1);
     counts[kind] -= 1;
   };
 
@@ -186,19 +205,23 @@ export function sampleWorld(state: GameState, viewerSide: Side, rng: Rng): GameS
   for (const kind of REGULAR_KINDS) {
     for (let i = 0; i < counts[kind]; i++) ordinary.push(kind);
   }
-  const remainingSlots = [...pending.values()];
+  const remainingSlots = [...pending];
   if (ordinary.length !== remainingSlots.length) {
     throw new Error('belief: ordinary piece count does not match remaining slots');
   }
   const shuffledKinds = shuffle(ordinary, rng);
   const shuffledSlots = shuffle(remainingSlots, rng);
   for (let i = 0; i < shuffledSlots.length; i++) {
-    assigned.set(shuffledSlots[i]!.piece.id, shuffledKinds[i]!);
+    const ref = shuffledSlots[i]!;
+    const kind = shuffledKinds[i]!;
+    if (!ref.ghost) assigned.set(ref.id, kind);
+    counts[kind] -= 1;
   }
 
   // Rebuild hidden pieces in a fresh copy. For Modern Rules the sampled kind
   // decides whether the piece has health: regular → 100, special → undefined.
-  // (An unrevealed piece can never be wounded: any battle reveals participants.)
+  // (With reveal on, an unrevealed piece can never be wounded; with reveal
+  // off, hidden live pieces still never carry public damage, so use 100.)
   const updatedById = new Map<string, Piece>();
   for (const ref of hidden) {
     const kind = assigned.get(ref.piece.id)!;

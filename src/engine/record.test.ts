@@ -102,6 +102,33 @@ describe('Modern record container', () => {
     const { ac2 } = splitLzqRecord(recorder.toText());
     expect(ac2).toContain(';INFO[1.0]PA[Red (A) Team]PB[Blue]');
   });
+
+  it('round-trips revealOnCombat and hidden Modern casualties', () => {
+    let state = randomGameState(mulberry32(20261225), 'playing', 'modern', false);
+    const battleRng = mulberry32(0x1234abcd);
+    const recorder = new LzqGameRecorder(state, {
+      red: { name: 'Hidden Red' },
+      blue: { name: 'Hidden Blue' },
+      mode: 'ai-vs-ai',
+      createdAt: '2026-12-26T00:00:00.000Z',
+    });
+    for (let ply = 0; ply < 140 && state.phase === 'playing'; ply++) {
+      const legal = allLegalMoves(state, state.turn);
+      const move = legal.find((candidate) => state.cells[candidate.to] !== null) ?? legal[0]!;
+      const outcome = applyMove(state, move, { rng: battleRng });
+      recorder.add(move, outcome);
+      state = outcome.state;
+      if (state.dead.length > 0) break;
+    }
+    const record = recorder.build();
+    expect(record.sidecar.revealOnCombat).toBe(false);
+    expect(state.dead.length).toBeGreaterThan(0);
+    expect(state.dead.some((piece) => !piece.revealed)).toBe(true);
+    expect(state.dead.some((piece) => piece.revealed)).toBe(false);
+    const replay = buildLzqReplay(record.text);
+    expect(replay.states[0]!.revealOnCombat).toBe(false);
+    expect(replay.states.at(-1)).toEqual(state);
+  });
 });
 
 describe('AC2 projection of Modern outcomes', () => {

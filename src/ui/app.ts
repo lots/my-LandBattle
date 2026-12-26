@@ -351,6 +351,11 @@ export class App {
    */
   private pendingRuleset: Ruleset = 'classic';
   /**
+   * Pre-game combat-reveal option. Default is NOT to reveal combat
+   * participants; the immutable choice lives on `state.revealOnCombat`.
+   */
+  private pendingRevealOnCombat = false;
+  /**
    * Epoch for async work. Incremented by startGame/goHome/resignCurrent.
    * Every async flow must capture and re-check it after awaits (see file header).
    */
@@ -628,13 +633,21 @@ export class App {
         const mode = el.dataset.mode === 'ai' ? 'ai' : 'local';
         const visibility: Visibility = el.dataset.visibility === 'open' ? 'open' : 'hidden';
         const difficulty = (el.dataset.difficulty ?? 'veteran') as Difficulty;
-        this.startGame(mode, mode === 'ai' ? 'hidden' : visibility, difficulty, this.pendingRuleset);
+        this.startGame(mode, mode === 'ai' ? 'hidden' : visibility, difficulty, this.pendingRuleset, this.pendingRevealOnCombat);
         break;
       }
       case 'set-ruleset': {
         const next = el.dataset.ruleset === 'modern' ? 'modern' : 'classic';
         if (next === this.pendingRuleset) break;
         this.pendingRuleset = next;
+        this.sound.play('click');
+        this.renderModal();
+        break;
+      }
+      case 'set-reveal': {
+        const next = el.dataset.reveal === '1';
+        if (next === this.pendingRevealOnCombat) break;
+        this.pendingRevealOnCombat = next;
         this.sound.play('click');
         this.renderModal();
         break;
@@ -711,7 +724,13 @@ export class App {
           if (config.mode === 'online' || config.mode === 'replay') {
             this.goHome();
           } else {
-            this.startGame(config.mode, config.visibility, config.difficulty, config.state.ruleset);
+            this.startGame(
+              config.mode,
+              config.visibility,
+              config.difficulty,
+              config.state.ruleset,
+              config.state.revealOnCombat !== false,
+            );
           }
         }
         break;
@@ -728,7 +747,13 @@ export class App {
           if (config.mode === 'online' || config.mode === 'replay') {
             this.goHome();
           } else {
-            this.startGame(config.mode, config.visibility, config.difficulty, config.state.ruleset);
+            this.startGame(
+              config.mode,
+              config.visibility,
+              config.difficulty,
+              config.state.ruleset,
+              config.state.revealOnCombat !== false,
+            );
           }
         }
         break;
@@ -1192,6 +1217,7 @@ export class App {
           hostNick: nickname,
           guestNick: null,
           ruleset: this.pendingRuleset,
+          revealOnCombat: this.pendingRevealOnCombat,
           updatedAt: Date.now(),
         } satisfies GamePresence,
         true,
@@ -1202,7 +1228,12 @@ export class App {
         this.lobbyError = this.copy.online.hostFailed;
         return;
       }
-      const generated = randomGameState(mulberry32(randomSeed()), 'setup', this.pendingRuleset);
+      const generated = randomGameState(
+        mulberry32(randomSeed()),
+        'setup',
+        this.pendingRuleset,
+        this.pendingRevealOnCombat,
+      );
       const state: GameState = {
         ...generated,
         phase: 'playing',
@@ -1720,6 +1751,7 @@ export class App {
       hostNick: o.redNick,
       guestNick: o.blueNick || null,
       ruleset: s.state.ruleset,
+      revealOnCombat: s.state.revealOnCombat !== false,
       updatedAt: Date.now(),
     };
     this.presence.set(o.gameId, presence);
@@ -1936,13 +1968,14 @@ export class App {
     visibility: Visibility,
     difficulty: Difficulty,
     ruleset: Ruleset = 'classic',
+    revealOnCombat = false,
   ): void {
     this.clearReplayTimer();
     this.generation++;
     this.pendingAI = null;
     this.modal = null;
     this.renderModal();
-    const state = randomGameState(mulberry32(randomSeed()), 'setup', ruleset);
+    const state = randomGameState(mulberry32(randomSeed()), 'setup', ruleset, revealOnCombat);
     const session: Session = {
       mode,
       visibility: mode === 'ai' ? 'hidden' : visibility,
@@ -2863,7 +2896,9 @@ export class App {
     this.ensureGameRecorder(s, s.state);
     const outcome = applyMove(s.state, move);
     const isAttack = outcome.defender !== null;
+    const concealBattle = this.shouldConcealCombat(outcome);
     const blast =
+      !concealBattle &&
       outcome.defender !== null &&
       (outcome.attacker.kind === 'bomb' || outcome.defender.kind === 'bomb');
     trailMove(boardEl, move);
@@ -2946,6 +2981,22 @@ export class App {
   }
 
   /**
+   * Combat information must stay generic when the game is in a hidden view,
+   * the pre-game option says not to reveal, and the result screen has not
+   * opened the board yet. Used by logs, callouts, casualty labels and effects
+   * so kinds/health cannot leak through UI copy or kind-specific cues.
+   */
+  private shouldConcealCombat(outcome: MoveOutcome): boolean {
+    const s = this.session;
+    return Boolean(
+      s &&
+        s.visibility !== 'open' &&
+        outcome.state.revealOnCombat === false &&
+        outcome.state.phase !== 'over',
+    );
+  }
+
+  /**
    * How long the result stays on screen before input hands off. Tuned to let
    * burst/callout/flip effects finish (see effects.ts hold times) while keeping
    * quiet moves quick. If you lengthen animations, raise these numbers too;
@@ -2957,6 +3008,7 @@ export class App {
       return outcome.state.phase === 'over' ? 650 : 260;
     }
     if (outcome.result === 'flagCaptured') return 1750;
+    if (this.shouldConcealCombat(outcome)) return 1350;
     return outcome.attacker.kind === 'bomb' || outcome.defender?.kind === 'bomb' ? 1550 : 1350;
   }
 
@@ -2973,6 +3025,7 @@ export class App {
     const result = outcome.result;
     if (result === 'quiet') return;
     const defender = outcome.defender!;
+    const conceal = this.shouldConcealCombat(outcome);
 
     // Modern Rules ranked battle: show health changes / retreat / deaths
     // instead of the Classic "loser always leaves the board" assumptions.
@@ -2983,24 +3036,27 @@ export class App {
       this.playCombatResultSound(outcome, 'clash');
       const aName = kindName(outcome.attacker.kind, this.lang);
       const dName = kindName(defender.kind, this.lang);
-      if (m.attackerDied) {
-        flyScore(boardEl, move.from, `−${aName}`, outcome.attacker.side);
-      } else if (m.attackerDamage > 0) {
-        flyScore(boardEl, move.from, `−${m.attackerDamage}%`, outcome.attacker.side);
-      }
-      if (m.defenderDied) {
-        flyScore(boardEl, target, `−${dName}`, defender.side);
-      } else if (m.defenderRetreatedTo !== null) {
-        flyScore(boardEl, target, localize(this.lang, '退守行营', 'Retreat to camp'), defender.side);
-      } else if (m.defenderDamage > 0) {
-        flyScore(boardEl, target, `−${m.defenderDamage}%`, defender.side);
+      if (!conceal) {
+        if (m.attackerDied) {
+          flyScore(boardEl, move.from, `−${aName}`, outcome.attacker.side);
+        } else if (m.attackerDamage > 0) {
+          flyScore(boardEl, move.from, `−${m.attackerDamage}%`, outcome.attacker.side);
+        }
+        if (m.defenderDied) {
+          flyScore(boardEl, target, `−${dName}`, defender.side);
+        } else if (m.defenderRetreatedTo !== null) {
+          flyScore(boardEl, target, localize(this.lang, '退守行营', 'Retreat to camp'), defender.side);
+        } else if (m.defenderDamage > 0) {
+          flyScore(boardEl, target, `−${m.defenderDamage}%`, defender.side);
+        }
       }
       this.showCombatCallout(boardEl, outcome);
       return;
     }
 
     let variant: BurstVariant = 'clash';
-    if (result === 'flagCaptured') variant = 'flag';
+    if (conceal) variant = 'clash';
+    else if (result === 'flagCaptured') variant = 'flag';
     else if (result === 'attackerWins' && outcome.attacker.kind === 'engineer' && defender.kind === 'mine') {
       variant = 'mine-clear';
     } else if (result === 'defenderWins' && defender.kind === 'mine') variant = 'mine-hit';
@@ -3019,13 +3075,15 @@ export class App {
     const fall = (cell: number, piece: Piece): void => {
       flyScore(boardEl, cell, `−${kindName(piece.kind, this.lang)}`, piece.side);
     };
-    if (result === 'attackerWins') fall(target, defender);
-    else if (result === 'defenderWins') fall(move.from, outcome.attacker);
-    else if (result === 'bothDie') {
-      fall(target, defender);
-      flyScore(boardEl, move.from, `−${kindName(outcome.attacker.kind, this.lang)}`, outcome.attacker.side);
-    } else if (result === 'flagCaptured') {
-      flyScore(boardEl, target, localize(this.lang, '夺旗！', 'Flag captured!'), outcome.attacker.side);
+    if (!conceal) {
+      if (result === 'attackerWins') fall(target, defender);
+      else if (result === 'defenderWins') fall(move.from, outcome.attacker);
+      else if (result === 'bothDie') {
+        fall(target, defender);
+        flyScore(boardEl, move.from, `−${kindName(outcome.attacker.kind, this.lang)}`, outcome.attacker.side);
+      } else if (result === 'flagCaptured') {
+        flyScore(boardEl, target, localize(this.lang, '夺旗！', 'Flag captured!'), outcome.attacker.side);
+      }
     }
     this.showCombatCallout(boardEl, outcome);
   }
@@ -3078,6 +3136,36 @@ export class App {
     let title = '';
     let subtitle = '';
     let tone: 'gold' | 'red' | 'blue' | 'steel' = 'steel';
+
+    if (this.shouldConcealCombat(outcome)) {
+      subtitle = localize(
+        this.lang,
+        '暗棋交战 · 双方身份未公开',
+        'Hidden clash · identities stay concealed',
+      );
+      if (outcome.modern) {
+        const m = outcome.modern;
+        if (m.winner === attacker.side) {
+          tone = attacker.side;
+          title = en ? `${aSide} wins the clash` : `${aSide} 交战胜出`;
+        } else if (m.winner === defender.side) {
+          tone = defender.side;
+          title = en ? `${dSide} holds the position` : `${dSide} 守住阵地`;
+        } else {
+          title = en ? 'Dead even' : '双方势均力敌';
+        }
+      } else if (result === 'defenderWins') {
+        tone = defender.side;
+        title = en ? `${dSide} holds the position` : `${dSide} 守住阵地`;
+      } else if (result === 'bothDie' || result === 'tie') {
+        title = en ? 'Both fall in the clash' : '双方同归于尽';
+      } else {
+        tone = attacker.side;
+        title = en ? `${aSide} wins the clash` : `${aSide} 交战胜出`;
+      }
+      showCallout(boardEl, title, subtitle, tone);
+      return;
+    }
 
     // Modern Rules ranked-vs-ranked battle: explain power roll result and
     // resulting health / retreat / death. Both kinds are public after battle.
@@ -3461,11 +3549,12 @@ export class App {
    * modes this journal is visible to both local players across handoffs, so it
    * must not reveal an unrevealed mover's kind. It names the mover only when
    * the board is open, the piece was already revealed, or (AI mode only) it is
-   * the human's own red piece. Battles reveal both participants by engine rule,
-   * so result lines may always name them. Both-die lines include both sides.
-   * Modern ranked battles use outcome.modern to describe damage/retreat/death;
-   * a healed entry is logged only as a count (never names/types) so a hidden
-   * enemy piece resting in its camp is not leaked.
+   * the human's own red piece. Battle result lines always name participants
+   * only when the engine reveals them; with revealOnCombat off, hidden battles
+   * use side-only lines (no kinds, health, power or casualty identities).
+   * Modern ranked battles use outcome.modern to describe damage/retreat/death
+   * when public; a healed entry is logged only as a count (never names/types)
+   * so a hidden enemy piece resting in its camp is not leaked.
    */
   private logOutcome(outcome: MoveOutcome): void {
     const s = this.session;
@@ -3476,6 +3565,7 @@ export class App {
       s.visibility === 'open' ||
       attacker.revealed ||
       (s.mode === 'ai' && attacker.side === 'red');
+    const conceal = this.shouldConcealCombat(outcome);
     if (!defender) {
       this.appendLog((lang) => {
         const l = LOG_TEXT[lang];
@@ -3484,6 +3574,16 @@ export class App {
         const via = move.kind === 'rail' ? l.railVia : l.roadVia;
         return l.quietMove(mover, name, via);
       }, attacker.side);
+    } else if (conceal) {
+      this.appendLog((lang) => {
+        const l = LOG_TEXT[lang];
+        const aSide = sideName(attacker.side, lang);
+        const dSide = sideName(defender.side, lang);
+        if (result === 'defenderWins') return l.hiddenDefenderWins(dSide, aSide);
+        if (result === 'bothDie') return l.hiddenBothDie(aSide, dSide);
+        if (result === 'tie') return l.hiddenTie(aSide, dSide);
+        return l.hiddenAttackerWins(aSide, dSide);
+      }, 'battle');
     } else if (outcome.modern) {
       // Modern/军种2 ranked battle. Both participants are public after combat.
       const m = outcome.modern;
@@ -3529,7 +3629,10 @@ export class App {
     }
     for (const side of outcome.commandersLost) {
       this.appendLog(
-        (lang) => LOG_TEXT[lang].commanderLost(sideName(side, lang)),
+        (lang) =>
+          conceal
+            ? LOG_TEXT[lang].flagRevealed(sideName(side, lang))
+            : LOG_TEXT[lang].commanderLost(sideName(side, lang)),
         'system',
       );
     }
@@ -4385,6 +4488,7 @@ export class App {
       <h2 class="modal__title" id="modal-title">${c.entryTitle}</h2>
       <p class="modal__desc">${c.entryDesc}</p>
       ${this.rulesetPickerMarkup()}
+      ${this.revealPickerMarkup()}
       <div class="online-nick">
         <label class="online-nick__label" for="online-nickname">${c.nickLabel}</label>
         <input
@@ -4520,6 +4624,7 @@ export class App {
       <h2 class="modal__title" id="modal-title">${o.localTitle}</h2>
       <p class="modal__desc">${o.localDesc}</p>
       ${this.rulesetPickerMarkup()}
+      ${this.revealPickerMarkup()}
       <div class="choice-grid">
         <button type="button" class="choice-card choice-card--featured" data-action="start-game" data-mode="local" data-visibility="hidden">
           <span class="choice-card__badge">${o.classicBadge}</span>
@@ -4569,6 +4674,7 @@ export class App {
       <h2 class="modal__title" id="modal-title">${o.aiTitle}</h2>
       <p class="modal__desc">${o.aiDesc}</p>
       ${this.rulesetPickerMarkup()}
+      ${this.revealPickerMarkup()}
       <div class="ai-grid">${cards}</div>
       <p class="modal__footnote">${icon('info')} ${o.aiFootnote(ruleLabel)}</p>
     `;
@@ -4595,6 +4701,33 @@ export class App {
           <strong>${c.ruleset.modern}</strong>
           <small>${o.modernTagline}</small>
         </button>
+      </div>
+    `;
+  }
+
+  /**
+   * Pre-game option shared by local/AI/online-entry dialogs. Default is the
+   * non-revealing branch; host's choice is copied into GameState and sent to
+   * Blue in the welcome/snapshots. Only the host chooses it for online games.
+   */
+  private revealPickerMarkup(): string {
+    const o = this.copy.options;
+    const reveal = this.pendingRevealOnCombat;
+    return `
+      <div class="reveal-picker">
+        <p class="reveal-picker__title">${o.revealTitle}</p>
+        <div class="ruleset-picker reveal-picker__options" role="group" aria-label="${o.revealAria}">
+          <button type="button" class="ruleset-option${reveal ? '' : ' is-active'}" data-action="set-reveal" data-reveal="0" aria-pressed="${!reveal}">
+            <span class="ruleset-option__kicker">${o.revealDefault}</span>
+            <strong>${o.revealOff}</strong>
+            <small>${o.revealOffHint}</small>
+          </button>
+          <button type="button" class="ruleset-option${reveal ? ' is-active' : ''}" data-action="set-reveal" data-reveal="1" aria-pressed="${reveal}">
+            <span class="ruleset-option__kicker">${o.revealOptional}</span>
+            <strong>${o.revealOn}</strong>
+            <small>${o.revealOnHint}</small>
+          </button>
+        </div>
       </div>
     `;
   }

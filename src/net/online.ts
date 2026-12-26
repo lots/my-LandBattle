@@ -36,6 +36,8 @@ export interface GamePresence {
   hostNick: string;
   guestNick: string | null;
   ruleset: Ruleset;
+  /** Host's pre-game combat-reveal choice; absent on older retained presences. */
+  revealOnCombat?: boolean;
   updatedAt: number;
 }
 
@@ -173,6 +175,10 @@ export function redactForSide(state: GameState, viewer: Side): GameState {
   return {
     ...state,
     cells: redactCells(state.cells, redact),
+    // With revealOnCombat off, casualties can still be hidden from the
+    // opponent. The dead list is part of the network state, so redact those
+    // identities too (the UI only shows counts).
+    dead: state.dead.map((piece) => (redact(0, piece) ? hiddenPiece(piece) : piece)),
     ...(campStacks ? { campStacks } : {}),
   };
 }

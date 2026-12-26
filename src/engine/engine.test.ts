@@ -57,6 +57,7 @@ function makeState(specs: Spec[], turn: Side = 'red'): GameState {
   return {
     cells,
     ruleset: 'classic',
+    revealOnCombat: true,
     turn,
     phase: 'playing',
     winner: null,
@@ -373,6 +374,38 @@ describe('applying moves', () => {
     expect(out.state.cells[idx(9, 0)]).toBeNull();
     expect(out.state.dead).toHaveLength(2);
     expect(out.state.dead.every((p) => p.revealed)).toBe(true);
+  });
+
+  it('keeps combat participants hidden when revealOnCombat is false', () => {
+    const state = makeState([
+      [idx(10, 0), 'red', 'commander'],
+      [idx(9, 0), 'blue', 'army'],
+      [idx(0, 1), 'blue', 'flag'],
+    ]);
+    state.revealOnCombat = false;
+    const out = applyMove(state, getLegalMoves(state, idx(10, 0)).find((m) => m.to === idx(9, 0))!);
+    expect(out.result).toBe('attackerWins');
+    expect(out.state.cells[idx(9, 0)]).toMatchObject({ side: 'red', kind: 'commander', revealed: false });
+    expect(out.state.dead).toHaveLength(1);
+    expect(out.state.dead[0]).toMatchObject({ side: 'blue', kind: 'army', revealed: false });
+    expect(out.revealed).toEqual([]);
+    expect(out.state.revealOnCombat).toBe(false);
+  });
+
+  it('still reveals the flag when a commander dies with revealOnCombat false', () => {
+    const state = makeState([
+      [idx(10, 0), 'red', 'commander'],
+      [idx(9, 0), 'blue', 'mine'],
+      [idx(0, 1), 'blue', 'flag'],
+      [idx(11, 1), 'red', 'flag'],
+    ]);
+    state.revealOnCombat = false;
+    const out = applyMove(state, getLegalMoves(state, idx(10, 0)).find((m) => m.to === idx(9, 0))!);
+    expect(out.result).toBe('defenderWins');
+    expect(out.commandersLost).toEqual(['red']);
+    expect(out.state.cells[idx(9, 0)]).toMatchObject({ side: 'blue', kind: 'mine', revealed: false });
+    expect(out.state.cells[HQ.red[0]]).toMatchObject({ kind: 'flag', revealed: true });
+    expect(out.revealed).toEqual([expect.objectContaining({ kind: 'flag', side: 'red', revealed: true })]);
   });
 
   it('engineer removes a mine and occupies its cell', () => {

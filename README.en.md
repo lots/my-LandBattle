@@ -4,7 +4,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
-**Current release: v1.6.4** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
+**Current release: v1.7.0** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
@@ -34,7 +34,8 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 - **Complete local board engine**
   - 12 × 5 Luzhanqi board with roads, railways, camps, headquarters and diagonal camp links.
   - Full deployment constraints, combat, bomb/mine/engineer/flag rules.
-- Combat reveal, Field Marshal-death flag reveal, no-moves loss, 160-ply battle-free draw.
+  - **Combat reveal option**: choose **Reveal** or **Do not reveal** in the AI / online-entry (and local) pre-game dialogs; the **default is Do not reveal**. With Do not reveal, combatants stay hidden after a clash and the battle journal shows only sides/outcome; a fallen Field Marshal still reveals its flag. With Reveal, both identities become public. Rematch/replay of a live session keeps the selected setting.
+- Field Marshal-death flag reveal, no-moves loss, 160-ply battle-free draw; the selected Combat reveal setting applies in both rule sets and to AI.
 - **Animation & accessibility**
 - Scatter-in, swap flips, lift/selection, route-following moves and railway trails, clashes, bursts, **in-situ blast + rolling smoke overlays** on every combat (heavier for bombs), floating damage labels, callouts, victory rays and confetti.
 - **Record replay**: the third home option loads a saved `.lzq` record (pure AC2 for Classic, AC2 + JSON for Modern) into a view-only, fully open board with play/pause, step and jump controls. Piece travel is slowed down and combat replays the flash, shockwave and smoke overlay.
@@ -42,7 +43,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 - **Published sample-games folder**: the deployed site includes `samples/` with two complete AI-vs-AI games (**Classic, 75 plies**; **Modern, 325 plies**). Open `https://lots.github.io/my-LandBattle/samples/` and choose **Auto-play / 自动播放** on either card to jump straight into the view-only replay and start playing (`?sample=classic` or `?sample=modern`, skipping the splash). Both `.lzq` files can also be downloaded and opened manually from **Record replay** on the home screen.
   - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
   - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
-- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.6.4`, injected from `package.json`).
+- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.7.0`, injected from `package.json`).
   - **Home field reel**: the home backdrop randomly plays one of five battle clips from `public/media/home-reel/`. When a clip ends its last frame is held for **2 seconds**, then another clip is picked at random from the other four (no immediate repeats). Only the current clip is fetched; playback is muted and control-free. Navigating to a game stops the video and cancels its timers, and reduced-motion visitors / failed loads fall back to the static poster. A small HUD at the top-left of the hero stage names the current clip and its `01/05` position (localized as `战地影像` / `Field reel`). Logic: `src/ui/homeReel.ts`; ten unit tests: `src/ui/homeReel.test.ts`.
   - **Other screens**: setup, battle and replay use the splash poster as their full-bleed backdrop (softly blurred, dimmed and darkened with a vertical gradient). It is defined by `body[data-screen]:not([data-screen="home"])::before` in `base.css`; the home screen is excluded and keeps its field reel.
   - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
@@ -108,13 +109,13 @@ The numerals are comparable strength ranks (9 strongest → 1 weakest); they are
 - A camp protects its occupant (Classic: one piece per camp; it may leave normally).
 - Headquarters pin any piece inside; mines and flags never move. Flag must start in a headquarters, mines in the last two ranks, bombs not on the front row; camps start empty.
 - A bomb destroys itself and any opposing piece except a flag; bombing a flag still wins. Only an Engineer clears a landmine; every other attacker dies to a landmine and the landmine survives. Engineer-vs-landmine leaves the Engineer alive in the landmine's cell.
-- Every combat reveals both participants. If a Field Marshal dies, its side's flag is revealed.
+- After a clash, both participants become public only when **Reveal after combat** was selected before the game; the default is **Do not reveal**. If a Field Marshal dies, its side's flag is revealed regardless.
 - Capture the enemy flag to win. A side with no legal move when its turn arrives loses. 160 consecutive battle-free plies (80 per side) draw.
 - Online play hides unrevealed pieces per player in the UI and in relayed snapshots; spectators receive all non-Headquarters pieces face-up. The public MQTT relay and host-authoritative room are a lightweight casual-play solution, not a hardened anti-cheat server.
 
 ## Modern Rules (军种2) summary
 
-Unchanged from Classic unless stated: deployment, movement, Engineer railway turns and landmine clearing, Bomb/Landmine/Flag special rules, Field Marshal-death flag reveal, combat reveal, flag capture, no-moves loss and the draw count.
+Unchanged from Classic unless stated: deployment, movement, Engineer railway turns and landmine clearing, Bomb/Landmine/Flag special rules, Field Marshal-death flag reveal, the Combat reveal setting, flag capture, no-moves loss and the draw count.
 
 - **Health**: ranked pieces start at 100%, an integer 0–100. Bombs/mines/flags have no health and are not health-fought.
 - **Ability**: Field Marshal 100, General 90, Major General 80, Brigadier General 70, Colonel 60, Major 50, Captain 40, Lieutenant 30, Engineer 20 (levels 10…2).
@@ -185,7 +186,7 @@ scripts/play-ai-record.ts  AI-vs-AI record generator (`npm run record:ai`)
 npm run dev           # Vite dev server, normally 127.0.0.1:5173
 npm run build         # tsc --noEmit + vite build
 npm run preview       # preview dist
-npm test              # 101 Vitest tests
+npm test              # 106 Vitest tests
 npm run test:sound    # opens the sound audition page and plays all 15 effects 3 s apart
 npm run ai:bench      # AI latency and self-play
 npm run record:ai     # generate the classic/modern AI-vs-AI .lzq sample records
@@ -196,9 +197,9 @@ npm run verify:language # EN/中文 switching, English battle copy, persistence,
 
 All browser scripts use `playwright-core` with the locally installed Chrome; override `CHROME_PATH` if needed. They write process screenshots to ignored `shots/`; selected final images are kept in `docs/screenshots/`. `npm run test:sound` is the exception to the verification scripts' `--mute-audio`: it opens `sound-test.html` in a visible Chrome window, plays every effect through the real `SoundKit` at 3-second intervals, and closes after about 46 seconds. The same page is also built to the deployed site at `/sound-test.html`.
 
-The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (101 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
+The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (106 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
 
-Latest verified results for **v1.6.4**: `npm test` **101/101 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
+Latest verified results for **v1.7.0**: `npm test` **106/106 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
 
 ## More screenshots
 

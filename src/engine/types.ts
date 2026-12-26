@@ -175,6 +175,14 @@ export interface GameState {
   /** Selected before the game starts; never changes during a game. */
   ruleset: Ruleset;
   /**
+   * Pre-game option: when true, both combat participants become publicly
+   * `revealed` after a fight. When false, combat alone never exposes an
+   * unrevealed participant (commander death still reveals its own flag, and
+   * the result screen opens all remaining board pieces). The app defaults to
+   * false; legacy states/records without this field behave as true.
+   */
+  revealOnCombat: boolean;
+  /**
    * Modern Rules only: every piece standing in a camp is stored here, indexed
    * by the camp's cell index. The corresponding `cells[camp]` entry is always
    * `null` in Modern Rules. Stacks are ordered (last = top-most/recently

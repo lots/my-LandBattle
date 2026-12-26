@@ -53,6 +53,7 @@ function modernState(
   return {
     cells,
     ruleset: 'modern',
+    revealOnCombat: true,
     campStacks: {},
     turn,
     phase: 'playing',
@@ -182,6 +183,30 @@ describe('Modern Rules — randomized combat and health', () => {
     // Classic input objects remain untouched.
     expect(state.cells[attackerCell]!.revealed).toBe(false);
     expect(state.cells[defenderCell]!.health).toBe(100);
+  });
+
+  it('keeps both ranked combatants and their health hidden when revealOnCombat is false', () => {
+    const state = modernState([
+      [attackerCell, 'red', 'commander'],
+      [defenderCell, 'blue', 'army'],
+    ]);
+    state.revealOnCombat = false;
+    const move = findMove(state, attackerCell, defenderCell);
+    const out = applyMove(state, move, { checkNoMoves: false, rng: seqRng([0, 0.5, 0.5]) });
+    expect(out.result).toBe('attackerWins');
+    expect(out.state.cells[attackerCell]).toMatchObject({
+      side: 'red',
+      kind: 'commander',
+      health: 100,
+      revealed: false,
+    });
+    expect(out.state.cells[defenderCell]).toMatchObject({
+      side: 'blue',
+      kind: 'army',
+      health: 72,
+      revealed: false,
+    });
+    expect(out.revealed).toEqual([]);
   });
 
   it('retreats a losing defender below 30% to its nearest own camp and advances the winning attacker', () => {

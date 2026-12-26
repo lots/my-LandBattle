@@ -4,7 +4,7 @@
 
 > English README: [README.en.md](README.en.md)
 
-**当前版本：v1.6.4** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
+**当前版本：v1.7.0** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
 
 > **接手维护请先读 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)**：包含架构总览、状态机与异步时序、规则实现对照表、AI 信息集说明、CSS 分层、常见修改配方、调试手册和测试指南。源码各模块顶部也有详细的维护注释。
 
@@ -30,14 +30,15 @@
   - 25 枚标准棋子与完整的吃子、炸弹、地雷、工兵、军旗判定。
   - 布阵约束：军旗在大本营、地雷在最后两排、炸弹不可在第一排、行营留空。
   - **经典规则 / 现代规则** 开局前可选（默认为经典；双人明棋、双人暗棋、人机暗棋全部支持）。现代规则加入生命值、随机战力与伤害、己方行营叠子免疫、自动退守和每完整回合疗伤。
-  - 战斗后双方亮子、司令阵亡亮旗、困毙判负、160 个半回合无战斗判和；AI 同样适用现代规则，不会偷看暗子血量或身份。
+  - **交战亮子选项**：开局前的 AI / 联机入口（以及本地选项）可选「亮子」或「不亮子」，**默认不亮子**。选「不亮子」时，交战后双方身份保持暗置，战报只显示阵营与结果；司令阵亡仍会亮旗。选「亮子」时双方身份公开。重开 / 再战沿用当前选择。
+  - 司令阵亡亮旗、困毙判负、160 个半回合无战斗判和；AI 同样适用现代规则与所选交战亮子选项，不会偷看暗子血量或身份。
 - **动画与交互**
   - 棋子入场散落、换位翻转、抬升选中、沿路径移动、沿铁路线行驶轨迹。
   - 可落点金点、可攻击红环、悬停路线预览、上一手轨迹。
   - 战斗碰撞、棋盘震动、**原位的爆炸火光与翻滚烟雾叠加层**（炸弹更重）、炸弹/地雷/夺旗粒子特效、浮动伤亡数字与中景战报。
   - **战斗音效**：`clash` 为爆炸 + 机枪连射 + 飞弹呼啸的合成分层音效，另有进攻/防守/退守/排雷/触雷/夺旗结果提示、炸弹爆炸与界面音效。10 个音效使用随包附带的 CC0 采样（Kenney，经 tuff-stuff/game-sounds 整理，见 [public/sounds/README.md](public/sounds/README.md)）；其余 5 个由 Web Audio 实时合成，采样加载失败时自动回退到合成音。
   - **音效试听页**：`npm run test:sound` 会在可见 Chrome 中打开 `sound-test.html`，每 3 秒播放一个、共 15 个音效；该页面也部署在 `/sound-test.html`。
-- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.6.4`，构建时从 `package.json` 注入）。
+- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.7.0`，构建时从 `package.json` 注入）。
   - **首页战地影像轮播**：首页背景从 5 段战地短片（`public/media/home-reel/`）中随机播放一段；播放结束后保留最后一帧 **2 秒**，再从其余 4 段中随机选下一段（不会连续重复）。一次只加载当前一段，静音、无控件；切换到对局页立即停止并清理计时器，`prefers-reduced-motion` 或加载失败时回退到静态海报。舞台左上角显示当前片段名与序号（中文「战地影像」/ 英文「Field reel」）。逻辑在 `src/ui/homeReel.ts`，含 10 项单测 `src/ui/homeReel.test.ts`。
   - **其他页面底图**：布阵 / 对局 / 棋谱回放等非首页界面统一使用启动海报作为全屏底图（调暗、轻微模糊与上下渐变压暗），定义在 `base.css` 的 `body[data-screen]:not([data-screen="home"])::before`；首页不使用它，继续播放战地影像。
   - 现代规则专属：棋子血条与生命数值、行营叠子扇形与数量角标、点击行营循环选子、战力/扣血/退守战报。
@@ -111,7 +112,7 @@ npm run preview
 - **攻击方败北**：只扣生命，不撤退、不移动；攻击方无论剩多少生命都留在原位，仍可继续移动/攻击，生命归零才阵亡。**胜方在防守方阵亡或退守行营时进占其格**；平局时按上面的特殊约定处理。
 - **现代行营**：只有己方半场的 5 个行营可进入。**玩家主动走子进入行营时，该行营必须为空**；只有防守方生命降到 1–29% 触发的**自动退守**可以进入已有己方棋子的行营，因此行营可叠放多枚己方棋子（只限同方）。营中棋子不能被攻击、不参与战斗。常规棋子生命 **高于50%** 才能离开行营或从行营攻击；恰好50%或更低时只能留营疗伤；炸弹等特殊棋子不受生命值限制，按经典规则行动。
 - **疗伤**：每个完整回合结束时（红方先行，故为蓝方走完后）所有在行营中的常规棋子 +5% 生命，上限100%，在无子可动/和棋判定前结算。进入行营的当回合若尚未到蓝方走完，则从该回合结算开始即享受疗伤。
-- **统计口径**：160 个半回合未发生战斗即和棋；任何战斗（含未阵亡的伤害）都会清零该计数。司令阵亡亮旗、战斗双方亮子等公开信息规则不变。
+- **统计口径**：160 个半回合未发生战斗即和棋；任何战斗（含未阵亡的伤害）都会清零该计数。司令阵亡亮旗以及开局选择的交战亮子设置均保持不变。
 
 ## AI 是怎么下的
 
@@ -154,7 +155,7 @@ src/
     ai.ts                  评估、Alpha-Beta、三档难度
     aiWorker.ts            AI Worker 入口
     record.ts              LZQ（纯 AC2 / AC2+JSON）记录解析与回放帧校验
-    *.test.ts              101 个 Vitest 测试（含 modern.test.ts 的现代规则专项与 i18n.test.ts 的语言结构校验）
+    *.test.ts              106 个 Vitest 测试（含 modern.test.ts 的现代规则专项与 i18n.test.ts 的语言结构校验）
   ui/
     app.ts                 应用状态机与所有界面渲染（首页 / 对局 / 联机大厅 / 旁观）
     boardView.ts           棋盘 SVG 与棋子/节点/标记 HTML
@@ -186,7 +187,7 @@ docs/screenshots/          实际运行截图
 npm run dev          # Vite 开发服务器，默认 127.0.0.1:5173
 npm run build        # tsc --noEmit + vite build
 npm run preview      # 预览 dist
-npm test             # 101 个引擎 / 现代规则 / 信息集 / AI / 棋谱 / 首页轮播 / 双语文案单元测试
+npm test             # 106 个引擎 / 现代规则 / 信息集 / AI / 棋谱 / 首页轮播 / 双语文案单元测试
 npm run test:sound   # 打开音效试听页，逐个播放全部 15 个音效，每个 3 秒
 npm run ai:bench     # AI 单点耗时与自对弈
 npm run record:ai    # 生成 records/ai-vs-ai-classic.lzq / modern.lzq 自对弈样例
@@ -197,8 +198,8 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 
 - `verify:ui` 由 `playwright-core` 驱动系统 Chrome，不额外下载浏览器。默认查找 `C:/Program Files/Google/Chrome/Application/chrome.exe`；其他路径可用环境变量 `CHROME_PATH` 指定。
 - `npm run test:sound` 与其它验证脚本不同：它会保持声音开启，在可见的 Chrome 窗口中打开 `sound-test.html`，用真正的 `SoundKit` 每 3 秒播放一个配方，约 46 秒后自动关闭；同一页面也会随构建发布到 `/sound-test.html`，可直接在线试听全部音效。
-- **注意：** 仓库内的 `npm run verify:ui` / `verify:modern` / `verify:language` 脚本仍面向改造前的「本地双人对弈」入口（会点击旧的 Local Duel 卡片与旧选项框），**尚未适配新的联机大厅与启动画面**；请把它们当作历史回归参考，而不是当前发布门槛。当前发布门槛为 `npx tsc --noEmit`、`npm test`（101 项）与 `npm run build`，这些会在 GitHub Pages 部署工作流中自动执行。
-- 当前 **v1.6.4** 实测：`npm test` 101/101 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
+- **注意：** 仓库内的 `npm run verify:ui` / `verify:modern` / `verify:language` 脚本仍面向改造前的「本地双人对弈」入口（会点击旧的 Local Duel 卡片与旧选项框），**尚未适配新的联机大厅与启动画面**；请把它们当作历史回归参考，而不是当前发布门槛。当前发布门槛为 `npx tsc --noEmit`、`npm test`（106 项）与 `npm run build`，这些会在 GitHub Pages 部署工作流中自动执行。
+- 当前 **v1.7.0** 实测：`npm test` 106/106 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
 - 生产构建通过 `npm run build` 后再以 `npm run preview -- --port 4173` 启动，可用 `node scripts/verify-prod.mjs` 做旧版本地流程/Worker 资源的 smoke；该脚本同样尚未适配在线大厅与启动画面。
 - `scripts/verify*.mjs` 会把过程截图写入 `shots/`（已加入 `.gitignore`），`docs/screenshots/` 中保留的是精选终版截图。
 
@@ -214,7 +215,7 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 | 布阵阶段 · 点击两枚己方棋子换位 | 选中棋子与悬停路线预览 |
 | ![战斗结算](docs/screenshots/battle-callout.png) | ![AI 推演](docs/screenshots/ai-thinking.png) |
 | 战斗结算：碰撞、震动、战报 | 人机对弈：名将/老兵在 Worker 中推演 |
-| ![AI 战斗之后](docs/screenshots/ai-after-response.png) | ![暗棋战斗亮子](docs/screenshots/dark-battle.png) |
+| ![AI 战斗之后](docs/screenshots/ai-after-response.png) | ![暗棋战斗](docs/screenshots/dark-battle.png) |
 | AI 攻击后亮明身份并揭示战果 | 暗棋：碰撞后亮明参战双方 |
 | ![交接幕布](docs/screenshots/curtain.png) | ![暗棋行棋](docs/screenshots/dark-turn.png) |
 | 暗棋回合交接幕布 | 暗棋：仅己方与已亮明棋子可见 |

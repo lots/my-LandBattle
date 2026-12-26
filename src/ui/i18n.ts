@@ -225,8 +225,8 @@ const zh = {
   underBoard: {
     setup: (side: string, rule: string) => `${side}布阵中 · ${rule}`,
     swapHint: '点击两枚己方棋子即可互换位置',
-    ai: '暗棋对弈 · 敌方暗子只有碰撞后才会亮明身份',
-    hidden: '暗棋对弈 · 轮流查看己方棋子，战后双方亮子',
+    ai: '暗棋对弈 · 敌方暗子按「交战亮子」选项决定是否公开',
+    hidden: '暗棋对弈 · 轮流查看己方棋子，交战亮子可选（默认不亮子）',
     open: '明棋对弈 · 双方棋子全部明示',
     replay: '棋谱回放 · 双方明棋 · 仅限观看',
   },
@@ -313,7 +313,7 @@ const zh = {
     logCount: (n: number) => `${n} 手`,
     logAria: '战场纪要',
     quickTitle: '行棋提示',
-    quickHintAi: '敌方棋子在交战前始终是暗子；碰撞之后，双方身份公之于众。',
+    quickHintAi: '敌方棋子按「交战亮子」选项决定是否公开；默认交战后双方仍保持暗置。',
     quickHintHidden: '每次行动后请交接设备；己方棋子与已亮明的敌子会保持可见。',
     quickHintOpen: '点击己方棋子查看可落点：金点为空位，红环为可攻击的敌子。',
     modernHelp:
@@ -354,7 +354,7 @@ const zh = {
     hiddenTitle: '暗棋 · 迷雾博弈',
     hiddenText:
       '轮流查看棋盘，只有己方与已亮明的棋子可见。布阵、试探、研判，是最原汁原味的军棋体验。',
-    hiddenTags: ['回合交接幕布', '战后双方亮子', '司令阵亡亮旗'],
+    hiddenTags: ['回合交接幕布', '交战亮子可选', '司令阵亡亮旗'],
     hiddenCta: '进入布阵',
     openTitle: '明棋 · 沙盘推演',
     openText: '双方棋子全部明示，专注棋路与吃子关系。适合刚接触军棋的新手，也适合切磋布局。',
@@ -372,6 +372,14 @@ const zh = {
     rulesetAria: '选择规则版本',
     classicTagline: '军衔吃子 · 单子行营 · 原汁原味',
     modernTagline: '生命值 · 随机战力 · 行营叠子疗伤',
+    revealTitle: '交战亮子',
+    revealAria: '交战亮子设置',
+    revealDefault: '默认',
+    revealOptional: '可选',
+    revealOff: '不亮子',
+    revealOffHint: '交战后双方身份保持暗置；司令阵亡仍会亮旗。',
+    revealOn: '亮子',
+    revealOnHint: '交战后双方身份公开。',
   },
   confirm: {
     leaveTitle: '离开当前对局？',
@@ -421,14 +429,14 @@ const zh = {
     ],
     section04Bullets: [
       '暗棋模式下，对方未亮明的棋子只显示背面；己方棋子始终可见。',
-      '<strong>战斗即亮子</strong>：只要发生交战，参战双方的真实身份都会公开（包括阵亡者）。',
+      '<strong>交战亮子（可选项）</strong>：开局时可选「亮子」或「不亮子」，默认「不亮子」；选「亮子」时，参战双方的真实身份在交战后公开（包括阵亡者）；选「不亮子」时，交战后双方继续保持暗置（司令阵亡仍会亮旗）。',
       '红方先行，双方轮流各走一步。认输即判负。',
       '<strong>夺旗</strong>：夺取对方军旗立即获胜。',
       '<strong>困毙</strong>：轮到一方时若没有任何合法步，则该方判负。',
       '<strong>和棋</strong>：连续 160 个半回合（双方各 80 步）没有发生战斗，判为和棋。',
     ],
     section05Left: [
-      '<strong>适用与不变项</strong>：选择「现代规则」时启用。布阵、走法、工兵铁路拐弯与排雷、炸弹/地雷/军旗的特殊规则、司令阵亡亮旗、战斗亮子、夺旗与困毙等均与经典相同。',
+      '<strong>适用与不变项</strong>：选择「现代规则」时启用。布阵、走法、工兵铁路拐弯与排雷、炸弹/地雷/军旗的特殊规则、司令阵亡亮旗、交战亮子选项、夺旗与困毙等均与经典相同。',
       '<strong>等级与能力</strong>：常规棋子能力为 司令100、军长90、师长80、旅长70、团长60、营长50、连长40、排长30、工兵20（对应等级10至2，R8 不变）。炸弹、地雷、军旗无生命值，保持特殊规则。',
       '<strong>战斗值</strong>：每个常规棋子初始生命100%。交战双方各取一个介于 0 与 1 之间（不含0，可含1）的随机数 r；战斗值 = 能力 × 当前生命% × r。战斗值较高者胜。',
       '<strong>伤害</strong>：胜者不损失生命；败者失去「双方战斗值之差 × 另一个随机数（0,1]」的生命（四舍五入到整数百分比，至少1点），最低降到0%。双方随机值恰好相等时视为平局，双方均按并列战斗值扣血。',
@@ -471,7 +479,7 @@ const zh = {
     deadCount: (n: number) => `${n} 枚棋子阵亡`,
     goHome: '返回首页',
     rematch: '再战一局',
-    footer: '本局全部棋子已亮明',
+    footer: '本局棋盘上的棋子已全部亮明',
   },
   modal: {
     cancel: '取消',
@@ -601,8 +609,8 @@ const en: UiCopy = {
   underBoard: {
     setup: (side: string, rule: string) => `${side} deployment · ${rule}`,
     swapHint: 'Click one of your pieces, then another, to swap them',
-    ai: 'Hidden play · enemy pieces reveal only after combat',
-    hidden: 'Hidden play · pass the device; combat reveals both sides',
+    ai: 'Hidden play · enemy identities follow the Combat reveal setting (default: do not reveal)',
+    hidden: 'Hidden play · pass the device; combat reveal is optional (default: off)',
     open: 'Open play · every piece is visible',
     replay: 'Record replay · open board · watch only',
   },
@@ -691,7 +699,7 @@ const en: UiCopy = {
     logCount: (n: number) => `${n} move${n === 1 ? '' : 's'}`,
     logAria: 'Battle report',
     quickTitle: 'Play hints',
-    quickHintAi: 'Enemy pieces stay hidden until combat; a clash reveals both sides.',
+    quickHintAi: 'Enemy identities follow the Combat reveal setting; by default both sides stay hidden after a clash.',
     quickHintHidden: 'Pass the device after each move. Your pieces and revealed enemies stay visible.',
     quickHintOpen: 'Click one of your pieces to see legal destinations: gold = empty, red = attack.',
     modernHelp:
@@ -732,7 +740,7 @@ const en: UiCopy = {
     hiddenTitle: 'Hidden · Fog of War',
     hiddenText:
       'Pass the board around: only your own pieces and already-revealed enemies are visible. Deploy, probe, and read the board — the original Luzhanqi experience.',
-    hiddenTags: ['Turn hand-off curtain', 'Combat reveals both', 'Field Marshal death reveals flag'],
+    hiddenTags: ['Turn hand-off curtain', 'Combat reveal optional', 'Field Marshal death reveals flag'],
     hiddenCta: 'Enter deployment',
     openTitle: 'Open · Sand-table Duel',
     openText:
@@ -751,6 +759,14 @@ const en: UiCopy = {
     rulesetAria: 'Choose a ruleset',
     classicTagline: 'Rank captures · Single-occupant camps · Original',
     modernTagline: 'Health · Random power · Stacking camps & healing',
+    revealTitle: 'Reveal after combat',
+    revealAria: 'Combat reveal setting',
+    revealDefault: 'DEFAULT',
+    revealOptional: 'OPTIONAL',
+    revealOff: 'Do not reveal',
+    revealOffHint: 'Identities stay hidden after a clash; a fallen Field Marshal still reveals the flag.',
+    revealOn: 'Reveal',
+    revealOnHint: 'Both combat participants become public after a clash.',
   },
   confirm: {
     leaveTitle: 'Leave the current game?',
@@ -801,14 +817,14 @@ const en: UiCopy = {
     ],
     section04Bullets: [
       'In Hidden mode, unrevealed enemy pieces show only their backs; your own pieces are always visible.',
-      "<strong>Combat reveals</strong>: whenever a fight occurs, both participants' true identities become public (including casualties).",
+      "<strong>Combat reveal (optional)</strong>: choose Reveal or Do not reveal before the game; default is Do not reveal. With Reveal, both participants' true identities become public after a fight (including casualties); with Do not reveal they stay hidden (a fallen Field Marshal still reveals its own flag).",
       'Red moves first; players alternate one move each. Resigning loses the game.',
       '<strong>Flag capture</strong>: capture the enemy flag to win immediately.',
       '<strong>No legal moves</strong>: if the side to move has no legal move, that side loses.',
       '<strong>Draw</strong>: 160 consecutive plies (80 moves per side) without a battle end in a draw.',
     ],
     section05Left: [
-      '<strong>Scope & unchanged rules</strong>: applies when Modern Rules is selected. Deployment, movement, Engineer rail turns and mine clearing, Bomb/Landmine/Flag special rules, Field Marshal-death flag reveal, combat reveal, flag capture, no-moves loss and the rest match Classic Rules except as noted here.',
+      '<strong>Scope & unchanged rules</strong>: applies when Modern Rules is selected. Deployment, movement, Engineer rail turns and mine clearing, Bomb/Landmine/Flag special rules, Field Marshal-death flag reveal, the Combat reveal setting, flag capture, no-moves loss and the rest match Classic Rules except as noted here.',
       '<strong>Levels & abilities</strong>: ranked pieces have ability Field Marshal 100, General 90, Major General 80, Brigadier General 70, Colonel 60, Major 50, Captain 40, Lieutenant 30, Engineer 20 (levels 10 down to 2). Bombs, landmines and flags have no health and keep their special rules.',
       '<strong>Battle power</strong>: each ranked piece starts at 100% health. Both sides roll r between 0 and 1 (excluding 0, including 1). Battle power = ability × current health% × r. The higher battle power wins.',
       '<strong>Damage</strong>: the winner loses no health; the loser loses “(battle power difference) × another random number in (0,1]” health, rounded to the nearest whole percentage point (minimum 1), down to 0%. If the two random values are exactly equal, both sides take damage based on the tied battle power.',
@@ -851,7 +867,7 @@ const en: UiCopy = {
     deadCount: (n: number) => `${n} piece${n === 1 ? '' : 's'} lost`,
     goHome: 'Back to home',
     rematch: 'Play again',
-    footer: 'All pieces are now revealed',
+    footer: 'All pieces on the board are now revealed',
   },
   modal: {
     cancel: 'Cancel',
@@ -871,6 +887,11 @@ export const LOG_TEXT = {
     roadVia: '沿公路线移动',
     railVia: '沿铁路线机动',
     hiddenPiece: '暗子',
+    hiddenAttackerWins: (as: string, ds: string) => `${as} 击败 ${ds}（双方身份未公开）`,
+    hiddenDefenderWins: (ds: string, as: string) => `${ds} 击退 ${as}（双方身份未公开）`,
+    hiddenBothDie: (as: string, ds: string) => `${as} 与 ${ds} 同归于尽（双方身份未公开）`,
+    hiddenTie: (as: string, ds: string) => `${as} 与 ${ds} 势均力敌（双方身份未公开）`,
+    flagRevealed: (side: string) => `${side} 军旗位置暴露`,
     modernDefeat: (ws: string, wn: string, ls: string, ln: string) =>
       `${ws} ${wn} 击败 ${ls} ${ln}（生命归零）`,
     modernRetreat: (ws: string, wn: string, ls: string, ln: string, health: number) =>
@@ -906,6 +927,11 @@ export const LOG_TEXT = {
     roadVia: 'moved along the road',
     railVia: 'advanced along the railway',
     hiddenPiece: 'hidden piece',
+    hiddenAttackerWins: (as: string, ds: string) => `${as} defeated ${ds} (identities concealed)`,
+    hiddenDefenderWins: (ds: string, as: string) => `${ds} repelled ${as} (identities concealed)`,
+    hiddenBothDie: (as: string, ds: string) => `${as} and ${ds} destroyed each other (identities concealed)`,
+    hiddenTie: (as: string, ds: string) => `${as} and ${ds} are dead even (identities concealed)`,
+    flagRevealed: (side: string) => `${side} flag position revealed`,
     modernDefeat: (ws: string, wn: string, ls: string, ln: string) =>
       `${ws} ${wn} defeated ${ls} ${ln} (health 0)`,
     modernRetreat: (ws: string, wn: string, ls: string, ln: string, health: number) =>

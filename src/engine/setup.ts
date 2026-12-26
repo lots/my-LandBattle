@@ -175,12 +175,15 @@ export function makePiece(
  * - `ruleset` defaults to 'classic' to keep old tests/callers unchanged; pass
  *   'modern' to give ranked pieces health and initialise an empty campStacks
  *   map (modern stores every camp occupant there, cells[camp] stay null).
+ * - `revealOnCombat` defaults to true for legacy test/record callers. New
+ *   UI games pass the selected pre-game option (default false = do not reveal).
  */
 export function layoutsToState(
   red: SideLayout | null,
   blue: SideLayout | null,
   phase: GameState['phase'] = 'setup',
   ruleset: Ruleset = 'classic',
+  revealOnCombat = true,
 ): GameState {
   const cells: (Piece | null)[] = new Array(CELL_COUNT).fill(null);
   const fill = (side: Side, layout: SideLayout | null): void => {
@@ -196,6 +199,7 @@ export function layoutsToState(
   const state: GameState = {
     cells,
     ruleset,
+    revealOnCombat,
     turn: 'red',
     phase,
     winner: null,
@@ -214,10 +218,11 @@ export function randomGameState(
   rng: Rng,
   phase: GameState['phase'] = 'setup',
   ruleset: Ruleset = 'classic',
+  revealOnCombat = true,
 ): GameState {
   const red = randomLayout('red', rng);
   const blue = randomLayout('blue', rng);
-  return layoutsToState(red, blue, phase, ruleset);
+  return layoutsToState(red, blue, phase, ruleset, revealOnCombat);
 }
 
 /**

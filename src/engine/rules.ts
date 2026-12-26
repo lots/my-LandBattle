@@ -598,9 +598,11 @@ export interface ApplyOptions {
  * Applies a move obtained from getLegalMoves()/allLegalMoves().
  *
  * Purity: the input state and its piece objects are not modified. Only the
- * touched cells/stacks and changed pieces are cloned. All battle participants
- * are exposed (`revealed = true`) regardless of result; `outcome.revealed`
- * lists only pieces that were not public before this move.
+ * touched cells/stacks and changed pieces are cloned. When
+ * `state.revealOnCombat` is true, all battle participants are exposed
+ * (`revealed = true`) regardless of result; when false, combat alone does not
+ * expose unrevealed participants (a fallen commander still exposes its flag).
+ * `outcome.revealed` lists only pieces that were not public before this move.
  *
  * Classic Rules behave exactly as before (rank combat, winner advances on
  * attacker win). Modern Rules additionally:
@@ -620,6 +622,9 @@ export interface ApplyOptions {
 export function applyMove(state: GameState, move: Move, options?: ApplyOptions): MoveOutcome {
   if (state.phase !== 'playing') throw new Error('game is not in progress');
   const isModern = state.ruleset === 'modern';
+  // Legacy states/records may omit revealOnCombat; absence keeps the original
+  // always-reveal rule. New UI games set the option explicitly (default false).
+  const revealOnCombat = state.revealOnCombat !== false;
   const attacker = pieceForMove(state, move);
   if (!attacker) throw new Error(`no piece for move from ${move.from}`);
   if (attacker.side !== state.turn) throw new Error('not this side’s turn');
@@ -660,7 +665,7 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
    * ranked battles build revealed + health-updated copies separately.
    */
   const expose = (piece: Piece): Piece => {
-    if (piece.revealed) return piece;
+    if (!revealOnCombat || piece.revealed) return piece;
     const copy: Piece = { ...piece, revealed: true };
     revealed.push(copy);
     return copy;
@@ -701,7 +706,7 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
       switch (result) {
         case 'flagCaptured': {
           cells[move.to] = { ...exposedAttacker, hasMoved: true };
-          dead.push({ ...exposedDefender, revealed: true });
+          dead.push({ ...exposedDefender });
           winner = attacker.side;
           reason = 'flag';
           over = true;
@@ -709,18 +714,18 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
         }
         case 'attackerWins': {
           cells[move.to] = { ...exposedAttacker, hasMoved: true };
-          dead.push({ ...exposedDefender, revealed: true });
+          dead.push({ ...exposedDefender });
           break;
         }
         case 'defenderWins': {
           placeDefenderAtTarget(exposedDefender);
-          dead.push({ ...exposedAttacker, revealed: true });
+          dead.push({ ...exposedAttacker });
           break;
         }
         case 'bothDie': {
           cells[move.to] = null;
-          dead.push({ ...exposedAttacker, revealed: true });
-          dead.push({ ...exposedDefender, revealed: true });
+          dead.push({ ...exposedAttacker });
+          dead.push({ ...exposedDefender });
           break;
         }
         default:
@@ -736,17 +741,17 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
       const attackerUpdated: Piece = {
         ...attacker,
         health: report.attackerHealthAfter,
-        revealed: true,
+        revealed: attacker.revealed || revealOnCombat,
         hasMoved: true,
       };
       const defenderUpdated: Piece = {
         ...defender,
         health: report.defenderHealthAfter,
-        revealed: true,
+        revealed: defender.revealed || revealOnCombat,
         hasMoved: defender.hasMoved || report.defenderRetreatedTo !== null,
       };
-      if (!attacker.revealed) revealed.push(attackerUpdated);
-      if (!defender.revealed) revealed.push(defenderUpdated);
+      if (revealOnCombat && !attacker.revealed) revealed.push(attackerUpdated);
+      if (revealOnCombat && !defender.revealed) revealed.push(defenderUpdated);
       if (report.attackerDied) dead.push(attackerUpdated);
       if (report.defenderDied) dead.push(defenderUpdated);
 
