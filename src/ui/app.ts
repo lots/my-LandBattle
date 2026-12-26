@@ -180,7 +180,28 @@ import {
 } from './i18n';
 
 /** Top-level screen. Game screens are all rendered by the same `render()`. */
-type Screen = 'home' | 'game';
+type Screen = 'home' | 'game' | 'options';
+type ReportDetail = 'full' | 'compact' | 'minimal';
+
+const REVEAL_STORAGE_KEY = 'luzhanqi-reveal';
+const REPORT_DETAIL_STORAGE_KEY = 'luzhanqi-report-detail';
+
+function loadRevealPreference(): boolean {
+  try {
+    return localStorage.getItem(REVEAL_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function loadReportDetailPreference(): ReportDetail {
+  try {
+    const value = localStorage.getItem(REPORT_DETAIL_STORAGE_KEY);
+    return value === 'full' || value === 'compact' || value === 'minimal' ? value : 'compact';
+  } catch {
+    return 'compact';
+  }
+}
 /** Local two-player visibility. AI mode always forces `hidden`. */
 type Visibility = 'open' | 'hidden';
 /** Visual tone of one battle-log row (maps to `.log-entry--*` in game.css). */
@@ -353,8 +374,13 @@ export class App {
   /**
    * Pre-game combat-reveal option. Default is NOT to reveal combat
    * participants; the immutable choice lives on `state.revealOnCombat`.
+   * Edited on the Options screen and persisted on this device.
    */
-  private pendingRevealOnCombat = false;
+  private pendingRevealOnCombat = loadRevealPreference();
+  /** Battle Report verbosity; default compact keeps piece identities out of the log. */
+  private reportDetail: ReportDetail = loadReportDetailPreference();
+  /** Where the separate Options screen returns when closed. */
+  private optionsReturn: 'home' | 'game' = 'home';
   /**
    * Epoch for async work. Incremented by startGame/goHome/resignCurrent.
    * Every async flow must capture and re-check it after awaits (see file header).
@@ -625,6 +651,24 @@ export class App {
         this.sound.play('click');
         this.openModal({ type: 'rules' });
         break;
+      case 'open-options': {
+        if (this.screen === 'options') break;
+        if (this.session?.busy || this.session?.curtain) {
+          this.toast(this.copy.optionsPage.busy, 'warn');
+          break;
+        }
+        this.optionsReturn = this.screen === 'game' && this.session ? 'game' : 'home';
+        this.screen = 'options';
+        this.sound.play('click');
+        this.render();
+        break;
+      }
+      case 'close-options':
+        if (this.screen !== 'options') break;
+        this.screen = this.optionsReturn === 'game' && this.session ? 'game' : 'home';
+        this.sound.play('click');
+        this.render();
+        break;
       case 'close-modal':
         this.closeModal();
         break;
@@ -648,8 +692,28 @@ export class App {
         const next = el.dataset.reveal === '1';
         if (next === this.pendingRevealOnCombat) break;
         this.pendingRevealOnCombat = next;
+        try {
+          localStorage.setItem(REVEAL_STORAGE_KEY, next ? '1' : '0');
+        } catch {
+          /* storage unavailable — keep the in-memory preference */
+        }
         this.sound.play('click');
-        this.renderModal();
+        this.render();
+        break;
+      }
+      case 'set-report-detail': {
+        const raw = el.dataset.detail;
+        const next: ReportDetail =
+          raw === 'full' || raw === 'compact' || raw === 'minimal' ? raw : 'compact';
+        if (next === this.reportDetail) break;
+        this.reportDetail = next;
+        try {
+          localStorage.setItem(REPORT_DETAIL_STORAGE_KEY, next);
+        } catch {
+          /* storage unavailable — keep the in-memory preference */
+        }
+        this.sound.play('click');
+        this.render();
         break;
       }
       case 'cell':
@@ -3553,6 +3617,9 @@ export class App {
    * the human's own red piece. Battle result lines always name participants
    * only when the engine reveals them; with revealOnCombat off, hidden battles
    * use side-only lines (no kinds, health, power or casualty identities).
+   * `reportDetail` can only reduce detail further for newly appended entries:
+   * compact hides piece names/health in quiet and battle lines; minimal omits
+   * ordinary quiet/battle entries and keeps only key system events.
    * Modern ranked battles use outcome.modern to describe damage/retreat/death
    * when public; a healed entry is logged only as a count (never names/types)
    * so a hidden enemy piece resting in its camp is not leaked.
@@ -3567,23 +3634,54 @@ export class App {
       attacker.revealed ||
       (s.mode === 'ai' && attacker.side === 'red');
     const conceal = this.shouldConcealCombat(outcome);
+    const detail = this.reportDetail;
+    const minimal = detail === 'minimal';
+    const reduced = detail !== 'full';
     if (!defender) {
-      this.appendLog((lang) => {
-        const l = LOG_TEXT[lang];
-        const mover = sideName(attacker.side, lang);
-        const name = known ? kindName(attacker.kind, lang) : l.hiddenPiece;
-        const via = move.kind === 'rail' ? l.railVia : l.roadVia;
-        return l.quietMove(mover, name, via);
-      }, attacker.side);
-    } else if (conceal) {
+      if (minimal) {
+        // Minimal report: ordinary moves are omitted entirely.
+      } else if (reduced) {
+        this.appendLog((lang) => {
+          const l = LOG_TEXT[lang];
+          const mover = sideName(attacker.side, lang);
+          const via = move.kind === 'rail' ? l.railVia : l.roadVia;
+          return l.quietMoveSide(mover, via);
+        }, attacker.side);
+      } else {
+        this.appendLog((lang) => {
+          const l = LOG_TEXT[lang];
+          const mover = sideName(attacker.side, lang);
+          const name = known ? kindName(attacker.kind, lang) : l.hiddenPiece;
+          const via = move.kind === 'rail' ? l.railVia : l.roadVia;
+          return l.quietMove(mover, name, via);
+        }, attacker.side);
+      }
+    } else if (minimal) {
+      if (result === 'flagCaptured') {
+        this.appendLog((lang) => {
+          const l = LOG_TEXT[lang];
+          return l.reportFlag(
+            sideName(attacker.side, lang),
+            sideName(defender.side, lang),
+          );
+        }, 'gold');
+      }
+    } else if (conceal || reduced) {
       this.appendLog((lang) => {
         const l = LOG_TEXT[lang];
         const aSide = sideName(attacker.side, lang);
         const dSide = sideName(defender.side, lang);
-        if (result === 'defenderWins') return l.hiddenDefenderWins(dSide, aSide);
-        if (result === 'bothDie') return l.hiddenBothDie(aSide, dSide);
-        if (result === 'tie') return l.hiddenTie(aSide, dSide);
-        return l.hiddenAttackerWins(aSide, dSide);
+        if (conceal) {
+          if (result === 'defenderWins') return l.hiddenDefenderWins(dSide, aSide);
+          if (result === 'bothDie') return l.hiddenBothDie(aSide, dSide);
+          if (result === 'tie') return l.hiddenTie(aSide, dSide);
+          return l.hiddenAttackerWins(aSide, dSide);
+        }
+        if (result === 'flagCaptured') return l.reportFlag(aSide, dSide);
+        if (result === 'defenderWins') return l.reportDefenderWins(dSide, aSide);
+        if (result === 'bothDie') return l.reportBothDie(aSide, dSide);
+        if (result === 'tie') return l.reportTie(aSide, dSide);
+        return l.reportAttackerWins(aSide, dSide);
       }, 'battle');
     } else if (outcome.modern) {
       // Modern/军种2 ranked battle. Both participants are public after combat.
@@ -3631,7 +3729,7 @@ export class App {
     for (const side of outcome.commandersLost) {
       this.appendLog(
         (lang) =>
-          conceal
+          conceal || reduced
             ? LOG_TEXT[lang].flagRevealed(sideName(side, lang))
             : LOG_TEXT[lang].commanderLost(sideName(side, lang)),
         'system',
@@ -3640,7 +3738,7 @@ export class App {
     // Healing journal is intentionally anonymous: in Modern dark games a
     // hidden enemy piece may be resting in its camp. Number of pieces is
     // already visible from stack badges; never include kinds/ids here.
-    if (outcome.healed && outcome.healed.length > 0) {
+    if (!minimal && outcome.healed && outcome.healed.length > 0) {
       this.appendLog(
         (lang) => LOG_TEXT[lang].heal(outcome.healed!.length, MODERN_HEAL_PER_ROUND),
         'system',
@@ -3678,6 +3776,11 @@ export class App {
     // The home branch below mounts a fresh reel after setting innerHTML.
     stopHomeReel();
     document.body.dataset.screen = this.screen;
+    if (this.screen === 'options') {
+      this.appRoot.innerHTML = this.optionsMarkup();
+      this.renderModal();
+      return;
+    }
     if (this.screen === 'home' || !this.session) {
       this.appRoot.innerHTML = this.homeMarkup();
       mountHomeReel(this.appRoot.querySelector<HTMLElement>('.home'), {
@@ -3819,6 +3922,7 @@ export class App {
         <div class="topbar__actions">
           ${this.languageButtonMarkup()}
           <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="${this.sound.enabled ? c.common.soundMute : c.common.soundUnmute}" aria-pressed="${this.sound.enabled}">${icon(this.sound.enabled ? 'sound' : 'mute')}</button>
+          <button type="button" class="topbar__link" data-action="open-options"${s.busy ? ' disabled' : ''}>${icon('sliders')}<span>${tb.options}</span></button>
           <button type="button" class="topbar__link" data-action="open-rules">${icon('book')}<span>${tb.manual}</span></button>
           ${
             s.mode === 'replay'
@@ -4299,6 +4403,7 @@ export class App {
           <nav class="home__nav-actions" aria-label="${h.navAria}">
             ${this.languageButtonMarkup()}
             <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="${this.sound.enabled ? c.common.soundMute : c.common.soundUnmute}" aria-pressed="${this.sound.enabled}">${icon(this.sound.enabled ? 'sound' : 'mute')}</button>
+            <button type="button" class="nav-link" data-action="open-options">${icon('sliders')}<span>${h.options}</span></button>
             <button type="button" class="nav-link" data-action="open-rules">${icon('book')}<span>${h.manual}</span></button>
             <button type="button" class="nav-link nav-link--accent" data-action="open-online"><span>${h.startGame}</span>${icon('arrowRight')}</button>
           </nav>
@@ -4493,7 +4598,6 @@ export class App {
       <h2 class="modal__title" id="modal-title">${c.entryTitle}</h2>
       <p class="modal__desc">${c.entryDesc}</p>
       ${this.rulesetPickerMarkup()}
-      ${this.revealPickerMarkup()}
       <div class="online-nick">
         <label class="online-nick__label" for="online-nickname">${c.nickLabel}</label>
         <input
@@ -4629,7 +4733,6 @@ export class App {
       <h2 class="modal__title" id="modal-title">${o.localTitle}</h2>
       <p class="modal__desc">${o.localDesc}</p>
       ${this.rulesetPickerMarkup()}
-      ${this.revealPickerMarkup()}
       <div class="choice-grid">
         <button type="button" class="choice-card choice-card--featured" data-action="start-game" data-mode="local" data-visibility="hidden">
           <span class="choice-card__badge">${o.classicBadge}</span>
@@ -4679,7 +4782,6 @@ export class App {
       <h2 class="modal__title" id="modal-title">${o.aiTitle}</h2>
       <p class="modal__desc">${o.aiDesc}</p>
       ${this.rulesetPickerMarkup()}
-      ${this.revealPickerMarkup()}
       <div class="ai-grid">${cards}</div>
       <p class="modal__footnote">${icon('info')} ${o.aiFootnote(ruleLabel)}</p>
     `;
@@ -4733,6 +4835,68 @@ export class App {
             <small>${o.revealOnHint}</small>
           </button>
         </div>
+      </div>
+    `;
+  }
+
+  /** Battle Report verbosity selector; edited on the separate Options screen. */
+  private reportPickerMarkup(): string {
+    const o = this.copy.optionsPage;
+    const current = this.reportDetail;
+    const options: Array<[ReportDetail, string, string, string]> = [
+      ['full', o.reportFullKicker, o.reportFull, o.reportFullHint],
+      ['compact', o.reportCompactKicker, o.reportCompact, o.reportCompactHint],
+      ['minimal', o.reportMinimalKicker, o.reportMinimal, o.reportMinimalHint],
+    ];
+    return `
+      <div class="report-picker" role="group" aria-label="${o.reportAria}">
+        ${options
+          .map(
+            ([id, kicker, label, hint]) => `
+          <button type="button" class="ruleset-option${current === id ? ' is-active' : ''}" data-action="set-report-detail" data-detail="${id}" aria-pressed="${current === id}">
+            <span class="ruleset-option__kicker">${kicker}</span>
+            <strong>${label}</strong>
+            <small>${hint}</small>
+          </button>`,
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  /** Separate Options page (not a modal); more settings can be appended to its cards. */
+  private optionsMarkup(): string {
+    const c = this.copy;
+    const o = c.optionsPage;
+    const live = Boolean(this.session && this.session.mode !== 'replay');
+    return `
+      <div class="options-page">
+        <header class="options-head">
+          <div class="brand">
+            <span class="brand__seal">${c.brandSeal}</span>
+            <span class="brand__text"><strong>${c.brandTitle}</strong><small>${c.brandSubtitle}</small></span>
+          </div>
+          <div class="options-head__actions">
+            ${this.languageButtonMarkup()}
+            <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="${this.sound.enabled ? c.common.soundMute : c.common.soundUnmute}" aria-pressed="${this.sound.enabled}">${icon(this.sound.enabled ? 'sound' : 'mute')}</button>
+            <button type="button" class="btn btn--ghost options-back" data-action="close-options">${icon('back')}<span>${o.back}</span></button>
+          </div>
+        </header>
+        <p class="eyebrow options-eyebrow"><span class="eyebrow-line"></span>${o.eyebrow}</p>
+        <h1 class="options-title">${o.title}</h1>
+        <p class="options-sub">${o.subtitle}</p>
+        <section class="options-card">
+          <h2>${o.gameplayTitle}</h2>
+          ${this.revealPickerMarkup()}
+          ${live ? `<p class="options-note">${icon('info')} ${o.revealNote}</p>` : ''}
+        </section>
+        <section class="options-card">
+          <h2>${o.reportTitle}</h2>
+          <p class="options-card__label">${o.reportLabel}</p>
+          ${this.reportPickerMarkup()}
+          <p class="options-note">${icon('info')} ${o.reportHelp}</p>
+        </section>
+        <p class="options-more">${o.more}</p>
       </div>
     `;
   }

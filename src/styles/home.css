@@ -1483,6 +1483,183 @@
   }
 }
 
+/* ---------- Separate Options page ---------- */
+
+.options-page {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  width: min(920px, calc(100% - 36px));
+  margin: 0 auto;
+  padding: 26px 0 64px;
+  color: #f0e3cf;
+}
+
+.options-page::before {
+  content: "";
+  position: absolute;
+  inset: -18px -24px 30px;
+  z-index: -1;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(4, 9, 14, 0.82), rgba(4, 9, 14, 0.52));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.options-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 34px;
+}
+
+.options-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.options-head .brand {
+  gap: 11px;
+}
+
+.options-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.62em 0.95em;
+  font-size: 0.78rem;
+}
+
+.options-back .icon {
+  width: 1em;
+  height: 1em;
+}
+
+.options-eyebrow {
+  margin-bottom: 0.8em;
+  color: #d9b16d;
+  font-size: 0.74rem;
+  letter-spacing: 0.3em;
+}
+
+.options-title {
+  margin: 0 0 0.18em;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: #f5ead7;
+}
+
+.options-sub {
+  max-width: 44em;
+  margin: 0 0 26px;
+  color: #d4c7b2;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5);
+}
+
+.options-card {
+  margin: 0 0 16px;
+  padding: 22px 24px 24px;
+  border: 1px solid rgba(235, 215, 180, 0.14);
+  border-radius: 18px;
+  background: rgba(10, 18, 26, 0.62);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(10px);
+}
+
+.options-card h2 {
+  margin: 0 0 0.85em;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+  color: #f3e5cd;
+}
+
+.options-card__label {
+  margin: 0 0 0.45em;
+  color: #c8b698;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+.options-card .reveal-picker {
+  margin-bottom: 0;
+}
+
+.options-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+  margin: 1em 0 0;
+  color: #b8aa95;
+  font-size: 0.73rem;
+  line-height: 1.6;
+}
+
+.options-note .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.15em;
+}
+
+.report-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.report-picker .ruleset-option {
+  padding: 12px 14px 11px;
+}
+
+.report-picker .ruleset-option strong {
+  font-size: 1.05rem;
+}
+
+.report-picker .ruleset-option small {
+  font-size: 0.65rem;
+  line-height: 1.5;
+}
+
+.options-more {
+  margin: 18px 0 0;
+  color: #8c8172;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+@media (max-width: 680px) {
+  .options-page {
+    width: calc(100% - 28px);
+    padding-top: 18px;
+  }
+  .options-page::before {
+    inset: -10px -10px 20px;
+  }
+  .options-head {
+    margin-bottom: 24px;
+  }
+  .options-head__actions {
+    gap: 5px;
+  }
+  .options-head .brand__text small {
+    display: none;
+  }
+  .options-card {
+    padding: 18px 16px 20px;
+  }
+  .report-picker {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home__reel,
   .stage-reel-tag {
