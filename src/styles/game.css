@@ -854,6 +854,11 @@
   margin-top: 10px;
 }
 
+.replay-samples-link {
+  margin-top: 0.65em;
+  font-size: 0.74rem;
+}
+
 .replay-finished {
   display: flex;
   flex-direction: column;

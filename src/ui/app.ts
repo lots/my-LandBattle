@@ -4315,6 +4315,7 @@ export class App {
             : ''
         }
         <p class="turn-hint turn-hint--subtle replay-hint">${icon('eye')} ${c.viewOnly} · ${c.autoNote}</p>
+        <a class="text-link replay-samples-link" href="samples/">${icon('flag')}<span>${c.sampleGallery}</span></a>
       </section>
       <div class="player-stack">
         ${this.playerCardMarkup('blue')}
@@ -4445,6 +4446,8 @@ export class App {
             <input id="replay-file-input" type="file" accept=".lzq,.ac2,.txt" hidden />
             <div class="hero__meta">
               <button type="button" class="text-link" data-action="open-rules">${icon('book')}<span>${h.readManual}</span></button>
+              <span class="hero__meta-dot"></span>
+              <a class="text-link" href="samples/">${icon('flag')}<span>${h.sampleGames}</span></a>
               <span class="hero__meta-dot"></span>
               <span class="hero__meta-item">${h.noLogin}</span>
               <span class="hero__meta-dot"></span>
