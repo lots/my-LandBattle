@@ -1,8 +1,8 @@
 # 军棋 / 四国军棋参考资料
 
-这是一个离线参考包，收集于 **2026-12-23**，用于规则核对、棋盘建模和界面设计。图片、实物照片、棋子素材和竞赛规则原文均放在本目录；来源与许可见 [CREDITS.md](CREDITS.md)。
+这是一个离线参考包，收集于 **2026-12-23**，用于规则核对、棋盘建模和界面设计。图片、实物照片和棋子素材放在本目录；来源与许可见 [CREDITS.md](CREDITS.md)。
 
-> 各地规则和网络平台规则在细节上并不完全一致。下面的“规则速查”以常见的二人军棋竞赛规则、四国军棋通行规则和维基百科条目为基础；真正实现或办赛时，请以采用的平台规则或竞赛规程为准。
+> 各地规则和网络平台规则在细节上并不完全一致。下面的“规则速查”以常见的二人军棋通行规则、四国军棋通行规则和维基百科条目为基础；真正实现或办赛时，请以采用的平台规则或竞赛规程为准。
 
 ## 目录
 
@@ -13,10 +13,10 @@
 | [diagrams/junqi-pieces-photo.jpg](diagrams/junqi-pieces-photo.jpg) | 一套 25 枚实体军棋棋子的实物照片，可核对文字、颜色和数量 |
 | [pieces/junqi-pieces-contact-sheet.png](pieces/junqi-pieces-contact-sheet.png) | 红、黑两方全部棋子的速查总览 |
 | [pieces/](pieces/) | 24 张独立棋子 PNG：红/黑 × 12 种棋子，命名规则见下 |
-| [rules/junqi-2p-competition-rules.docx](rules/junqi-2p-competition-rules.docx) | 《二人军棋项目规则》原文（Word 文档，内含棋盘图与碰子胜负表） |
-| [splash-screen/](splash-screen/) | 五张竖版启动画面候选图（`陆军棋1/2/3/4/5.jpeg`）；应用采用 `陆军棋3.jpeg`，打包副本位于 `src/assets/splash-screen.jpg`，同时作为首页静态回退、非首页全屏底图与启动画面背景 |
-| [军种EN1.jpeg](军种EN1.jpeg) … [军种EN4.jpeg](军种EN4.jpeg) | 英文军种徽章棋子参考图；`Piece Symbol (EN)` 表也记录在 [军种2.md](军种2.md) 底部 |
-| [insignia-piece-samples/](insignia-piece-samples/) | 徽章棋子概念样张、12 枚透明徽章图标、English 模式实机预览；运行时图标副本位于 `src/assets/insignia/` |
+| [splash-screen/](splash-screen/) | 五张竖版启动画面候选图（`陆军棋1/2/3/4/5.jpeg`，由项目用 Google Gemini Nano Banana 生成）；应用采用 `陆军棋3.jpeg`，打包副本位于 `src/assets/splash-screen.jpg`，同时作为首页静态回退、非首页全屏底图与启动画面背景 |
+| [军种EN1.jpeg](军种EN1.jpeg) … [军种EN4.jpeg](军种EN4.jpeg) | 英文军种徽章棋子参考图；`军种EN4.jpeg` 由项目用 Nano Banana 生成，是运行时徽章的来源参考图；`军种EN1`–`EN3` 仅作参考，来源尚未记录。`Piece Symbol (EN)` 表也记录在 [军种2.md](军种2.md) 底部 |
+| [insignia-piece-samples/](insignia-piece-samples/) | 源自项目生成参考图 `军种EN4.jpeg` 的徽章棋子样张、12 枚透明徽章图标与实机预览；运行时图标位于 `src/assets/insignia/`；生成与条款记录见 [AI-GENERATION.md](AI-GENERATION.md) |
+| [AI-GENERATION.md](AI-GENERATION.md) | 启动画面与运行时徽章的 Nano Banana 生成日期、生成链、文件对应关系及条款记录 |
 
 ## 棋盘图
 
@@ -73,8 +73,6 @@
 5. 停在**行营**里的棋子不能被攻击。行营是安全岛，但每个行营只能容纳一枚棋子。
 6. 常见规则下，司令阵亡或同归于尽后，本方须亮出军旗位置。
 
-《二人军棋项目规则》原文的“表 1 军棋碰子胜败规则表”列出了全部两两组合，做裁判逻辑时可直接对照。
-
 ### 布阵
 
 - 每方 25 枚棋子必须全部摆在自己的 **23 个兵站 + 2 个大本营** 上；行营留空，不能布子。
@@ -96,9 +94,8 @@
 - **四国军棋**：对家两人同队。一名玩家的军旗被夺只淘汰该玩家，其对家仍可继续；一队两名玩家的军旗都被夺（或无子可动）时，对方队获胜。
 - 二人玩法常见：暗棋（需裁判或电子裁判）、明棋、翻棋。四国玩法常见：四暗、双明、全明；也有乱战四国、六国军棋等衍生玩法。
 
-## 原文与延伸阅读
+## 延伸阅读
 
-- 本地原文：[《二人军棋项目规则》Word 文档](rules/junqi-2p-competition-rules.docx)（正文、棋盘图、碰子规则表均在文档内）。
 - [中文维基百科：陆军棋](https://zh.wikipedia.org/w/index.php?oldid=93254870)
 - [中文维基百科：四国军棋](https://zh.wikipedia.org/w/index.php?oldid=71916369)
 - [English Wikipedia: Luzhanqi](https://en.wikipedia.org/w/index.php?oldid=1383204181)

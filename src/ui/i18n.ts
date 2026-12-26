@@ -322,7 +322,7 @@ const zh = {
     savedRecord: '棋谱已保存。',
     saveRecordFailed: '无法生成棋谱文件。',
     badgeHelp:
-      'Corner badge: 9 Commander (strongest) … 1 Engineer (weakest); B Bomb, M Mine, F Flag.',
+      '符号徽记位于大标签下方：9 司令（最强）… 1 工兵（最弱）· B 炸弹 · M 地雷 · F 军旗。',
   },
   replay: {
     topbar: (rule: string, file: string) => `棋谱回放 · ${rule} · ${file}`,
@@ -440,8 +440,8 @@ const zh = {
       '<strong>疗伤</strong>：每完成一个完整回合（红方、蓝方各行动一次，即蓝方走完后），所有停在行营中的常规棋子恢复5%生命，上限100%，在无子可动/和棋判定前结算。行营中的棋子每被点击一次可循环切换同营其他可出战棋子。',
     ],
     insigniaTitle:
-      '<strong>棋子左上角徽记</strong> / Corner badge key — <b>9</b> strongest … <b>1</b> weakest · <b>B</b> Bomb · <b>M</b> Mine · <b>F</b> Flag',
-    insigniaAria: '棋子上左上角徽记对照 / Corner badge key',
+      '<strong>棋子徽章与符号对照</strong> — 所有明子使用军种徽章皮肤：中文模式的大标签为棋名（司令…军旗），English 模式为参考代码（FM、GEN、MG、BG、COL、MAJ、CPT、LT、ENG、B、M、FLG）；下方符号徽记为 <b>9</b> 司令（最强）… <b>1</b> 工兵（最弱）· <b>B</b> 炸弹 · <b>M</b> 地雷 · <b>F</b> 军旗。',
+    insigniaAria: '棋子徽章与符号对照',
     legendSummary: '棋子图鉴',
     legendSub: '12 种棋子，每方 25 枚',
     note: '各地军棋细则略有差异，本作采用常见网络军棋规则。人机对战中，AI 依据已公开信息进行概率推演，不会读取隐藏棋子的真实身份。',
@@ -700,7 +700,7 @@ const en: UiCopy = {
     savedRecord: 'Record saved.',
     saveRecordFailed: 'Could not generate the game record file.',
     badgeHelp:
-      'Corner badge: 9 Commander (strongest) … 1 Engineer (weakest); B Bomb, M Mine, F Flag.',
+      'Symbol chip below the large label: 9 Commander (strongest) … 1 Engineer (weakest) · B Bomb · M Mine · F Flag.',
   },
   replay: {
     topbar: (rule: string, file: string) => `Replay · ${rule} · ${file}`,
@@ -820,8 +820,8 @@ const en: UiCopy = {
       "<strong>Healing</strong>: after each full round (Red and Blue have each moved, i.e. after Blue's move), every ranked piece in a camp regains 5% health, capped at 100%, applied before the draw/no-move checks. Clicking a camp cycles through the pieces in that stack that can act.",
     ],
     insigniaTitle:
-      '<strong>Corner badge key</strong> — <b>9</b> strongest … <b>1</b> weakest · <b>B</b> Bomb · <b>M</b> Mine · <b>F</b> Flag',
-    insigniaAria: 'Corner badge key',
+      '<strong>Piece badge &amp; symbol key</strong> — every face-up piece uses the insignia skin: the large label is the Chinese name in 中文 mode or the reference code in English (FM, GEN, MG, BG, COL, MAJ, CPT, LT, ENG, B, M, FLG); the symbol chip below is <b>9</b> Commander (strongest) … <b>1</b> Engineer (weakest) · <b>B</b> Bomb · <b>M</b> Mine · <b>F</b> Flag.',
+    insigniaAria: 'Piece badge and symbol key',
     legendSummary: 'Piece guide',
     legendSub: '12 kinds · 25 pieces per side',
     note: 'Regional Luzhanqi rules vary; this game follows common online rules. In AI games, the AI reasons probabilistically from public information and never reads hidden piece identities.',

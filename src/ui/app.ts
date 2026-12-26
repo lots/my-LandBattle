@@ -144,7 +144,7 @@ import {
   type UserPresence,
 } from '../net/online';
 import { SoundKit, type SoundName } from './audio';
-import { renderBoardInner } from './boardView';
+import { INSIGNIA_CODES, renderBoardInner } from './boardView';
 import {
   animateClash,
   animatePieceMove,
@@ -4160,7 +4160,7 @@ export class App {
         <h4 class="quick-help__title">${icon('info')} ${c.quickTitle}</h4>
         <p>${quickHint}</p>
         ${s.state.ruleset === 'modern' ? `<p class="quick-help__modern">${modernHelp}</p>` : ''}
-        <p class="quick-help__badges" lang="en">${badgeHelp}</p>
+        <p class="quick-help__badges" lang="${this.lang === 'en' ? 'en' : 'zh-CN'}">${badgeHelp}</p>
       </section>
     `;
   }
@@ -4625,7 +4625,7 @@ export class App {
       const info = KIND_INFO[kind];
       return `<div class="insignia-key__item">
         <span class="insignia-key__badge" aria-hidden="true">${info.symbol}</span>
-        <span class="insignia-key__text"><strong>${info.name}</strong><em lang="en">${info.nameEn}</em></span>
+        <span class="insignia-key__text"><strong>${info.name}</strong><em lang="en">${info.nameEn} · ${INSIGNIA_CODES[kind]}</em></span>
       </div>`;
     }).join('');
     return `

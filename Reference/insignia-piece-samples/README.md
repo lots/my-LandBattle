@@ -2,7 +2,7 @@
 
 这是一个徽章棋子的概念样张与素材来源文件夹：12 种棋子各做了一枚「红方」和一枚「蓝方」实体化棋子和对应的透明徽章图标。
 
-> **当前状态（v1.6.0 起）：** 两种语言的**明子棋子**都已采用本文件夹的徽章方案：`icons/` 的 12 枚透明徽章图标复制到 `src/assets/insignia/` 并由 `src/ui/boardView.ts` 渲染为「徽章窗 + 大标签 + 符号徽记」皮肤。大标签在中文模式显示中文棋名（司令…军旗），English 模式显示按 `Piece Symbol (EN)` 表的参考代码（FM、GEN…FLG）；符号徽记在下方（9…1 / B / M / F）。`samples/`、`blue/`、`contact-sheet*.png`、`preview.html` 仍是离线设计样张，不会全部打入站点。当前实现与来源说明同步记录在 `Reference/CREDITS.md` 与 `docs/MAINTENANCE.md`。
+> **当前状态（v1.6.0 起）：** 两种语言的**明子棋子**都已采用本文件夹的徽章方案：`icons/` 的 12 枚透明徽章图标复制到 `src/assets/insignia/` 并由 `src/ui/boardView.ts` 渲染为「徽章窗 + 大标签 + 符号徽记」皮肤。大标签在中文模式显示中文棋名（司令…军旗），English 模式显示按 `Piece Symbol (EN)` 表的参考代码（FM、GEN…FLG）；符号徽记在下方（9…1 / B / M / F）。`icons/` 源自项目使用 Google Gemini **Nano Banana** 生成、于 2026-12-25 记录的参考图 `../军种EN4.jpeg`；完整生成链与条款记录见 [`../AI-GENERATION.md`](../AI-GENERATION.md)，来源汇总见 [`../CREDITS.md`](../CREDITS.md)。`samples/`、`blue/`、`contact-sheet*.png`、`preview.html` 仍是离线设计样张，不会全部打入站点。
 
 ## 先看什么
 
@@ -15,7 +15,7 @@
 
 ## 文件夹内容
 
-- `icons/` — 从 [`../军种EN4.jpeg`](../军种EN4.jpeg) 裁切并去底的 12 枚透明徽章图标（约 2× 放大）。
+- `icons/` — 从项目用 Nano Banana 生成的 [`../军种EN4.jpeg`](../军种EN4.jpeg) 裁切并去底的 12 枚透明徽章图标（约 2× 放大）；生成链与日期见 [`../AI-GENERATION.md`](../AI-GENERATION.md)。
 - `samples/` — 12 枚**红方**棋子样张，896×592 PNG，透明背景（棋子本身带投影）。
 - `blue/` — 12 枚**蓝方**棋子样张，尺寸和命名与红方一一对应。
 - `preview.html` — 独立画廊，双击即可离线打开。
@@ -44,7 +44,7 @@
 
 ## 设计与来源说明
 
-- 徽章直接从参考 JPEG 的 12 个格子中裁切后去除深蓝背景；边缘做了轻度平滑，并在透明底上保留原图的徽章细节。
+- 参考图 [`../军种EN4.jpeg`](../军种EN4.jpeg) 由项目于 2026-12-25 使用 Google Gemini Nano Banana 生成（本地文件日期；完整记录见 [`../AI-GENERATION.md`](../AI-GENERATION.md)）。12 枚徽章从该 JPEG 的 12 个格子中裁切后去除深蓝背景；边缘做了轻度平滑，并在透明底上保留原图的徽章细节。
 - 棋子版式沿用现有棋子的材质语言：红/蓝渐变底、圆角金属边框、顶部高光、暗色徽章窗、楷体中文名、Georgia 英文名和现有角落符号徽记（9…1 / B / M / F）。司令额外保留金色强调边框。
 - 参考图是 1152×864 的位图，因此图标放大约 2× 后仍略有柔化；这适合作为样张评审，不适合作为最终高分素材。确定方向后建议按徽章重绘矢量版。
-- 这是**样张/候选方案**，不是已发布的游戏棋子；在确认配色、图标映射、名称（例如是否把 Commander 改成 Field Marshal）之前，不要接入正式样式。
+- 该徽章方案自 v1.6.0 起已是运行时明子皮肤；本目录的 `samples/`、`blue/`、`contact-sheet*.png` 与 `preview.html` 仍保留为设计样张。

@@ -81,7 +81,7 @@ const INSIGNIA_ICONS: Record<Kind, string> = {
   flag: flagIcon,
 };
 
-const INSIGNIA_CODES: Record<Kind, string> = {
+export const INSIGNIA_CODES: Record<Kind, string> = {
   commander: 'FM',
   army: 'GEN',
   division: 'MG',

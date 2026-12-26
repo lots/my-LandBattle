@@ -36,19 +36,14 @@
 - 许可：[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - 本地文件：[diagrams/junqi-pieces-photo.jpg](diagrams/junqi-pieces-photo.jpg)，原图未修改。
 
-## 规则原文
+## AI 生成美术素材
 
-### 二人军棋项目规则
+启动画面与运行时军种徽章由本项目使用 Google Gemini 的 **Nano Banana** 图像模型生成，不是第三方图库、扫描件或库存素材。生成日期、完整生成链、来源说明及条款记录见 [AI-GENERATION.md](AI-GENERATION.md)。
 
-- 文件：[rules/junqi-2p-competition-rules.docx](rules/junqi-2p-competition-rules.docx)
-- 标题：《二人军棋项目规则》
-- 发布位置：[中国大学生计算机博弈大赛网站 · 规则下载](http://computergames.caai.cn/download/rules/%e5%86%9b%e6%a3%8b%e9%a1%b9%e7%9b%ae%e8%a7%84%e5%88%99.docx)
-- 说明：网页未标明具体作者和开放许可，版权归原发布方所有；这里保留原始 Word 文件供离线规则核对，未作修改。文档内的两幅图片为同一张棋盘图（本目录没有另行拆分）。
+### 启动画面
 
-## 启动画面原图
-
-- 文件：`splash-screen/陆军棋1.jpeg`、`陆军棋2.jpeg`、`陆军棋3.jpeg`、`陆军棋4.jpeg`、`陆军棋5.jpeg`（均为 864×1152 竖版插画候选）。
-- 来源：随项目提供的启动画面候选图，仓库内未记录第三方作者或开放许可。应用使用 `陆军棋3.jpeg`（打包副本 `src/assets/splash-screen.jpg`）；如日后确认外部来源，请在此补充作者与许可信息。
+- 文件：`splash-screen/陆军棋1.jpeg`、`陆军棋2.jpeg`、`陆军棋3.jpeg`、`陆军棋4.jpeg`、`陆军棋5.jpeg`（均为 864×1152 竖版插画候选），由项目使用 Nano Banana 生成；运行时采用 `陆军棋3.jpeg` 并复制为 `src/assets/splash-screen.jpg`。
+- 日期：采用的 `陆军棋3.jpeg` 生成于 2026-12-24；同组其余候选的文件时间记录为 2026-12-24 至 2026-12-25。
 
 ## 首页战地影像（`public/media/home-reel/`）
 
@@ -58,17 +53,16 @@
 
 ## 军种参考图与徽章棋子（v1.5.0 / v1.6.0）
 
-- 参考图：`军种EN1.jpeg`、`军种EN2.jpeg`、`军种EN3.jpeg`、`军种EN4.jpeg`。由项目随任务提供的英文军种徽章/棋子参考图；仓库内未记录第三方作者、来源链接或开放许可。参考图中的西式军衔称呼与游戏现有英文名不完全一致，映射对照见 `Reference/军种2.md` 底部的 `Piece Symbol (EN)` 表。
-- 样张与图标：`Reference/insignia-piece-samples/` 中的 12 枚透明徽章图标（`icons/*.png`）从 `军种EN4.jpeg` 的 12 个格子裁切、去除深蓝底并轻度平滑；`samples/`、`blue/`、`contact-sheet*.png` 和 `preview.html` 是基于这些图标的样张/预览，按项目自制整理素材提供。
-- 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的一一对应副本（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。自 **v1.6.0** 起，两种语言的**所有明子**都使用它们渲染的军种徽章皮肤：徽章窗下方的大标签在中文模式为中文棋名，English 模式为参考代码（FM…FLG），再下方为符号徽记（9…1 / B / M / F）；暗子背面在两语言都沿用原设计、不显示徽记。
-- 如确认了参考图或徽章的外部作者/许可，请在此补充署名与许可说明，并同步更新 `Reference/insignia-piece-samples/README.md`。
+- 参考图：`军种EN4.jpeg` 是运行时徽章所依据的参考图，由项目于 2026-12-25 使用 Google Gemini Nano Banana 生成（完整生成链见 [AI-GENERATION.md](AI-GENERATION.md)）。`军种EN1.jpeg`–`军种EN3.jpeg` 仅作参考、不在运行时生成链中，来源尚未记录。参考图中的西式军衔称呼与游戏现有英文名不完全一致，映射对照见 `Reference/军种2.md` 底部的 `Piece Symbol (EN)` 表。
+- 样张与图标：`Reference/insignia-piece-samples/` 中的 12 枚透明徽章图标（`icons/*.png`）是从项目生成的 `军种EN4.jpeg` 的 12 个格子裁切、去除深蓝底并轻度平滑而来；`samples/`、`blue/`、`contact-sheet*.png` 和 `preview.html` 是基于这些图标的项目衍生样张/预览。
+- 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的 12 个对应文件（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。自 **v1.6.0** 起，两种语言的**所有明子**都使用它们渲染的军种徽章皮肤：徽章窗下方的大标签在中文模式为中文棋名，English 模式为参考代码（FM…FLG），再下方为符号徽记（9…1 / B / M / F）；暗子背面在两语言都沿用原设计、不显示徽记。
 
 ## 规则速查文字的参考来源
 
-[README.md](README.md) 中的中文《规则速查》是基于以下开放许可文本及上述竞赛规则原文重新整理的摘要：
+[README.md](README.md) 中的中文《规则速查》是基于以下开放许可文本重新整理的摘要：
 
 - [中文维基百科《陆军棋》](https://zh.wikipedia.org/w/index.php?oldid=93254870)，CC BY-SA 4.0
 - [中文维基百科《四国军棋》](https://zh.wikipedia.org/w/index.php?oldid=71916369)，CC BY-SA 4.0
 - [English Wikipedia《Luzhanqi》](https://en.wikipedia.org/w/index.php?oldid=1383204181)，CC BY-SA 4.0
 
-按 CC BY-SA 4.0 的要求，本目录内的中文说明文字及注明为衍生图的文件按同一许可提供；第三方规则文档和未注明开放许可的素材仍遵循其原有版权条件。CC BY-SA 4.0 是对原作品的许可，不表示原作者认可本项目的使用。
+按 CC BY-SA 4.0 的要求，本目录内的中文说明文字及注明为衍生图的文件按同一许可提供；未注明开放许可的素材仍遵循其原有版权条件。CC BY-SA 4.0 是对原作品的许可，不表示原作者认可本项目的使用。

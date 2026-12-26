@@ -1,8 +1,9 @@
 {
   "name": "luzhanqi",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "陆战军棋 —— 纯 HTML5 + CSS + TypeScript 的双人 / 人机军棋游戏",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
