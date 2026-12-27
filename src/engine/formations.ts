@@ -246,6 +246,41 @@ export function isMasterGuidelineFormation(cells: FormationCell[]): boolean {
 }
 
 /**
+ * Swap two occupied cells in a formation when the result remains a legal
+ * deployment. This mirrors the Deployment screen's click-piece/click-piece
+ * swap rule (camps and empty cells cannot be selected).
+ */
+export function trySwapFormationCells(
+  cells: readonly FormationCell[],
+  first: number,
+  second: number,
+): FormationCell[] | null {
+  if (
+    first === second ||
+    !Number.isInteger(first) ||
+    !Number.isInteger(second) ||
+    first < 0 ||
+    second < 0 ||
+    first >= cells.length ||
+    second >= cells.length
+  ) {
+    return null;
+  }
+  const a = cells[first];
+  const b = cells[second];
+  if (!a || !b) return null;
+  const next = cells.slice();
+  next[first] = b;
+  next[second] = a;
+  try {
+    validateLayout('blue', formationToLayout('blue', next));
+  } catch {
+    return null;
+  }
+  return next;
+}
+
+/**
  * AI deployment helper: half the time choose a library example, otherwise
  * return null so the caller uses randomLayout. `masterOnly` filters out
  * formations whose non-flag HQ is not platoon/company, preserving Master's

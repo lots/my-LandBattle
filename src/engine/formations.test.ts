@@ -9,6 +9,7 @@ import {
   layoutToFormation,
   parseFormationGrid,
   pickAILibraryFormation,
+  trySwapFormationCells,
 } from './formations';
 import { HQ, idx } from './board';
 import { mulberry32 } from './rng';
@@ -129,5 +130,18 @@ describe('formation library parser', () => {
     expect(isMasterGuidelineFormation(masterChoice!.cells)).toBe(true);
     const nonMaster = FORMATION_PRESETS.find((p) => !isMasterGuidelineFormation(p.cells))!;
     expect(pickAILibraryFormation([nonMaster], true, () => 0.1)).toBeNull();
+  });
+
+  it('swaps formation cells only when the resulting deployment stays legal', () => {
+    const cells = FORMATION_PRESETS[0]!.cells;
+    // Swap a mine in the back row with the Commander in the next row.
+    const legal = trySwapFormationCells(cells, 4, 5);
+    expect(legal).not.toBeNull();
+    expect(legal![4]).toBe('commander');
+    expect(legal![5]).toBe('mine');
+    // Moving the flag out of HQ must be rejected, as is selecting a camp.
+    expect(trySwapFormationCells(cells, 1, 5)).toBeNull();
+    expect(trySwapFormationCells(cells, 1, 11)).toBeNull();
+    expect(trySwapFormationCells(cells, 1, 1)).toBeNull();
   });
 });

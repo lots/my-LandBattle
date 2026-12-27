@@ -100,6 +100,7 @@ import {
   formationToLayout,
   parseFormationGrid,
   pickAILibraryFormation,
+  trySwapFormationCells,
   type FormationCell,
 } from '../engine/formations';
 import {
@@ -436,7 +437,8 @@ export class App {
   /** User-entered formations (built-in presets are always added separately). */
   private userFormations: UserFormationRecord[] = loadUserFormations();
   private formationDraftName = '';
-  private formationDraftGrid = '';
+  private formationDraftCells: FormationCell[] = FORMATION_PRESETS[0]!.cells.slice();
+  private formationDraftSelected: number | null = null;
   private formationError: string | null = null;
   /** Where the separate Options screen returns when closed. */
   private optionsReturn: 'home' | 'game' = 'home';
@@ -607,7 +609,6 @@ export class App {
     const target = event.target as HTMLInputElement | null;
     if (target?.id === 'online-nickname') this.nicknameDraft = target.value;
     else if (target?.id === 'formation-name') this.formationDraftName = target.value;
-    else if (target?.id === 'formation-grid') this.formationDraftGrid = target.value;
   };
 
   /** Hidden home-screen file picker for loading an LZQ replay record. */
@@ -731,11 +732,26 @@ export class App {
         this.render();
         break;
       case 'open-formations':
+        this.formationDraftCells = (
+          this.session && this.session.state.phase === 'setup' && this.session.setupSide
+            ? formationCellsFromState(this.session.state, this.session.setupSide)
+            : FORMATION_PRESETS[0]!.cells
+        ).slice();
         this.formationDraftName = '';
-        this.formationDraftGrid = '';
+        this.formationDraftSelected = null;
         this.formationError = null;
         this.sound.play('click');
         this.openModal({ type: 'formations' });
+        break;
+      case 'select-formation-cell':
+        this.handleFormationCellClick(Number(el.dataset.formationCell));
+        break;
+      case 'reset-formation-draft':
+        this.formationDraftCells = FORMATION_PRESETS[0]!.cells.slice();
+        this.formationDraftSelected = null;
+        this.formationError = null;
+        this.sound.play('click');
+        this.renderModal();
         break;
       case 'fill-formation-current':
         this.fillFormationFromCurrent();
@@ -1023,26 +1039,6 @@ export class App {
     }
   }
 
-  private formationErrorText(result: { error?: string; detail?: string }): string {
-    const f = this.copy.formations;
-    switch (result.error) {
-      case 'empty':
-        return f.errEmpty;
-      case 'rows':
-        return f.errRows;
-      case 'columns':
-        return f.errColumns(result.detail ?? '?');
-      case 'unknown':
-        return f.errUnknown(result.detail ?? '?');
-      case 'counts':
-        return f.errCounts;
-      case 'placement':
-        return f.errPlacement;
-      default:
-        return f.errPlacement;
-    }
-  }
-
   private fillFormationFromCurrent(): void {
     const s = this.session;
     const f = this.copy.formations;
@@ -1050,21 +1046,50 @@ export class App {
       this.toast(f.fillUnavailable, 'warn');
       return;
     }
-    this.formationDraftGrid = formatFormationGrid(formationCellsFromState(s.state, s.setupSide));
+    this.formationDraftCells = formationCellsFromState(s.state, s.setupSide).slice();
+    this.formationDraftSelected = null;
     this.formationError = null;
     this.sound.play('click');
     this.renderModal();
     this.toast(f.fillToast, 'info');
   }
 
+  /** Deployment-style click-piece then click-piece swap inside the library editor. */
+  private handleFormationCellClick(index: number): void {
+    const cells = this.formationDraftCells;
+    if (!Number.isInteger(index) || index < 0 || index >= cells.length || !cells[index]) return;
+    if (this.formationDraftSelected === null) {
+      this.formationDraftSelected = index;
+      this.formationError = null;
+      this.sound.play('click');
+      this.renderModal();
+      return;
+    }
+    if (this.formationDraftSelected === index) {
+      this.formationDraftSelected = null;
+      this.formationError = null;
+      this.sound.play('click');
+      this.renderModal();
+      return;
+    }
+    const next = trySwapFormationCells(cells, this.formationDraftSelected, index);
+    if (next) {
+      this.formationDraftCells = next;
+      this.formationDraftSelected = null;
+      this.formationError = null;
+    } else {
+      this.formationError = this.copy.formations.errSwap;
+    }
+    this.sound.play('click');
+    this.renderModal();
+  }
+
   private saveFormationFromDraft(): void {
     const f = this.copy.formations;
-    // Read the DOM too in case an input event was not delivered (e.g. pasted
-    // text in unusual browser automation); the draft stays in sync otherwise.
+    // Read the DOM too in case an input event was not delivered; the draft
+    // stays in sync otherwise.
     const nameEl = document.getElementById('formation-name') as HTMLInputElement | null;
-    const gridEl = document.getElementById('formation-grid') as HTMLTextAreaElement | null;
     if (nameEl) this.formationDraftName = nameEl.value;
-    if (gridEl) this.formationDraftGrid = gridEl.value;
     const name = this.formationDraftName.trim();
     if (!name) {
       this.formationError = f.nameRequired;
@@ -1081,13 +1106,8 @@ export class App {
       this.renderModal();
       return;
     }
-    const parsed = parseFormationGrid(this.formationDraftGrid);
-    if (!parsed.ok || !parsed.cells) {
-      this.formationError = this.formationErrorText(parsed);
-      this.renderModal();
-      return;
-    }
-    const canonical = formatFormationGrid(parsed.cells);
+    const cells = this.formationDraftCells;
+    const canonical = formatFormationGrid(cells);
     const lowerName = name.toLowerCase();
     const duplicate = this.allFormations().some((entry) => {
       const names = [entry.name, entry.nameEn].filter(Boolean).map((value) => value!.toLowerCase());
@@ -1102,12 +1122,13 @@ export class App {
       id: `user-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       name,
       grid: canonical,
-      cells: parsed.cells,
+      cells: cells.slice(),
     };
     this.userFormations.push(record);
     this.persistUserFormations();
     this.formationDraftName = '';
-    this.formationDraftGrid = '';
+    this.formationDraftCells = FORMATION_PRESETS[0]!.cells.slice();
+    this.formationDraftSelected = null;
     this.formationError = null;
     this.sound.play('click');
     this.toast(f.savedToast, 'info');
@@ -5255,6 +5276,17 @@ export class App {
         .join('');
     const builtIns = entries.filter((entry) => entry.builtIn);
     const userEntries = entries.filter((entry) => !entry.builtIn);
+    const editorCells = this.formationDraftCells
+      .map((kind, index) => {
+        if (!kind) {
+          return `<div class="formation-editor-cell formation-editor-cell--camp" aria-hidden="true"><span>${escapeHtml(f.campLabel)}</span></div>`;
+        }
+        const info = KIND_INFO[kind];
+        const selected = this.formationDraftSelected === index;
+        const label = kindName(kind, this.lang);
+        return `<button type="button" class="formation-editor-cell formation-editor-cell--piece${selected ? ' is-selected' : ''}" data-action="select-formation-cell" data-formation-cell="${index}" aria-pressed="${selected}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span class="formation-editor-cell__symbol">${info.symbol}</span><span class="formation-editor-cell__short">${info.short}</span></button>`;
+      })
+      .join('');
     return `
       <button type="button" class="modal__close" data-action="close-modal" aria-label="${this.copy.common.close}">${icon('close')}</button>
       <p class="modal__eyebrow"><span class="eyebrow-line"></span>${escapeHtml(f.eyebrow)}</p>
@@ -5275,17 +5307,16 @@ export class App {
         <section class="formations-editor">
           <h3 class="formations-section-title">${f.formatTitle}</h3>
           <p class="formations-help">${f.formatHelp}</p>
-          <div class="formations-example">
-            <span>${f.exampleLabel}</span>
-            <pre>${escapeHtml(FORMATION_PRESETS[0]!.grid)}</pre>
+          <div class="formation-editor-grid" role="group" aria-label="${escapeHtml(f.gridAria)}">
+            ${editorCells}
           </div>
+          <p class="formations-swap-hint">${icon('hand')} ${this.formationDraftSelected === null ? f.selectHint : f.swapHint}</p>
           <label class="formations-label" for="formation-name">${f.nameLabel}</label>
           <input id="formation-name" class="formation-input" type="text" maxlength="40" autocomplete="off" value="${escapeHtml(this.formationDraftName)}" placeholder="${escapeHtml(f.namePlaceholder)}">
-          <label class="formations-label" for="formation-grid">${f.gridLabel}</label>
-          <textarea id="formation-grid" class="formation-textarea" rows="7" spellcheck="false" placeholder="${escapeHtml(f.gridPlaceholder)}">${escapeHtml(this.formationDraftGrid)}</textarea>
           ${this.formationError ? `<p class="formations-error" role="alert">${icon('info')} ${escapeHtml(this.formationError)}</p>` : ''}
           <div class="formations-editor-actions">
             <button type="button" class="btn btn--ghost formation-editor-btn" data-action="fill-formation-current"${canApply ? '' : ' disabled'}>${icon('download')}<span>${f.fillCurrent}</span></button>
+            <button type="button" class="btn btn--ghost formation-editor-btn" data-action="reset-formation-draft">${icon('shuffle')}<span>${f.resetDraft}</span></button>
             <button type="button" class="btn btn--primary formation-editor-btn" data-action="save-formation">${icon('shield')}<span>${f.save}</span></button>
           </div>
         </section>
