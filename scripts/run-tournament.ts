@@ -6,9 +6,12 @@
  * Every pair plays twice (one game with each colour). Games use Classic Rules,
  * the current app default (Reveal after combat = Do not reveal), deterministic
  * seeds, and the AI deployment logic: 50% random layout / 50% built-in Formation
- * Library preset. Master's own layout always uses the officer HQ guard; its
- * library draws are filtered to officer-guard presets. Records and the
- * resulting standings are written into tournament/.
+ * Library preset; a drawn preset has a further 50% chance to be left-right
+ * mirrored. Master's own layout always uses the officer HQ guard; its library
+ * draws are filtered to officer-guard presets. Records and the resulting
+ * standings are written into the output directory (default tournament/).
+ *
+ *   npm run tournament -- tournament/round-2 --round=2
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -16,8 +19,8 @@ import { chooseAIMove, type Difficulty } from '../src/engine/ai';
 import {
   FORMATION_PRESETS,
   formationToLayout,
+  maybeFlipFormationCells,
   pickAILibraryFormation,
-  type FormationCell,
 } from '../src/engine/formations';
 import { Ac2GameRecorder, buildLzqReplay } from '../src/engine/record';
 import { mulberry32 } from '../src/engine/rng';
@@ -25,7 +28,10 @@ import { allLegalMoves, applyMove } from '../src/engine/rules';
 import { layoutsToState, randomLayout } from '../src/engine/setup';
 import type { GameState, Side, SideLayout } from '../src/engine/types';
 
-const OUT_DIR = process.argv[2] ?? 'tournament';
+const args = process.argv.slice(2);
+const OUT_DIR = args.find((arg) => !arg.startsWith('--')) ?? 'tournament';
+const roundArg = args.find((arg) => arg.startsWith('--round='));
+const ROUND = Math.max(1, Math.floor(Number(roundArg?.split('=')[1] ?? 1)) || 1);
 const MAX_PLIES = 2000;
 const AI_ORDER: readonly Difficulty[] = ['recruit', 'veteran', 'master'];
 const NAME: Record<Difficulty, string> = { recruit: '新兵', veteran: '老兵', master: '名将' };
@@ -87,8 +93,9 @@ interface Standing {
 
 function layoutName(source: string): string {
   if (source === 'random') return '随机';
-  const preset = FORMATION_PRESETS.find((p) => p.id === source);
-  return preset ? preset.name.replace('范例 · ', '') : source;
+  const [id, mirrored] = source.split('|');
+  const preset = FORMATION_PRESETS.find((p) => p.id === id);
+  return `${preset ? preset.name.replace('范例 · ', '') : id}${mirrored ? '（镜像）' : ''}`;
 }
 
 /** Mirrors the app's AI deployment: random or built-in library, 50/50. */
@@ -101,7 +108,11 @@ function aiLayout(
   const guard = master ? 'officer' : 'mine';
   const chosen = pickAILibraryFormation(FORMATION_PRESETS, master, rng);
   if (chosen) {
-    return { layout: formationToLayout(side, chosen.cells as FormationCell[]), source: chosen.id };
+    const oriented = maybeFlipFormationCells(chosen.cells, rng);
+    return {
+      layout: formationToLayout(side, oriented.cells),
+      source: `${chosen.id}${oriented.flipped ? '|mirrored' : ''}`,
+    };
   }
   return { layout: randomLayout(side, rng, guard), source: 'random' };
 }
@@ -139,7 +150,9 @@ function buildReadme(
   results: GameResult[],
   standings: Standing[],
   generatedAt: string,
+  round: number,
 ): string {
+  const reproArgs = `${OUT_DIR}${round > 1 ? ` --round=${round}` : ''}`;
   const rankCounts = new Map<number, number>();
   for (const s of standings) rankCounts.set(s.rank, (rankCounts.get(s.rank) ?? 0) + 1);
   const standingRows = standings
@@ -157,7 +170,7 @@ function buildReadme(
       return `| ${g.game} | R${g.round} | ${participantName(g.red)} | ${participantName(g.blue)} | ${g.seed} | ${g.plies} | ${winner}（${side}） | ${REASON_LABEL[g.reason ?? ''] ?? g.reason ?? '—'} | ${layoutName(g.redLayoutSource)} / ${layoutName(g.blueLayoutSource)} | [${g.file}](${g.file}) |`;
     })
     .join('\n');
-  return `# 三 AI 循环赛 / Three-AI Round Robin
+  return `# 三 AI 循环赛${round > 1 ? ` · Round ${round}` : ''} / Three-AI Round Robin
 
 生成时间：${generatedAt}
 
@@ -189,7 +202,7 @@ ${gameRows}
 ## 复现
 
 \`\`\`powershell
-npm run tournament
+npm run tournament -- ${reproArgs}
 \`\`\`
 
 脚本位于 \`scripts/run-tournament.ts\`，默认输出到 \`tournament/\`；可由参数覆盖输出目录。重新运行会覆盖本目录下的棋谱与成绩文件。
@@ -198,8 +211,12 @@ npm run tournament
 
 async function main(): Promise<void> {
   const startedAt = performance.now();
+  const fixtures = FIXTURES.map((fixture) => ({
+    ...fixture,
+    seed: (fixture.seed + (ROUND - 1) * 6) >>> 0,
+  }));
   const results: GameResult[] = [];
-  for (const fixture of FIXTURES) {
+  for (const fixture of fixtures) {
     const started = performance.now();
     const seed = fixture.seed >>> 0;
     const setupRng = mulberry32(seed);
@@ -327,12 +344,13 @@ async function main(): Promise<void> {
   const totalMs = Math.round(performance.now() - startedAt);
   const payload = {
     generatedAt,
+    round: ROUND,
     ruleset: 'classic',
     revealOnCombat: false,
     format: 'double-round-robin',
     participants: AI_ORDER.map((id) => ({ id, name: participantName(id), nameEn: EN_NAME[id] })),
     scoring: { win: 1, draw: 0.5, loss: 0 },
-    fixtures: FIXTURES,
+    fixtures,
     results,
     standings,
     totalDurationMs: totalMs,
@@ -348,7 +366,7 @@ async function main(): Promise<void> {
     ].join('\n') + '\n',
     'utf8',
   );
-  await writeFile(join(OUT_DIR, 'README.md'), buildReadme(results, standings, generatedAt), 'utf8');
+  await writeFile(join(OUT_DIR, 'README.md'), buildReadme(results, standings, generatedAt, ROUND), 'utf8');
   console.log(`\nTOURNAMENT COMPLETE in ${(totalMs / 1000).toFixed(1)}s`);
   for (const s of standings) {
     console.log(`${s.rank}. ${participantName(s.id)}: ${formatPoints(s.points)} pts (${s.wins}W ${s.draws}D ${s.losses}L)`);
