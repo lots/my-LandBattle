@@ -2,8 +2,8 @@
 
 本文分为两部分：
 
-1. **当前已实现的 AI 原则** — 现有 `src/engine/ai.ts` + `src/engine/belief.ts` 实际采用的行为与评估原则；自 v1.8.6 起，Master（名将）模式还实现了第二节产品方指导原则的启发式版本；
-2. **产品方 AI 战斗/行动指导原则（原文保留）** — 已作为 Master 模式的改进依据；Recruit / Veteran 尚未应用这些额外原则。
+1. **当前已实现的 AI 原则** — 现有 `src/engine/ai.ts` + `src/engine/belief.ts` 实际采用的行为与评估原则；自 v1.8.6 起，Master（名将）模式实现了第二节产品方指导原则中前五条的启发式版本；
+2. **产品方 AI 战斗/行动指导原则（原文保留）** — 前五条已作为 Master 模式的改进依据；新增的第六条（堵截对手进入己方行营）尚待实现；Recruit / Veteran 尚未应用这些额外原则。
 
 v1.8.7 起，AI 的布阵来源除随机构建外，也可从用户的「阵型库」范例中抽取（50/50，名将会过滤不符合大本营原则的范例）；见第 2 节末尾。
 
@@ -74,7 +74,7 @@ v1.8.7 起，AI 的布阵来源除随机构建外，也可从用户的「阵型�
 - 如果采样出现极端异常，存在 `deterministicWorld()` 兜底；这是防御性路径，不应在正常状态触发。
 - 评测脚本/回归测试见 `src/engine/ai.test.ts`、`ai-master.test.ts`、`belief.test.ts` 与 `docs/MAINTENANCE.md`。
 
-### 6. Master（名将）模式对指导原则的实现（v1.8.6+）
+### 6. Master（名将）模式对前五条指导原则的实现（v1.8.6+；第六条待实现）
 
 Master 在原有 PIMC + 浅层搜索之上启用 `masterGuidelineScore()`（静态评估）和
 `masterGuidelineMoveBonus()`（根节点战斗着法奖惩）。Recruit / Veteran 不启用。
@@ -95,29 +95,32 @@ Master 在原有 PIMC + 浅层搜索之上启用 `masterGuidelineScore()`（静�
 
 ## 二、未来 AI 改进指导原则（原文保留）
 
-> **状态（v1.8.6+）：以下五条原则已作为 Master 模式的启发式原则实现，详见第一节第 6 小节；**
-> Recruit / Veteran 保持原有 PIMC 评估与搜索行为。它们是产品方的设计原则原文，
-> 仍可作为后续继续推广、调参和增强的依据；实现必须继续保持暗棋公平性与合法着法规则。
+> **状态（v1.8.6+）：前五条原则已作为 Master 模式的启发式原则实现，详见第一节第 6 小节；**
+> 第六条为新增的未来改进原则，尚未实现。Recruit / Veteran 保持原有 PIMC 评估与搜索行为。
+> 它们都是产品方的设计原则原文，仍可作为后续继续推广、调参和增强的依据；实现必须继续保持暗棋公平性与合法着法规则。
 
 - 大本营除了军旗只能用排长或连长
 - 炸弹要优先追击司令或军长，其次是师长，旅长，团长或地雷；避免与其它的低阶兵种交战。反之用己方的低阶兵种与对手炸弹交换是有利的
 - 发现了对手军旗的位置就要优先夺取军旗
 - 优先利用师长或旅长打前锋；炸弹，军长或司令紧跟后面支援
 - 当己方某个军种被消灭后，其它比他小的军种要尽量避战
+- 如发现对手有可能进入己方行营增加行动力应该优先用己方兵力先行进入堵着对手·
 
 ## English reference translation (future principles)
 
-> Since v1.8.6 these principles are implemented as Master-mode heuristics (see section 6 above); Recruit and Veteran keep their original behavior. They remain the product-owner's source principles, not absolute hard rules.
+> Since v1.8.6 the first five principles are implemented as Master-mode heuristics (see section 6 above); Recruit and Veteran keep their original behavior. The sixth principle is a newly added future guideline and is not implemented yet. They remain the product-owner's source principles, not absolute hard rules.
 
 - In the headquarters, apart from the flag, only the **Lieutenant (排长)** or **Captain (连长)** may be used.
 - **Bombs** should preferentially pursue the enemy **Field Marshal (司令)** or **General (军长)**, then **Major General (师长)**, **Brigadier General (旅长)**, **Colonel (团长)** or a **Landmine (地雷)**; avoid engaging other lower-ranked pieces. Conversely, trading one of our low-ranking pieces for the opponent's Bomb is favorable.
 - Once the opponent's **flag position is discovered**, prioritize capturing the flag.
 - Prefer using the **Major General (师长)** or **Brigadier General (旅长)** as the vanguard; **Bombs, the General (军长) or Field Marshal (司令)** should follow closely behind in support.
 - When one of our piece types has been eliminated, other pieces **lower than it** should try to avoid combat.
+- If an opponent could enter one of our camps to gain mobility, prioritize moving our own force into that camp first to block the opponent.
 
 ## Notes for future implementation
 
 - The principles must not weaken the existing hidden-information guarantees or legal-move rules. Hidden targets are handled only through sampled worlds, never by peeking at the real hidden state.
 - The first principle is implemented for Master's Blue deployment: random fallback uses `randomLayout(..., 'officer')`, and library choices are filtered to officer-guard formations. Recruit/Veteran may use any legal library entry; human Red setups are unchanged. Future work could make deployment policies explicitly selectable.
 - The remaining principles are implemented for Master as evaluation terms and root-move bonuses in `ai.ts`. Future refinements can tune their weights, extend them to other levels, or add deterministic tests for both Classic and Modern rules.
+- The newly added sixth principle — blocking an opponent that could enter one of our camps to gain mobility — is **not implemented yet**. Future work should make it threat-aware (checking public opponent threats/sampled worlds, never hidden pieces), give priority to a legal own move into the threatened camp, and add focused tests for both Classic and Modern camp rules.
 - The current implemented algorithm and levels are documented above and in [README.md](../README.md#ai-是怎么下的) / [README.en.md](../README.en.md#ai) and [docs/MAINTENANCE.md](MAINTENANCE.md).
