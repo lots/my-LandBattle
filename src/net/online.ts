@@ -50,8 +50,28 @@ export interface GeneralName {
   enTitle: string;
 }
 
-/** Suggested commander names for the nickname picker (WWII, Chinese included). */
+/** Suggested commander names for the nickname picker (Republic of China / warlord era + WWII). */
 export const GENERAL_NAMES: readonly GeneralName[] = [
+  { zh: '袁世凯', en: 'Yuan Shikai', zhTitle: '北洋军阀首领 / 中华民国大总统', enTitle: 'Leader of the Beiyang Warlords; President of the Republic of China' },
+  { zh: '段祺瑞', en: 'Duan Qirui', zhTitle: '皖系军阀首领 / 北洋政府国务总理', enTitle: 'Leader of the Anhui Clique; Premier of the Beiyang Government' },
+  { zh: '冯国璋', en: 'Feng Guozhang', zhTitle: '直系军阀首领 / 中华民国代理大总统', enTitle: 'Leader of the Zhili Clique; Acting President of the Republic of China' },
+  { zh: '曹锟', en: 'Cao Kun', zhTitle: '直系军阀首领 / 中华民国大总统', enTitle: 'Leader of the Zhili Clique; President of the Republic of China' },
+  { zh: '吴佩孚', en: 'Wu Peifu', zhTitle: '直系军阀名将 / 直鲁豫巡阅使', enTitle: 'Zhili Clique general; Inspector-General of Zhili, Shandong and Henan' },
+  { zh: '张作霖', en: 'Zhang Zuolin', zhTitle: '奉系军阀首领 / 东三省保安总司令', enTitle: 'Leader of the Fengtian Clique; Commander-in-Chief of the Three Eastern Provinces Defense Forces' },
+  { zh: '孙传芳', en: 'Sun Chuanfang', zhTitle: '直系军阀名将 / 五省联军总司令', enTitle: 'Zhili Clique general; Commander-in-Chief of the Five-Province Allied Army' },
+  { zh: '张宗昌', en: 'Zhang Zongchang', zhTitle: '奉系军阀 / 山东军务督办', enTitle: 'Fengtian Clique warlord; Military Governor of Shandong' },
+  { zh: '冯玉祥', en: 'Feng Yuxiang', zhTitle: '西北军领袖 / 国民军总司令', enTitle: 'Leader of the Northwest Army; Commander-in-Chief of the National Army' },
+  { zh: '蔡锷', en: 'Cai E', zhTitle: '护国军第一军总司令 / 云南都督', enTitle: 'Commander of the First National Protection Army; Military Governor of Yunnan' },
+  { zh: '唐继尧', en: 'Tang Jiyao', zhTitle: '滇系军阀首领 / 云南督军', enTitle: 'Leader of the Yunnan Clique; Military Governor of Yunnan' },
+  { zh: '陆荣廷', en: 'Lu Rongting', zhTitle: '旧桂系军阀首领 / 两广巡阅使', enTitle: 'Leader of the Old Guangxi Clique; Inspector-General of Guangdong and Guangxi' },
+  { zh: '陈炯明', en: 'Chen Jiongming', zhTitle: '粤系军阀 / 粤军总司令', enTitle: 'Leader of the Guangdong Clique; Commander-in-Chief of the Guangdong Army' },
+  { zh: '郭松龄', en: 'Guo Songling', zhTitle: '奉系将领 / 第三军团副军团长', enTitle: 'Fengtian Clique general; Deputy Commander of the Third Army Corps' },
+  { zh: '徐树铮', en: 'Xu Shuzheng', zhTitle: '皖系将领 / 西北筹边使', enTitle: 'Anhui Clique general; Commissioner for the Northwest Frontier' },
+  { zh: '张勋', en: 'Zhang Xun', zhTitle: '定武军首领 / 长江巡阅使', enTitle: 'Leader of the Dingwu Army; Inspector-General of the Yangtze' },
+  { zh: '王士珍', en: 'Wang Shizhen', zhTitle: '北洋三杰之首 / 北洋政府陆军总长', enTitle: 'Eldest of the Three Outstanding Beiyang Men; Minister of the Army' },
+  { zh: '刘湘', en: 'Liu Xiang', zhTitle: '川军领袖 / 四川省政府主席', enTitle: 'Leader of the Sichuan Army; Chairman of Sichuan Province' },
+  { zh: '龙云', en: 'Long Yun', zhTitle: '滇军首领 / 云南省政府主席', enTitle: 'Leader of the Yunnan Army; Chairman of Yunnan Province' },
+  { zh: '韩复榘', en: 'Han Fuqu', zhTitle: '西北军将领 / 山东省政府主席', enTitle: 'Northwest Army general; Chairman of Shandong Province' },
   { zh: '朱德', en: 'Zhu De', zhTitle: '八路军总司令', enTitle: 'Eighth Route Army Commander-in-Chief' },
   { zh: '彭德怀', en: 'Peng Dehuai', zhTitle: '八路军副总司令', enTitle: 'Deputy Commander-in-Chief, Eighth Route Army' },
   { zh: '左权', en: 'Zuo Quan', zhTitle: '八路军副参谋长', enTitle: 'Deputy Chief of Staff, Eighth Route Army' },
