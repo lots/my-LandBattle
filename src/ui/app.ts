@@ -92,6 +92,7 @@ import {
   piecesAt,
 } from '../engine/occupancy';
 import { KIND_INFO, KIND_ORDER, abilityOf, modernLevelOf } from '../engine/pieces';
+import { sidePowerStats } from '../engine/power';
 import {
   FORMATION_PRESETS,
   formatFormationGrid,
@@ -4399,6 +4400,8 @@ export class App {
     const s = this.session!;
     // Includes Modern Rules camp stacks; Classic behaves identically.
     const alive = countAlive(s.state, side);
+    const power = sidePowerStats(s.state, side);
+    const powerVisible = this.isSidePowerVisible(s, side);
     const active = s.state.phase === 'playing' && s.state.turn === side;
     const setting = s.state.phase === 'setup' && s.setupSide === side;
     const isAi = s.mode === 'ai' && side === 'blue';
@@ -4436,12 +4439,33 @@ export class App {
         <div class="player-card__info">
           <div class="player-card__name">${name}</div>
           <div class="player-card__sub">${thinking ? c.thinking : role}</div>
+          <div class="player-card__power${powerVisible ? '' : ' is-hidden'}" title="${escapeHtml(powerVisible ? c.powerTitle : c.powerHidden)}">
+            <div class="player-card__power-line"><span>${c.totalPower}</span><strong>${powerVisible ? this.formatPowerStat(power.total) : '—'}</strong></div>
+            <div class="player-card__power-line"><span>${c.averagePower}</span><strong>${powerVisible ? this.formatPowerStat(power.average) : '—'}</strong></div>
+          </div>
         </div>
         <div class="player-card__count" title="${c.aliveTitle}"><strong>${alive}</strong><span>/ 25</span></div>
         ${active ? `<span class="player-card__turn">${thinking ? c.badgeThink : c.badgeMove}</span>` : ''}
         ${setting ? `<span class="player-card__turn">${c.badgeSetup}</span>` : ''}
       </div>
     `;
+  }
+
+  /**
+   * Whether this viewer may see both sides' full power. Hidden enemy kinds and
+   * health must not leak through a numeric summary; Replay/Open/game-over are
+   * public, while spectators never see HQ contents even at game over.
+   */
+  private isSidePowerVisible(s: Session, side: Side): boolean {
+    if (s.mode === 'online' && s.online?.role === 'spectator') return false;
+    if (s.state.phase === 'over') return true;
+    if (s.mode === 'replay' || s.visibility === 'open') return true;
+    return s.viewSide === side;
+  }
+
+  private formatPowerStat(value: number): string {
+    const rounded = Math.round(value * 10) / 10;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
   }
 
   /**

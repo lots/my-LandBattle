@@ -287,6 +287,10 @@ const zh = {
     badgeMove: '行',
     badgeSetup: '布',
     aliveTitle: '存活棋子',
+    totalPower: '总体战斗力',
+    averagePower: '平均战斗力',
+    powerTitle: '仅统计存活常规兵种的基础能力；现代规则按当前生命比例折算。平均 = 总体战斗力 ÷ 存活常规兵种数；炸弹、地雷与军旗不计入。',
+    powerHidden: '暗棋模式：对方战力未公开',
   },
   battle: {
     titleOver: '对局结束',
@@ -488,6 +492,7 @@ const zh = {
       '行营在布阵时必须留空。',
       '布阵时可点击两枚己方棋子交换，但交换后的阵型须依然合法。',
       '<strong>阵型库</strong>：首页或布阵页可打开「阵型库」。按后排到前排输入 6 行 × 5 格文本（行营留空），可保存并应用到己方布阵；AI 也会在随机构建与阵型库范例之间选择。',
+      '<strong>战斗力统计</strong>：双方玩家卡片显示「总体战斗力」与「平均战斗力」。仅统计存活的常规兵种基础能力（司令100…工兵20）；现代规则按当前生命比例折算。平均战斗力 = 总体战斗力 ÷ 存活常规兵种数；炸弹、地雷与军旗不计入。暗棋模式下对方战力不公开。',
     ],
     section04Bullets: [
       '暗棋模式下，对方未亮明的棋子只显示背面；己方棋子始终可见。',
@@ -736,6 +741,10 @@ const en: UiCopy = {
     badgeMove: 'M',
     badgeSetup: 'D',
     aliveTitle: 'Living pieces',
+    totalPower: 'Total combat power',
+    averagePower: 'Average combat power',
+    powerTitle: 'Uses surviving ranked pieces only; Modern Rules scale by current health. Average = total combat power ÷ surviving ranked pieces. Bomb, Landmine and Flag are not counted.',
+    powerHidden: 'Hidden play: opponent power is not public',
   },
   battle: {
     titleOver: 'Game over',
@@ -939,6 +948,7 @@ const en: UiCopy = {
       'Camps must be empty during deployment.',
       'During deployment you may click two friendly pieces to swap them, provided the formation remains legal.',
       '<strong>Formation Library</strong>: open it from the home header or deployment page. Enter 6 rows × 5 cells from back to front (leave camps empty), save, and apply an entry to your setup; the AI also chooses between building randomly and drawing library examples.',
+      '<strong>Combat power</strong>: both player cards show total and average combat power. Only surviving ranked pieces count (Field Marshal 100 … Engineer 20); Modern Rules scale each by current health. Average = total ÷ surviving ranked pieces; Bomb, Landmine and Flag are excluded. Opponent power stays hidden in dark play.',
     ],
     section04Bullets: [
       'In Hidden mode, unrevealed enemy pieces show only their backs; your own pieces are always visible.',

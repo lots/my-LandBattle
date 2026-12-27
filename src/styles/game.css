@@ -712,6 +712,39 @@
   text-overflow: ellipsis;
 }
 
+.player-card__power {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 0.35em;
+  color: var(--dim);
+  font-size: 0.6rem;
+  line-height: 1.35;
+}
+
+.player-card__power-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+.player-card__power-line span {
+  white-space: nowrap;
+}
+
+.player-card__power-line strong {
+  color: #f1d9a8;
+  font-family: var(--font-num);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.player-card__power.is-hidden strong {
+  color: var(--dim);
+}
+
 .player-card__count {
   display: flex;
   align-items: baseline;
