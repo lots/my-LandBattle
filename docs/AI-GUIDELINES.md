@@ -2,8 +2,8 @@
 
 本文分为两部分：
 
-1. **当前已实现的 AI 原则** — 现有 `src/engine/ai.ts` + `src/engine/belief.ts` 实际采用的行为与评估原则；自 v1.8.6 起，Master（名将）模式实现了第二节产品方指导原则中前五条的启发式版本；
-2. **产品方 AI 战斗/行动指导原则（原文保留）** — 前五条已作为 Master 模式的改进依据；新增的第六条（堵截对手进入己方行营）尚待实现；Recruit / Veteran 尚未应用这些额外原则。
+1. **当前已实现的 AI 原则** — 现有 `src/engine/ai.ts` + `src/engine/belief.ts` 实际采用的行为与评估原则；自 v1.8.6 起 Master（名将）模式实现了第二节产品方指导原则的启发式版本，第六条（堵截对手进入己方行营）自 v1.8.19 起实现；
+2. **产品方 AI 战斗/行动指导原则（原文保留）** — 六条均已作为 Master 模式的改进依据；Recruit / Veteran 尚未应用这些额外原则。
 
 v1.8.7 起，AI 的布阵来源除随机构建外，也可从用户的「阵型库」范例中抽取（50/50，名将会过滤不符合大本营原则的范例）；见第 2 节末尾。
 
@@ -74,7 +74,7 @@ v1.8.7 起，AI 的布阵来源除随机构建外，也可从用户的「阵型�
 - 如果采样出现极端异常，存在 `deterministicWorld()` 兜底；这是防御性路径，不应在正常状态触发。
 - 评测脚本/回归测试见 `src/engine/ai.test.ts`、`ai-master.test.ts`、`belief.test.ts` 与 `docs/MAINTENANCE.md`。
 
-### 6. Master（名将）模式对前五条指导原则的实现（v1.8.6+；第六条待实现）
+### 6. Master（名将）模式对六条指导原则的实现（v1.8.6+；第六条 v1.8.19）
 
 Master 在原有 PIMC + 浅层搜索之上启用 `masterGuidelineScore()`（静态评估）和
 `masterGuidelineMoveBonus()`（根节点战斗着法奖惩）。Recruit / Veteran 不启用。
@@ -86,18 +86,19 @@ Master 在原有 PIMC + 浅层搜索之上启用 `masterGuidelineScore()`（静�
 | 发现对方军旗位置就优先夺取军旗 | 若敌方军旗已公开亮明，除原有位置分和夺旗终局胜分之外，额外提高所有名将可动棋子对它的靠近奖励；如能一步夺旗，终局最高分优先。未公开的军旗仍只通过采样世界推断，不会被 AI 偷看。 |
 | 优先用师长/旅长打前锋；炸弹、军长或司令紧跟其后支援 | 名将评估会给己方师长/旅长的推进额外加分（含己方半场向前推进的相对奖励）；给己方炸弹/军长/司令在师长或旅长后 1–3 排且距离较近时支援加分；若这些支援棋子跑到己方师长/旅长前锋之前则扣少量分。 |
 | 己方某军种被消灭后，较小军种尽量避战 | 名将统计己方各常规兵种的在盘数量；若某个更高阶兵种已全部阵亡，则较低阶棋子在评估中会因向敌推进或贴近敌人被扣分，根节点还会惩罚它们主动对非炸弹目标发起战斗。若攻击对象是对手炸弹且自身是低阶棋子，则按“有利交换”例外处理；夺旗终局仍优先。 |
+| 如发现对手有可能进入己方行营增加行动力，应优先用己方兵力先行进入堵着对手 | v1.8.19 起，`threatenedOwnCamps(state, aiSide)` 在采样世界中检查对手是否存在合法着法进入我方半场空行营（经典规则；现代规则对手不能进入我方行营，因此不会触发）。若候选着法能占据一个受威胁的我方行营，`masterGuidelineMoveBonus()` 额外加分（使堵截优先于一般位置着法）。该检测只使用采样世界中的合法着法，不读取真实暗子。 |
 
 补充说明：
 
 - 这些是**启发式加权项**，不是绝对禁令；如果子力战果、对手应手或胜负明显更重要，名将仍会选择战斗或其他着法。
 - AI 布阵在随机构建与阵型库范例之间各 50% 随机选择；名将还会过滤掉不符合上述大本营配置的库内范例。`randomLayout(..., 'officer')` 也可供测试或其他模式使用。
-- 回归测试：`src/engine/ai-master.test.ts` 覆盖上述原则中的大本营、优先夺旗、炸弹目标优先级、低阶炸弹交换、前锋推进与高阶阵亡后的谨慎评估；既有 `ai.test.ts` 覆盖三档合法着法与名将夺旗。
+- 回归测试：`src/engine/ai-master.test.ts` 覆盖上述原则中的大本营、优先夺旗、炸弹目标优先级、低阶炸弹交换、前锋推进、高阶阵亡后的谨慎评估与堵截受威胁行营；既有 `ai.test.ts` 覆盖三档合法着法与名将夺旗。
 
 ## 二、未来 AI 改进指导原则（原文保留）
 
-> **状态（v1.8.6+）：前五条原则已作为 Master 模式的启发式原则实现，详见第一节第 6 小节；**
-> 第六条为新增的未来改进原则，尚未实现。Recruit / Veteran 保持原有 PIMC 评估与搜索行为。
-> 它们都是产品方的设计原则原文，仍可作为后续继续推广、调参和增强的依据；实现必须继续保持暗棋公平性与合法着法规则。
+> **状态（v1.8.6+，第六条 v1.8.19）：六条原则已作为 Master 模式的启发式原则实现，详见第一节第 6 小节；**
+> Recruit / Veteran 保持原有 PIMC 评估与搜索行为。它们都是产品方的设计原则原文，
+> 仍可作为后续继续推广、调参和增强的依据；实现必须继续保持暗棋公平性与合法着法规则。
 
 - 大本营除了军旗只能用排长或连长
 - 炸弹要优先追击司令或军长，其次是师长，旅长，团长或地雷；避免与其它的低阶兵种交战。反之用己方的低阶兵种与对手炸弹交换是有利的
@@ -108,7 +109,7 @@ Master 在原有 PIMC + 浅层搜索之上启用 `masterGuidelineScore()`（静�
 
 ## English reference translation (future principles)
 
-> Since v1.8.6 the first five principles are implemented as Master-mode heuristics (see section 6 above); Recruit and Veteran keep their original behavior. The sixth principle is a newly added future guideline and is not implemented yet. They remain the product-owner's source principles, not absolute hard rules.
+> Since v1.8.6 all these principles are implemented as Master-mode heuristics; the sixth (camp blocking) was added in v1.8.19. Recruit and Veteran keep their original behavior. They remain the product-owner's source principles, not absolute hard rules.
 
 - In the headquarters, apart from the flag, only the **Lieutenant (排长)** or **Captain (连长)** may be used.
 - **Bombs** should preferentially pursue the enemy **Field Marshal (司令)** or **General (军长)**, then **Major General (师长)**, **Brigadier General (旅长)**, **Colonel (团长)** or a **Landmine (地雷)**; avoid engaging other lower-ranked pieces. Conversely, trading one of our low-ranking pieces for the opponent's Bomb is favorable.
@@ -122,5 +123,5 @@ Master 在原有 PIMC + 浅层搜索之上启用 `masterGuidelineScore()`（静�
 - The principles must not weaken the existing hidden-information guarantees or legal-move rules. Hidden targets are handled only through sampled worlds, never by peeking at the real hidden state.
 - The first principle is implemented for Master's Blue deployment: random fallback uses `randomLayout(..., 'officer')`, and library choices are filtered to officer-guard formations. Recruit/Veteran may use any legal library entry; human Red setups are unchanged. Future work could make deployment policies explicitly selectable.
 - The remaining principles are implemented for Master as evaluation terms and root-move bonuses in `ai.ts`. Future refinements can tune their weights, extend them to other levels, or add deterministic tests for both Classic and Modern rules.
-- The newly added sixth principle — blocking an opponent that could enter one of our camps to gain mobility — is **not implemented yet**. Future work should make it threat-aware (checking public opponent threats/sampled worlds, never hidden pieces), give priority to a legal own move into the threatened camp, and add focused tests for both Classic and Modern camp rules.
+- The sixth principle (camp blocking) is implemented in Master as `threatenedOwnCamps()` + a root-move bonus in `masterGuidelineMoveBonus()`. Threat detection uses legal opponent moves in sampled worlds (never hidden real pieces); Classic camps can be entered by either side, while Modern rules forbid the opponent from entering our camps, so Modern naturally has no threat. Future refinements can consider multi-turn threats and more nuanced camp-blocking choices.
 - The current implemented algorithm and levels are documented above and in [README.md](../README.md#ai-是怎么下的) / [README.en.md](../README.en.md#ai) and [docs/MAINTENANCE.md](MAINTENANCE.md).

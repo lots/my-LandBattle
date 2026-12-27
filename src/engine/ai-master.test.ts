@@ -6,7 +6,7 @@
  * sampled worlds are deterministic and the test stays fast.
  */
 import { describe, expect, it } from 'vitest';
-import { chooseAIMove, evaluateFor } from './ai';
+import { chooseAIMove, evaluateFor, threatenedOwnCamps } from './ai';
 import { CAMPS, CELL_COUNT, HQ, idx, rowOf } from './board';
 import { mulberry32 } from './rng';
 import { applyMove, getLegalMoves } from './rules';
@@ -170,4 +170,29 @@ describe('Master AI guidelines', () => {
       masterDelta(withCommander, 'blue'),
     );
   });
+
+  it('occupies a threatened own camp first to deny the opponent the camp entry', () => {
+    const camp = idx(2, 1); // a blue-half camp (orthogonal to row-2 cells)
+    const guard = idx(2, 0);
+    const enemy = idx(1, 1);
+    const state = minimalPlaying([
+      [guard, 'blue', 'company'],
+      [idx(0, 0), 'blue', 'engineer'],
+      [enemy, 'red', 'platoon'],
+    ]);
+    expect(threatenedOwnCamps(state, 'blue').has(camp)).toBe(true);
+    const move = chooseAIMove(state, 'blue', 'master', mulberry32(61))!;
+    expect(move.from).toBe(guard);
+    expect(move.to).toBe(camp);
+
+    // Modern Rules do not allow the opponent into our camp; an occupied camp
+    // is also no longer a threat.
+    const modern = clone(state);
+    modern.ruleset = 'modern';
+    expect(threatenedOwnCamps(modern, 'blue').size).toBe(0);
+    const blocked = clone(state);
+    blocked.cells[camp] = blocked.cells[guard];
+    blocked.cells[guard] = null;
+    expect(threatenedOwnCamps(blocked, 'blue').has(camp)).toBe(false);
+  }, 20000);
 });

@@ -4,7 +4,7 @@
 
 > English README: [README.en.md](README.en.md)
 
-**当前版本：v1.8.18** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
+**当前版本：v1.8.19** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
 
 > **接手维护请先读 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)**：包含架构总览、状态机与异步时序、规则实现对照表、AI 信息集说明、CSS 分层、常见修改配方、调试手册和测试指南。源码各模块顶部也有详细的维护注释。
 > AI 当前实现原则、Master 对战斗/行动指导原则的实现及原则原文见 [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md)。
@@ -43,7 +43,7 @@
   - 战斗碰撞、棋盘震动、**原位的爆炸火光与翻滚烟雾叠加层**（炸弹更重）、炸弹/地雷/夺旗粒子特效、浮动伤亡数字与中景战报。
   - **战斗音效**：`clash` 为爆炸 + 机枪连射 + 飞弹呼啸的合成分层音效，另有进攻/防守/退守/排雷/触雷/夺旗结果提示、炸弹爆炸与界面音效。10 个音效使用随包附带的 CC0 采样（Kenney，经 tuff-stuff/game-sounds 整理，见 [public/sounds/README.md](public/sounds/README.md)）；其余 5 个由 Web Audio 实时合成，采样加载失败时自动回退到合成音。
   - **音效试听页**：`npm run test:sound` 会在可见 Chrome 中打开 `sound-test.html`，每 3 秒播放一个、共 15 个音效；该页面也部署在 `/sound-test.html`。
-- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.8.18`，构建时从 `package.json` 注入）。
+- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.8.19`，构建时从 `package.json` 注入）。
   - **首页战地影像轮播**：首页背景从 5 段战地短片（`public/media/home-reel/`）中随机播放一段；播放结束后保留最后一帧 **2 秒**，再从其余 4 段中随机选下一段（不会连续重复）。一次只加载当前一段，静音、无控件；切换到对局页立即停止并清理计时器，`prefers-reduced-motion` 或加载失败时回退到静态海报。舞台左上角显示当前片段名与序号（中文「战地影像」/ 英文「Field reel」）。逻辑在 `src/ui/homeReel.ts`，含 10 项单测 `src/ui/homeReel.test.ts`。
   - **其他页面底图**：布阵 / 对局 / 棋谱回放等非首页界面统一使用启动海报作为全屏底图（调暗、轻微模糊与上下渐变压暗），定义在 `base.css` 的 `body[data-screen]:not([data-screen="home"])::before`；首页不使用它，继续播放战地影像。
   - 现代规则专属：棋子血条与生命数值、行营叠子扇形与数量角标、点击行营循环选子、战力/扣血/退守战报。
@@ -129,7 +129,7 @@ npm run preview
 3. **浅层搜索**：新兵直接评估静态分并从前三名中随机选择；老兵推演敌方应手；名将先用一层快速筛选前 10 个候选，再对它们做两层推演（Alpha-Beta 剪枝）。进入后续局面的模拟同样使用采样世界，而不是真实隐藏身份。
 4. **评估函数**：子力价值 + 推进/行营/接近敌方军旗的轻量位置分；现代规则按当前生命比例折算子力与位置价值。采样世界中暗子身份随机生成：若被分配为常规棋子，其生命按100%初始化；若为特殊棋子则没有生命值。现代随机战斗也使用注入 Rng 在搜索树中模拟，保持确定性与信息隔离。
 5. **AI 布阵来源**：AI 每局在随机构建与阵型库范例之间随机选择（各 50%）；阵型库包含内置范例和用户保存的阵型。选中范例后以 50% 概率左右镜像（列 0↔4、1↔3），使同一阵型更难预测。名将仅使用符合「非军旗大本营为排长或连长」的阵型（镜像会交换两座大本营的位置，仍符合该原则），新兵/老兵可用任意合法范例。若没有合法范例则回退随机构建。
-6. **名将（Master）指导原则层**：名将额外应用 [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md) 的启发式原则——大本营除军旗外只用排长/连长、炸弹优先追击高阶目标并避免低阶消耗、优先夺取已亮军旗、师长/旅长打前锋而炸弹/军长/司令跟进支援、高阶兵种阵亡后低阶兵种谨慎避战。名将蓝图在 AI 作为蓝方时强制此大本营配置；新兵/老兵保持原评估。
+6. **名将（Master）指导原则层**：名将额外应用 [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md) 的六条启发式原则——大本营除军旗外只用排长/连长、炸弹优先追击高阶目标并避免低阶消耗、优先夺取已亮军旗、师长/旅长打前锋而炸弹/军长/司令跟进支援、高阶兵种阵亡后低阶兵种谨慎避战，以及**若对手可能进入己方空行营获取行动力，优先用己方兵力占据该行营堵截对手**（经典规则；现代规则对手不能进入我方行营）。名将蓝图在 AI 作为蓝方时强制此大本营配置；新兵/老兵保持原评估。
 
 | 难度 | 采样世界数 | 候选后搜索 | 选子方式 |
 | --- | ---: | --- | --- |
@@ -165,7 +165,7 @@ src/
     ai.ts                  评估、Alpha-Beta、三档难度
     aiWorker.ts            AI Worker 入口
     record.ts              LZQ（纯 AC2 / AC2+JSON）记录解析与回放帧校验
-    *.test.ts              125 个 Vitest 测试（含 modern.test.ts 的现代规则专项与 i18n.test.ts 的语言结构校验）
+    *.test.ts              126 个 Vitest 测试（含 modern.test.ts 的现代规则专项与 i18n.test.ts 的语言结构校验）
   ui/
     app.ts                 应用状态机与所有界面渲染（首页 / 对局 / 联机大厅 / 旁观）
     boardView.ts           棋盘 SVG 与棋子/节点/标记 HTML
@@ -200,7 +200,7 @@ Reference/PDF/             6 份离线参考/对照 PDF；来源、权利与 SHA
 npm run dev          # Vite 开发服务器，默认 127.0.0.1:5173
 npm run build        # tsc --noEmit + vite build
 npm run preview      # 预览 dist
-npm test             # 125 个引擎 / 现代规则 / 信息集 / AI / 棋谱 / 首页轮播 / 双语文案单元测试
+npm test             # 126 个引擎 / 现代规则 / 信息集 / AI / 棋谱 / 首页轮播 / 双语文案单元测试
 npm run test:sound   # 打开音效试听页，逐个播放全部 15 个音效，每个 3 秒
 npm run ai:bench     # AI 单点耗时与自对弈
 npm run record:ai    # 生成 records/ai-vs-ai-classic.lzq / modern.lzq 自对弈样例
@@ -211,8 +211,8 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 
 - `verify:ui` 由 `playwright-core` 驱动系统 Chrome，不额外下载浏览器。默认查找 `C:/Program Files/Google/Chrome/Application/chrome.exe`；其他路径可用环境变量 `CHROME_PATH` 指定。
 - `npm run test:sound` 与其它验证脚本不同：它会保持声音开启，在可见的 Chrome 窗口中打开 `sound-test.html`，用真正的 `SoundKit` 每 3 秒播放一个配方，约 46 秒后自动关闭；同一页面也会随构建发布到 `/sound-test.html`，可直接在线试听全部音效。
-- **注意：** 仓库内的 `npm run verify:ui` / `verify:modern` / `verify:language` 脚本仍面向改造前的「本地双人对弈」入口（会点击旧的 Local Duel 卡片与旧选项框），**尚未适配新的联机大厅与启动画面**；请把它们当作历史回归参考，而不是当前发布门槛。当前发布门槛为 `npx tsc --noEmit`、`npm test`（125 项）与 `npm run build`，这些会在 GitHub Pages 部署工作流中自动执行。
-- 当前 **v1.8.18** 实测：`npm test` 125/125 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
+- **注意：** 仓库内的 `npm run verify:ui` / `verify:modern` / `verify:language` 脚本仍面向改造前的「本地双人对弈」入口（会点击旧的 Local Duel 卡片与旧选项框），**尚未适配新的联机大厅与启动画面**；请把它们当作历史回归参考，而不是当前发布门槛。当前发布门槛为 `npx tsc --noEmit`、`npm test`（126 项）与 `npm run build`，这些会在 GitHub Pages 部署工作流中自动执行。
+- 当前 **v1.8.19** 实测：`npm test` 126/126 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
 - 生产构建通过 `npm run build` 后再以 `npm run preview -- --port 4173` 启动，可用 `node scripts/verify-prod.mjs` 做旧版本地流程/Worker 资源的 smoke；该脚本同样尚未适配在线大厅与启动画面。
 - `scripts/verify*.mjs` 会把过程截图写入 `shots/`（已加入 `.gitignore`），`docs/screenshots/` 中保留的是精选终版截图。
 

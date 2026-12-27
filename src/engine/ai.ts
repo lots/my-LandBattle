@@ -35,7 +35,7 @@
  *   calls (via `aiWorker.ts`);
  * - `evaluateFor()` and `minimax()` are exported for tests/benchmarks.
  */
-import { CAMPS, HQ, colOf, rowOf } from './board';
+import { CAMPS, HQ, colOf, isOwnTerritory, rowOf } from './board';
 import { deterministicWorld, sampleWorld } from './belief';
 import { forEachBoardPiece } from './occupancy';
 import { KIND_INFO, KIND_ORDER, isMobileKind } from './pieces';
@@ -297,10 +297,17 @@ function masterGuidelineMoveBonus(
   outcome: MoveOutcome,
   side: Side,
 ): number {
-  const defender = outcome.defender;
-  if (!defender) return 0;
-  const attacker = outcome.attacker;
   let bonus = 0;
+  // Sixth Master guideline: if the opponent could enter one of our empty
+  // camps next turn, occupying that camp first denies the safe/mobile camp
+  // spot. Threat checks use legal moves in the sampled world only.
+  if (CAMPS.has(outcome.state.lastMove?.to ?? -1) && isOwnTerritory(side, outcome.state.lastMove!.to)) {
+    const threats = threatenedOwnCamps(before, side);
+    if (threats.has(outcome.state.lastMove!.to)) bonus += 4.5;
+  }
+  const defender = outcome.defender;
+  if (!defender) return bonus;
+  const attacker = outcome.attacker;
   if (attacker.kind === 'bomb') {
     if (BOMB_PRIMARY.has(defender.kind)) bonus += 2.8;
     else if (BOMB_SECONDARY.has(defender.kind)) bonus += 1.6;
@@ -316,6 +323,28 @@ function masterGuidelineMoveBonus(
     bonus -= 2.0;
   }
   return bonus;
+}
+
+/**
+ * Empty camps in `aiSide`'s own half that an enemy piece can legally enter
+ * right now in the given (sampled) world. Classic camps are shared safe zones;
+ * in Modern the opponent cannot enter our camps, so this naturally returns an
+ * empty set there. Only public/sampled positions and legal moves are used.
+ */
+export function threatenedOwnCamps(state: GameState, aiSide: Side): Set<number> {
+  const emptyOwnCamps = [...CAMPS].filter((camp) => {
+    if (!isOwnTerritory(aiSide, camp)) return false;
+    if (state.ruleset === 'modern') return (state.campStacks?.[camp]?.length ?? 0) === 0;
+    return state.cells[camp] === null;
+  });
+  const threats = new Set<number>();
+  if (emptyOwnCamps.length === 0) return threats;
+  const empty = new Set(emptyOwnCamps);
+  const enemy = aiSide === 'red' ? 'blue' : 'red';
+  for (const move of allLegalMoves(state, enemy)) {
+    if (empty.has(move.to)) threats.add(move.to);
+  }
+  return threats;
 }
 
 /**
