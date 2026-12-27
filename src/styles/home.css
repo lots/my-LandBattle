@@ -409,6 +409,17 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
+.mode-card--ai-live {
+  grid-column: 1 / -1;
+}
+
+.mode-card--ai-live .mode-card__icon {
+  color: #9be3d0;
+  border: 1px solid rgba(93, 191, 164, 0.34);
+  background: linear-gradient(145deg, rgba(52, 145, 123, 0.28), rgba(16, 60, 57, 0.18));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
 .mode-card--replay {
   grid-column: 1 / -1;
 }

@@ -40,6 +40,8 @@ export interface GamePresence {
   revealOnCombat?: boolean;
   /** Host's per-side quiet-move limit; absent on older retained presences. */
   quietMoveLimit?: number;
+  /** True while the host is running an automatic AI-vs-AI live room. */
+  aiVsAi?: boolean;
   updatedAt: number;
 }
 

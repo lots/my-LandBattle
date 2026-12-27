@@ -385,6 +385,8 @@ interface Session {
   online?: OnlineContext;
   /** Present only for a view-only LZQ record replay. */
   replay?: ReplayState;
+  /** Present only for a live online AI-vs-AI room hosted by this browser. */
+  aiVsAi?: { red: Difficulty; blue: Difficulty };
   /** Move recorder for a live game (AI/local, or online host Red). */
   recorder?: LzqGameRecorder | Ac2GameRecorder;
   /** Finished record text, cached for local saving or received from an online host. */
@@ -424,6 +426,7 @@ type Modal =
   | { type: 'rules' }
   | { type: 'local-options' }
   | { type: 'ai-options' }
+  | { type: 'ai-live-options' }
   | { type: 'online-entry' }
   | { type: 'online-lobby' }
   | { type: 'formations' }
@@ -446,6 +449,8 @@ interface PendingAI {
   generation: number;
   seed: number;
   moveNo: number;
+  side: Side;
+  difficulty: Difficulty;
 }
 
 /**
@@ -497,6 +502,9 @@ export class App {
    * game keeps the value it started with.
    */
   private pendingQuietMoveLimit: number = loadQuietMoveLimitPreference();
+  /** Choices for the next AI-vs-AI live room (the operator can change each game). */
+  private aiLiveRed: Difficulty = 'veteran';
+  private aiLiveBlue: Difficulty = 'veteran';
   /** User-entered formations (built-in presets are always added separately). */
   private userFormations: UserFormationRecord[] = loadUserFormations();
   /** Local edits to built-in presets, keyed by preset id. */
@@ -753,6 +761,31 @@ export class App {
       case 'open-ai':
         this.sound.play('click');
         this.openModal({ type: 'ai-options' });
+        break;
+      case 'open-ai-live':
+        this.sound.play('click');
+        this.openModal({ type: 'ai-live-options' });
+        break;
+      case 'set-ai-live-red':
+        if (el.dataset.difficulty && el.dataset.difficulty in AI_LEVELS) {
+          this.aiLiveRed = el.dataset.difficulty as Difficulty;
+          this.sound.play('click');
+          this.renderModal();
+        }
+        break;
+      case 'set-ai-live-blue':
+        if (el.dataset.difficulty && el.dataset.difficulty in AI_LEVELS) {
+          this.aiLiveBlue = el.dataset.difficulty as Difficulty;
+          this.sound.play('click');
+          this.renderModal();
+        }
+        break;
+      case 'start-ai-live':
+        void this.hostAiLiveGame();
+        break;
+      case 'new-ai-live':
+        this.goHome();
+        this.openModal({ type: 'ai-live-options' });
         break;
       case 'open-replay':
         this.sound.play('click');
@@ -1720,6 +1753,152 @@ export class App {
     this.refreshOnlineModal();
   }
 
+  /** Localized display label for an AI-controlled side in a live room. */
+  private aiLiveName(difficulty: Difficulty): string {
+    return `AI-${aiCopy(AI_LEVELS[difficulty], this.lang).name}`;
+  }
+
+  private aiLiveLayout(side: Side, difficulty: Difficulty, rng: () => number) {
+    const guard = difficulty === 'master' ? 'officer' : 'mine';
+    let layout = randomLayout(side, rng, guard);
+    const chosen = pickAILibraryFormation(
+      this.allFormations(),
+      difficulty === 'master',
+      rng,
+    );
+    if (chosen) {
+      const oriented = maybeFlipFormationCells(chosen.cells, rng);
+      layout = formationToLayout(side, oriented.cells);
+    }
+    return layout;
+  }
+
+  /**
+   * Hosts a browser-run AI-vs-AI match as a public online room. Red and Blue
+   * are both played by the AI Worker; the host only keeps the page open and
+   * broadcasts snapshots so spectators can watch through the normal lobby.
+   */
+  private async hostAiLiveGame(): Promise<void> {
+    if (this.lobbyBusy) return;
+    const al = this.copy.aiLive;
+    this.lobbyBusy = true;
+    this.lobbyError = null;
+    this.renderModal();
+    let net: OnlineNet | null = null;
+    try {
+      net = await this.ensureOnline();
+      let gameId = '';
+      for (let attempt = 0; attempt < 3; attempt++) {
+        gameId = GAME_IDS.find((id) => !this.activePresence(id)) ?? '';
+        if (!gameId) break;
+        this.hostClaimAborted = false;
+        const claimChannel = hostClaimTopic(gameId, this.onlineClientId);
+        net.unsubscribe(claimChannel);
+        await net.subscribe(claimChannel, (text) => {
+          const claim = parseJsonObject<{ kind?: string }>(text);
+          if (claim?.kind === 'taken') this.hostClaimAborted = true;
+        });
+        net.publishJson(lobbyHelloTopic, { clientId: this.onlineClientId });
+        await sleep(300);
+        if (!this.hostClaimAborted && !this.activePresence(gameId)) break;
+        gameId = '';
+      }
+      if (!gameId) {
+        this.toast(al.noFreeRoom, 'warn');
+        return;
+      }
+      const redName = this.aiLiveName(this.aiLiveRed);
+      const blueName = this.aiLiveName(this.aiLiveBlue);
+      const claimedPresence: GamePresence = {
+        gameId,
+        status: 'playing',
+        hostId: this.onlineClientId,
+        hostNick: redName,
+        guestNick: blueName,
+        ruleset: this.pendingRuleset,
+        revealOnCombat: this.pendingRevealOnCombat,
+        quietMoveLimit: this.pendingQuietMoveLimit,
+        aiVsAi: true,
+        updatedAt: Date.now(),
+      };
+      net.publishJson(presenceTopic(gameId), claimedPresence, true);
+      await sleep(400);
+      const raced = this.activePresence(gameId);
+      if (this.hostClaimAborted || (raced && raced.hostId !== this.onlineClientId)) {
+        this.toast(al.failed, 'warn');
+        return;
+      }
+      const rng = mulberry32(randomSeed());
+      const redLayout = this.aiLiveLayout('red', this.aiLiveRed, rng);
+      const blueLayout = this.aiLiveLayout('blue', this.aiLiveBlue, rng);
+      const state = layoutsToState(
+        redLayout,
+        blueLayout,
+        'playing',
+        this.pendingRuleset,
+        this.pendingRevealOnCombat,
+        this.pendingQuietMoveLimit,
+      );
+      this.generation++;
+      this.pendingAI = null;
+      const online: OnlineContext = {
+        role: 'red',
+        gameId,
+        hostId: this.onlineClientId,
+        clientId: this.onlineClientId,
+        selfNick: redName,
+        redNick: redName,
+        blueNick: blueName,
+        blueClientId: null,
+        status: 'playing',
+        seq: 0,
+      };
+      const session: Session = {
+        mode: 'online',
+        visibility: 'open',
+        difficulty: this.aiLiveBlue,
+        state,
+        setupSide: null,
+        viewSide: null,
+        curtain: null,
+        selected: null,
+        selectedPieceId: null,
+        legalMoves: [],
+        swapTargets: new Set(),
+        busy: true,
+        thinking: true,
+        log: [],
+        logSeq: 0,
+        enter: true,
+        flips: new Set(),
+        online,
+        aiVsAi: { red: this.aiLiveRed, blue: this.aiLiveBlue },
+      };
+      this.session = session;
+      this.modal = null;
+      this.renderModal();
+      this.screen = 'game';
+      this.focusCell = null;
+      this.startHostHeartbeat();
+      this.publishPresence();
+      this.publishOnlineState();
+      this.sound.play('click');
+      this.render();
+      this.scrollToTop();
+      const gen = this.generation;
+      window.setTimeout(() => {
+        if (gen !== this.generation || this.session !== session) return;
+        this.requestAIMove('red');
+      }, prefersReducedMotion() ? 60 : 480);
+    } catch {
+      this.toast(al.failed, 'warn');
+    } finally {
+      this.lobbyBusy = false;
+      this.lobbyMessage = null;
+      if (this.modal?.type === 'ai-live-options') this.renderModal();
+    }
+  }
+
   /**
    * Opens a free GameXX slot as Red host. Online games start immediately with
    * a random deployment for both sides; the host waits on its board until a
@@ -2314,6 +2493,7 @@ export class App {
       ruleset: s.state.ruleset,
       revealOnCombat: s.state.revealOnCombat !== false,
       quietMoveLimit: s.state.quietMoveLimit,
+      ...(s.aiVsAi ? { aiVsAi: true } : {}),
       updatedAt: Date.now(),
     };
     this.presence.set(o.gameId, presence);
@@ -2363,7 +2543,7 @@ export class App {
     const s = this.session;
     const o = s?.online;
     const net = this.onlineNet;
-    if (!s || s.mode !== 'online' || o?.role !== 'red' || !net || !o.blueClientId) return;
+    if (!s || s.mode !== 'online' || o?.role !== 'red' || !net || (!o.blueClientId && !s.aiVsAi)) return;
     const status: 'playing' | 'over' = s.state.phase === 'over' ? 'over' : 'playing';
     net.publishJson(
       spectateTopic(o.gameId),
@@ -3888,6 +4068,20 @@ export class App {
         return;
       }
       if (s.online?.role === 'red') this.publishOnlineState();
+      if (s.aiVsAi) {
+        s.busy = true;
+        s.thinking = true;
+        s.selected = null;
+        s.selectedPieceId = null;
+        s.legalMoves = [];
+        s.swapTargets = new Set();
+        this.render();
+        const next = s.state.turn;
+        await sleep(prefersReducedMotion() ? 60 : 480);
+        if (gen !== this.generation) return;
+        this.requestAIMove(next);
+        return;
+      }
       s.busy = false;
       this.render();
       return;
@@ -3921,7 +4115,7 @@ export class App {
       this.render();
       await sleep(prefersReducedMotion() ? 60 : 480);
       if (gen !== this.generation) return;
-      this.requestAIMove();
+      this.requestAIMove('blue');
       return;
     }
 
@@ -3974,14 +4168,23 @@ export class App {
    * messages can be rejected. The Worker gets only the GameState copy, side
    * 'blue', difficulty and a numeric seed.
    */
-  private requestAIMove(): void {
+  private aiDifficultyFor(s: Session, side: Side): Difficulty | null {
+    if (s.aiVsAi) return s.aiVsAi[side];
+    if (s.mode === 'ai' && side === 'blue') return s.difficulty;
+    return null;
+  }
+
+  private requestAIMove(side: Side): void {
     const s = this.session;
-    if (!s || s.state.phase !== 'playing' || s.state.turn !== 'blue') return;
+    const difficulty = s ? this.aiDifficultyFor(s, side) : null;
+    if (!s || !difficulty || s.state.phase !== 'playing' || s.state.turn !== side) return;
     const pending: PendingAI = {
       id: ++this.aiSeq,
       generation: this.generation,
       seed: randomSeed(),
       moveNo: s.state.moveNo,
+      side,
+      difficulty,
     };
     this.pendingAI = pending;
     const worker = this.ensureWorker();
@@ -3993,8 +4196,8 @@ export class App {
       worker.postMessage({
         id: pending.id,
         state: s.state,
-        side: 'blue',
-        difficulty: s.difficulty,
+        side,
+        difficulty,
         seed: pending.seed,
       });
     } catch {
@@ -4020,7 +4223,7 @@ export class App {
       this.fallbackAIWithPending(pending);
       return;
     }
-    this.processAIMove(response.move);
+    this.processAIMove(response.move, pending.side);
   }
 
   /** Called when posting/worker errored: validates pending then routes to fallback. */
@@ -4046,18 +4249,21 @@ export class App {
       if (!this.isPendingStillValid(pending)) return;
       const cur = this.session;
       if (!cur) return;
-      const legal = allLegalMoves(cur.state, 'blue');
+      const legal = allLegalMoves(cur.state, pending.side);
       if (legal.length === 0) {
-        this.processAIMove(null);
+        this.processAIMove(null, pending.side);
         return;
       }
       let move: Move | null = null;
       try {
-        move = chooseAIMove(cur.state, 'blue', cur.difficulty, mulberry32(pending.seed));
+        move = chooseAIMove(cur.state, pending.side, pending.difficulty, mulberry32(pending.seed));
       } catch {
         move = null;
       }
-      this.processAIMove(move ?? legal[Math.floor(Math.random() * legal.length)]!);
+      this.processAIMove(
+        move ?? legal[Math.floor(Math.random() * legal.length)]!,
+        pending.side,
+      );
     }, 30);
   }
 
@@ -4073,7 +4279,7 @@ export class App {
       !!s &&
       this.generation === pending.generation &&
       s.state.phase === 'playing' &&
-      s.state.turn === 'blue' &&
+      s.state.turn === pending.side &&
       s.state.moveNo === pending.moveNo &&
       s.thinking
     );
@@ -4086,22 +4292,24 @@ export class App {
    * declares a red win by no-moves and opens the result modal. `thinking` is
    * cleared before runMove so the spinner disappears when the tile starts moving.
    */
-  private processAIMove(move: Move | null): void {
+  private processAIMove(move: Move | null, side: Side): void {
     const s = this.session;
-    if (!s || s.state.phase !== 'playing' || s.state.turn !== 'blue') return;
-    const legal = allLegalMoves(s.state, 'blue');
+    if (!s || s.state.phase !== 'playing' || s.state.turn !== side) return;
+    const legal = allLegalMoves(s.state, side);
     if (legal.length === 0) {
       this.ensureGameRecorder(s, s.state);
-      s.state = { ...s.state, phase: 'over', winner: 'red', reason: 'no-moves' };
+      const winner: Side = side === 'blue' ? 'red' : 'blue';
+      s.state = { ...s.state, phase: 'over', winner, reason: 'no-moves' };
       this.finishGameRecorder(s, s.state);
       this.appendLog(
-        (lang) => LOG_TEXT[lang].noMoves(sideName('blue', lang), sideName('red', lang)),
+        (lang) => LOG_TEXT[lang].noMoves(sideName(side, lang), sideName(winner, lang)),
         'gold',
       );
       s.thinking = false;
       s.busy = true;
       this.revealEverything(s);
       this.render();
+      if (s.mode === 'online' && s.online?.role === 'red') this.publishOnlineState();
       this.showGameOverModal();
       return;
     }
@@ -4669,11 +4877,13 @@ export class App {
     let role = isAi
       ? `${ai.tagline} · ${ai.rank}`
       : online
-        ? online.role === side
-          ? localize(this.lang, '这是你 · 联机对局', 'This is you · Online duel')
-          : side === 'red'
-            ? c.roleRed
-            : c.roleBlue
+        ? s.aiVsAi
+          ? localize(this.lang, 'AI 自动行棋 · 联机直播', 'AI auto-play · live room')
+          : online.role === side
+            ? localize(this.lang, '这是你 · 联机对局', 'This is you · Online duel')
+            : side === 'red'
+              ? c.roleRed
+              : c.roleBlue
         : side === 'red'
           ? c.roleRed
           : c.roleBlue;
@@ -4769,12 +4979,16 @@ export class App {
     const online = s.mode === 'online' ? s.online : undefined;
     const spectating = online?.role === 'spectator';
     const waitingBlue = online?.role === 'red' && online.status === 'waiting-blue';
+    const aiLive = !!s.aiVsAi;
     const isAiThinking = s.mode === 'ai' && s.thinking && activeSide === 'blue' && state.phase === 'playing';
     let title = '';
     let hint = '';
     if (state.phase === 'over') {
       title = c.titleOver;
       hint = c.hintOver;
+    } else if (aiLive) {
+      title = this.copy.aiLive.liveTitle;
+      hint = this.copy.aiLive.liveHint;
     } else if (isAiThinking) {
       title = c.titleAiThinking;
       hint = c.hintAiThinking;
@@ -4829,7 +5043,7 @@ export class App {
           <span class="selection-chip__meta">${c.moveCount(s.legalMoves.length)}${inCampStack ? c.cycleHint : ''}</span>
         </div>
       `;
-    } else if (spectating || waitingBlue) {
+    } else if (spectating || waitingBlue || aiLive) {
       selectionHtml = `<div class="turn-hint turn-hint--subtle">${icon(spectating ? 'eye' : 'eyeOff')} ${hint}</div>`;
     } else if (!isAiThinking && state.phase === 'playing') {
       selectionHtml = `<div class="turn-hint turn-hint--subtle">${icon('hand')} ${hint}</div>`;
@@ -4843,7 +5057,7 @@ export class App {
         <button type="button" class="btn btn--primary btn--gold" data-action="save-record">${icon('download')}<span>${c.saveRecord}</span></button>
       </div>`
           : ''
-        : spectating || waitingBlue
+        : spectating || waitingBlue || aiLive
         ? ''
         : `<div class="battle-actions">
         <button type="button" class="btn btn--ghost btn--danger-ghost" data-action="request-resign">${icon('flag')}<span>${c.resign}</span></button>
@@ -5039,6 +5253,14 @@ export class App {
                 </span>
                 <span class="mode-card__arrow">${icon('arrowRight')}</span>
               </button>
+              <button type="button" class="mode-card mode-card--ai-live" data-action="open-ai-live">
+                <span class="mode-card__icon">${icon('eye')}</span>
+                <span class="mode-card__body">
+                  <span class="mode-card__kicker">${h.aiLiveKicker}</span>
+                  <span class="mode-card__desc">${h.aiLiveDesc}</span>
+                </span>
+                <span class="mode-card__arrow">${icon('arrowRight')}</span>
+              </button>
               <button type="button" class="mode-card mode-card--replay" data-action="open-replay">
                 <span class="mode-card__icon">${icon('play')}</span>
                 <span class="mode-card__body">
@@ -5147,6 +5369,9 @@ export class App {
     } else if (modal.type === 'ai-options') {
       body = this.aiOptionsMarkup();
       extraClass = 'modal--options';
+    } else if (modal.type === 'ai-live-options') {
+      body = this.aiLiveOptionsMarkup();
+      extraClass = 'modal--options';
     } else if (modal.type === 'online-entry') {
       body = this.onlineEntryMarkup();
       extraClass = 'modal--online';
@@ -5193,7 +5418,7 @@ export class App {
     if (modal.type === 'gameover') this.launchOverlayConfetti();
   }
 
-  /** Online entry: nickname (suggested WWII commanders or free text) + role choice. */
+  /** Online entry: nickname (suggested Republic/warlord-era & WWII commanders or free text) + role choice. */
   private onlineEntryMarkup(): string {
     const c = this.copy.online;
     const options = GENERAL_NAMES.map((general) => {
@@ -5246,6 +5471,7 @@ export class App {
   /** Live grid inner HTML for the 99 room slots (also used for in-place refresh). */
   private gameGridMarkup(): string {
     const c = this.copy.online;
+    const al = this.copy.aiLive;
     const player = !this.lobbyAsSpectator;
     const netStatus = this.onlineNet?.status ?? this.lobbyStatus;
     const ready = netStatus === 'online' && !this.lobbyBusy;
@@ -5267,7 +5493,15 @@ export class App {
         selectable = ready && player;
       } else if (presence.status === 'playing' || presence.status === 'over') {
         state = presence.status === 'over' ? 'over' : 'live';
-        label = presence.status === 'over' ? c.slotOver : player ? c.slotPlayingPlayer : c.slotPlayingSpectator;
+        label = presence.aiVsAi
+          ? presence.status === 'over'
+            ? al.overSlot
+            : al.liveSlot
+          : presence.status === 'over'
+            ? c.slotOver
+            : player
+              ? c.slotPlayingPlayer
+              : c.slotPlayingSpectator;
         action = 'watch-game';
         selectable = ready;
       } else {
@@ -5284,7 +5518,9 @@ export class App {
       const joinable = state === 'waiting' && selectable;
       const joinBadge = joinable
         ? `<span class="game-slot__join">${escapeHtml(c.slotJoinBadge)}</span>`
-        : '';
+        : presence?.aiVsAi && presence.status === 'playing'
+          ? `<span class="game-slot__join">${escapeHtml(al.badge)}</span>`
+          : '';
       return `<button type="button" class="game-slot game-slot--${state}${joinable ? ' game-slot--joinable' : ''}" data-action="${selectable ? action : ''}" data-game="${gameId}" ${selectable ? '' : 'disabled'}>
         <span class="game-slot__id">${gameId}</span>
         ${joinBadge}
@@ -5399,6 +5635,42 @@ export class App {
       ${this.rulesetPickerMarkup()}
       <div class="ai-grid">${cards}</div>
       <p class="modal__footnote">${icon('info')} ${o.aiFootnote(ruleLabel)}</p>
+    `;
+  }
+
+  /** AI-vs-AI live room: pick Red/Blue AI levels and host publicly. */
+  private aiLiveOptionsMarkup(): string {
+    const c = this.copy;
+    const al = c.aiLive;
+    const ids = Object.keys(AI_LEVELS) as Difficulty[];
+    const picker = (side: 'red' | 'blue'): string => {
+      const selectedId = side === 'red' ? this.aiLiveRed : this.aiLiveBlue;
+      const label = side === 'red' ? al.redLabel : al.blueLabel;
+      const action = side === 'red' ? 'set-ai-live-red' : 'set-ai-live-blue';
+      const buttons = ids
+        .map((id) => {
+          const level = aiCopy(AI_LEVELS[id], this.lang);
+          const selected = id === selectedId;
+          return `<button type="button" class="ai-live-pick__btn${selected ? ' is-active' : ''}" data-action="${action}" data-difficulty="${id}" aria-pressed="${selected}">${escapeHtml(level.name)}</button>`;
+        })
+        .join('');
+      return `<div class="ai-live-side">
+        <p class="ai-live-label"><span class="ai-live-dot ai-live-dot--${side}" aria-hidden="true"></span>${label}</p>
+        <div class="ai-live-pick" role="group" aria-label="${escapeHtml(label)}">${buttons}</div>
+      </div>`;
+    };
+    return `
+      <button type="button" class="modal__close" data-action="close-modal" aria-label="${c.common.close}">${icon('close')}</button>
+      <p class="modal__eyebrow"><span class="eyebrow-line"></span>AI VS AI · LIVE</p>
+      <h2 class="modal__title" id="modal-title">${al.title}</h2>
+      <p class="modal__desc">${al.desc}</p>
+      ${this.rulesetPickerMarkup()}
+      <div class="ai-live-grid">${picker('red')}${picker('blue')}</div>
+      <p class="modal__footnote">${icon('info')} ${al.note}</p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" data-action="close-modal">${c.modal.cancel}</button>
+        <button type="button" class="btn btn--primary" data-action="start-ai-live"${this.lobbyBusy ? ' disabled' : ''}>${icon('eye')}<span>${this.lobbyBusy ? al.busy : al.start}</span></button>
+      </div>
     `;
   }
 
@@ -5813,9 +6085,11 @@ export class App {
         ${this.canSaveGameRecord(s) ? `<button type="button" class="btn btn--ghost" data-action="save-record">${icon('download')}<span>${this.copy.battle.saveRecord}</span></button>` : ''}
         <button type="button" class="btn btn--ghost" data-action="go-home">${icon('home')}<span>${c.goHome}</span></button>
         ${
-          s.mode === 'online'
-            ? ''
-            : `<button type="button" class="btn btn--primary btn--gold" data-action="rematch">${icon('retry')}<span>${c.rematch}</span></button>`
+          s.aiVsAi
+            ? `<button type="button" class="btn btn--primary btn--gold" data-action="new-ai-live">${icon('bot')}<span>${c.newLiveMatch}</span></button>`
+            : s.mode === 'online'
+              ? ''
+              : `<button type="button" class="btn btn--primary btn--gold" data-action="rematch">${icon('retry')}<span>${c.rematch}</span></button>`
         }
       </div>
       <p class="gameover__foot">${icon('eye')} ${c.footer}</p>

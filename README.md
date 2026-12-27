@@ -4,7 +4,7 @@
 
 > English README: [README.en.md](README.en.md)
 
-**当前版本：v1.8.23** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
+**当前版本：v1.8.24** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
 
 > **接手维护请先读 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)**：包含架构总览、状态机与异步时序、规则实现对照表、AI 信息集说明、CSS 分层、常见修改配方、调试手册和测试指南。源码各模块顶部也有详细的维护注释。
 > AI 当前实现原则、Master 对战斗/行动指导原则的实现及原则原文见 [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md)。
@@ -27,6 +27,11 @@
   - AI 在 Web Worker 中计算，不阻塞棋盘动画。
   - **AI 不偷看暗子**：只根据公开信息采样合法的敌方布阵，再做期望值搜索。
   - **阵型库（Formation Library）**：首页顶栏和布阵页的「阵型库」可打开管理弹窗。录入方式与 Deployment 相同：在 6 行 × 5 格的己方阵型编辑器中**点击一枚棋子，再点击另一枚棋子互换位置**（须保持军旗/地雷/炸弹/行营合法）；满意后填写名称并「确认阵型 · 加入库」，保存到本机 `localStorage["luzhanqi-formations"]`。**内置范例与用户录入的阵型皆可点「编辑」修改**（内置修改保存在 `luzhanqi-formation-overrides`，并可「恢复默认」）；也可在布阵阶段一键应用到己方，或「填入当前布阵」「恢复范例」与删除自定义阵型。内置六个范例：**均衡阵、进攻阵、防守阵、在线均衡、一强两保**（均符合名将大本营原则）及传统守旗；其中「在线均衡」「一强两保」参考网上二人军棋布阵讨论，按本作 6×5 规则重新构造（v1.8.23 新增）。AI 每局会在随机构建与阵型库范例之间随机选择，抽到范例后另有 **50% 概率左右镜像**以增加不可预测性；名将只会抽到符合大本营原则（非军旗大本营为排长或连长）的阵型。可通过 `npm run compare:formations` 做等强度自对弈比较；小样本自对弈中两阵 Veteran 各 6–2、Master 各 2–0 领先原均衡阵（[报告](tournament/formation-comparison/README.md)，样本有限）；详见 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)。
+- **AI 对战直播室（v1.8.24）**
+  - 首页新增「AI 对战直播」入口：选择红蓝 AI 难度（新兵 / 老兵 / 名将）和规则后创建公开房间。
+  - 双方均由浏览器内的 AI Worker 自动行棋，使用与普通 AI 对局相同的阵型库 / 50% 镜像布阵逻辑；主持人页面需保持打开，负责权威状态与每 3 秒公共快照重发。
+  - 房间占用一个 `Game01–Game99` 槽位，联机大厅显示「AI 直播」徽章及 `AI-新兵 vs AI-名将` 等名称，**不接受人类入座**；任何人点击即可进入现有旁观模式，实时观看（大本营棋子保持暗置）。
+  - 对局结束后，观众收到终局记录；主持人可保存棋谱，或点击「下一场 AI 直播」直接返回难度选择。离开页面会关闭并清除房间。
 - **战斗力统计**：双方玩家卡片显示「总体战斗力」「平均战斗力」与「特殊点」。仅统计存活常规兵种的基础能力（司令 100 … 工兵 20）；现代规则按当前生命比例折算；平均 = 总体战斗力 ÷ 存活常规兵种数。炸弹与地雷另计为特殊点，每枚 1 点，开局 5 点。回放、明棋与终局可见双方数值；暗棋模式下只显示己方，对方显示「—」以免泄露暗子信息。
 - **完整规则引擎**
   - 标准 12 × 5 陆战棋棋盘：公路、铁路、行营、大本营、斜向行营连线。
@@ -44,7 +49,7 @@
   - 战斗碰撞、棋盘震动、**原位的爆炸火光与翻滚烟雾叠加层**（炸弹更重）、炸弹/地雷/夺旗粒子特效、浮动伤亡数字与中景战报。
   - **战斗音效**：`clash` 为爆炸 + 机枪连射 + 飞弹呼啸的合成分层音效，另有进攻/防守/退守/排雷/触雷/夺旗结果提示、炸弹爆炸与界面音效。10 个音效使用随包附带的 CC0 采样（Kenney，经 tuff-stuff/game-sounds 整理，见 [public/sounds/README.md](public/sounds/README.md)）；其余 5 个由 Web Audio 实时合成，采样加载失败时自动回退到合成音。
   - **音效试听页**：`npm run test:sound` 会在可见 Chrome 中打开 `sound-test.html`，每 3 秒播放一个、共 15 个音效；该页面也部署在 `/sound-test.html`。
-- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.8.23`，构建时从 `package.json` 注入）。
+- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.8.24`，构建时从 `package.json` 注入）。
   - **首页战地影像轮播**：首页背景从 5 段战地短片（`public/media/home-reel/`）中随机播放一段；播放结束后保留最后一帧 **2 秒**，再从其余 4 段中随机选下一段（不会连续重复）。一次只加载当前一段，静音、无控件；切换到对局页立即停止并清理计时器，`prefers-reduced-motion` 或加载失败时回退到静态海报。舞台左上角显示当前片段名与序号（中文「战地影像」/ 英文「Field reel」）。逻辑在 `src/ui/homeReel.ts`，含 10 项单测 `src/ui/homeReel.test.ts`。
   - **其他页面底图**：布阵 / 对局 / 棋谱回放等非首页界面统一使用启动海报作为全屏底图（调暗、轻微模糊与上下渐变压暗），定义在 `base.css` 的 `body[data-screen]:not([data-screen="home"])::before`；首页不使用它，继续播放战地影像。
   - 现代规则专属：棋子血条与生命数值、行营叠子扇形与数量角标、点击行营循环选子、战力/扣血/退守战报。
@@ -215,7 +220,7 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 - `verify:ui` 由 `playwright-core` 驱动系统 Chrome，不额外下载浏览器。默认查找 `C:/Program Files/Google/Chrome/Application/chrome.exe`；其他路径可用环境变量 `CHROME_PATH` 指定。
 - `npm run test:sound` 与其它验证脚本不同：它会保持声音开启，在可见的 Chrome 窗口中打开 `sound-test.html`，用真正的 `SoundKit` 每 3 秒播放一个配方，约 46 秒后自动关闭；同一页面也会随构建发布到 `/sound-test.html`，可直接在线试听全部音效。
 - **注意：** 仓库内的 `npm run verify:ui` / `verify:modern` / `verify:language` 脚本仍面向改造前的「本地双人对弈」入口（会点击旧的 Local Duel 卡片与旧选项框），**尚未适配新的联机大厅与启动画面**；请把它们当作历史回归参考，而不是当前发布门槛。当前发布门槛为 `npx tsc --noEmit`、`npm test`（137 项）与 `npm run build`，这些会在 GitHub Pages 部署工作流中自动执行。
-- 当前 **v1.8.23** 实测：`npm test` 137/137 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
+- 当前 **v1.8.24** 实测：`npm test` 137/137 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
 - 生产构建通过 `npm run build` 后再以 `npm run preview -- --port 4173` 启动，可用 `node scripts/verify-prod.mjs` 做旧版本地流程/Worker 资源的 smoke；该脚本同样尚未适配在线大厅与启动画面。
 - `scripts/verify*.mjs` 会把过程截图写入 `shots/`（已加入 `.gitignore`），`docs/screenshots/` 中保留的是精选终版截图。
 
@@ -246,11 +251,11 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 | ![English field manual](docs/screenshots/en-rules.png) | ![English modern callout](docs/screenshots/en-modern-callout.png) |
 | English field manual and piece guide | English Modern Rules battle callout and log |
 
-其它图片：`rules.png`（作战手册）、`options.png`（独立选项页）、`formations.png`（阵型库）、`local-options.png`、`ai-options.png`、`open-battle.png`、`gameover.png`、`save-record.png`（结算弹窗的保存棋谱按钮）、`samples.png`（发布版示例棋谱目录），以及现代规则的 `modern-setup.png`、`modern-camp-select.png`、`modern-ai-callout.png`、`modern-ai-after-response.png`；英文界面的 `en-options.png`、`en-setup.png`、`en-ai-options.png`、`en-modern-thinking.png`、`en-mobile-home.png`，以及军种徽章棋子的 `en-insignia.png`、`zh-insignia.png`（两种语言的大标签分别为英文参考代码 / 中文棋名），联机 / 启动画面 / 回放的 `splash.png`、`online-lobby.png`、`online-battle.png`、`online-spectator.png`、`replay.png`，均位于 `docs/screenshots/`。
+其它图片：`rules.png`（作战手册）、`options.png`（独立选项页）、`formations.png`（阵型库）、`ai-live-options.png`（AI 对战直播室）、`local-options.png`、`ai-options.png`、`open-battle.png`、`gameover.png`、`save-record.png`（结算弹窗的保存棋谱按钮）、`samples.png`（发布版示例棋谱目录），以及现代规则的 `modern-setup.png`、`modern-camp-select.png`、`modern-ai-callout.png`、`modern-ai-after-response.png`；英文界面的 `en-options.png`、`en-setup.png`、`en-ai-options.png`、`en-modern-thinking.png`、`en-mobile-home.png`，以及军种徽章棋子的 `en-insignia.png`、`zh-insignia.png`（两种语言的大标签分别为英文参考代码 / 中文棋名），联机 / 启动画面 / 回放的 `splash.png`、`online-lobby.png`、`online-battle.png`、`online-spectator.png`、`replay.png`，均位于 `docs/screenshots/`。
 
 ## 当前范围与后续方向
 
-- 已覆盖：**在线人人对战**（Game01–Game99、昵称必填 / 55 位民国/二战名将建议 / 自定义输入、蓝方加入、旁观席大本营暗置）、人机暗棋（三档）、经典规则与现代规则（军种2）切换、现代生命/随机战力/行营叠子疗伤、简体中文/English 即时切换、启动画面与首页战地影像轮播（及静态海报回退、非首页底图）、版本号显示、分层战斗音效与爆炸烟雾特效、音效试听页、**棋谱回放**（`.lzq` / AC2 读取、播放/暂停/步进/跳转与交战重播）、**对局结束后保存棋谱**（左侧栏与结算弹窗按钮，下载 `.lzq`）、**发布版示例棋谱目录**（`samples/` 两盘 AI 对局 + 自动播放直链）、响应式、静态构建、GitHub Pages 自动部署、`play.bat` 关闭页面自动退出。
+- 已覆盖：**在线人人对战**（Game01–Game99、昵称必填 / 55 位民国/二战名将建议 / 自定义输入、蓝方加入、旁观席大本营暗置）、AI 对战直播（红蓝 AI 自动对弈 + 联机旁观）、人机暗棋（三档）、经典规则与现代规则（军种2）切换、现代生命/随机战力/行营叠子疗伤、简体中文/English 即时切换、启动画面与首页战地影像轮播（及静态海报回退、非首页底图）、版本号显示、分层战斗音效与爆炸烟雾特效、音效试听页、**棋谱回放**（`.lzq` / AC2 读取、播放/暂停/步进/跳转与交战重播）、**对局结束后保存棋谱**（左侧栏与结算弹窗按钮，下载 `.lzq`）、**发布版示例棋谱目录**（`samples/` 两盘 AI 对局 + 自动播放直链）、响应式、静态构建、GitHub Pages 自动部署、`play.bat` 关闭页面自动退出。
 - 尚未包含：账号/身份验证、断线重连与存档、私有/自建游戏服务器、回合计时器、反作弊保证、翻棋模式、残局编辑器、棋谱编辑。名将建议列表可在 `src/net/online.ts` 的 `GENERAL_NAMES` 中调整。回放按当前规则重演记录文件；`v1.2.1` 之前的现代记录若含退守，可能因攻方进占规则变化而无法通过校验（记录尚未携带规则版本）。
 - 联机房间依赖公共 MQTT 中继 `broker.emqx.io`：双方都需要联网，红方房主必须保持页面打开，关闭页面房间即结束。发给蓝方与旁观者的快照按视角裁剪，但房主浏览器持有完整状态，没有认证服务端裁判。
 
