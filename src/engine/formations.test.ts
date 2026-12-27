@@ -30,7 +30,13 @@ describe('formation library parser', () => {
     }
     expect(isMasterGuidelineFormation(FORMATION_PRESETS[0]!.cells)).toBe(true);
     expect(FORMATION_PRESETS.some((p) => !isMasterGuidelineFormation(p.cells))).toBe(true);
-    for (const id of ['preset-balanced', 'preset-aggressive', 'preset-defensive']) {
+    for (const id of [
+      'preset-balanced',
+      'preset-aggressive',
+      'preset-defensive',
+      'preset-online-balanced',
+      'preset-one-strong-two-bombs',
+    ]) {
       const entry = FORMATION_PRESETS.find((p) => p.id === id);
       expect(entry, id).toBeDefined();
       expect(isMasterGuidelineFormation(entry!.cells), id).toBe(true);

@@ -521,7 +521,7 @@ const zh = {
       '<strong>炸弹</strong>不可布置在第一排（前线）。',
       '行营在布阵时必须留空。',
       '布阵时可点击两枚己方棋子交换，但交换后的阵型须依然合法。',
-      '<strong>阵型库</strong>：首页或布阵页可打开「阵型库」。在其中点击一枚棋子、再点击另一枚棋子即可互换位置（须保持合法布阵，行营留空）；内置范例与用户录入的阵型皆可点「编辑」修改，内置范例还可恢复默认；满意后命名并确认保存/加入阵型库，也可应用到己方布阵。AI 也会在随机构建与阵型库范例之间选择；抽到范例后还有 50% 概率左右镜像，以增加不可预测性。',
+      '<strong>阵型库</strong>：首页或布阵页可打开「阵型库」。在其中点击一枚棋子、再点击另一枚棋子即可互换位置（须保持合法布阵，行营留空）；内置范例与用户录入的阵型皆可点「编辑」修改，内置范例还可恢复默认；满意后命名并确认保存/加入阵型库，也可应用到己方布阵。内置六个范例：均衡、进攻、防守、在线均衡、一强两保、传统守旗；其中在线均衡/一强两保参考网上二人军棋布阵讨论并适配本作规则。AI 也会在随机构建与阵型库范例之间选择；抽到范例后还有 50% 概率左右镜像，以增加不可预测性。',
       '<strong>战斗力统计</strong>：双方玩家卡片显示「总体战斗力」「平均战斗力」与「特殊点」。仅统计存活的常规兵种基础能力（司令100…工兵20）；现代规则按当前生命比例折算。平均战斗力 = 总体战斗力 ÷ 存活常规兵种数。炸弹与地雷另计为特殊点，每枚 1 点，开局 5 点。暗棋模式下对方战力不公开。',
     ],
     section04Bullets: [
@@ -1009,7 +1009,7 @@ const en: UiCopy = {
       '<strong>Bombs</strong> may not be placed on the front row.',
       'Camps must be empty during deployment.',
       'During deployment you may click two friendly pieces to swap them, provided the formation remains legal.',
-      '<strong>Formation Library</strong>: open it from the home header or deployment page. Click one piece, then click another piece to swap them (the formation must stay legal and camps empty). Built-in examples and user formations can both be edited; a modified built-in can be reset to default. Name and confirm to save/add it to the library, or apply an entry to your setup. The AI also chooses between building randomly and drawing library examples; a drawn example has a 50% chance to be mirrored left-right for unpredictability.',
+      '<strong>Formation Library</strong>: open it from the home header or deployment page. Click one piece, then click another piece to swap them (the formation must stay legal and camps empty). Built-in examples and user formations can both be edited; a modified built-in can be reset to default. Name and confirm to save/add it to the library, or apply an entry to your setup. Six built-in examples ship: Balanced, Aggressive, Defensive, Online Balanced, One Strong, Two Bombs and Traditional Guard; the two online-inspired entries are adapted from two-player junqi discussions. The AI also chooses between building randomly and drawing library examples; a drawn example has a 50% chance to be mirrored left-right for unpredictability.',
       '<strong>Combat power</strong>: both player cards show total combat power, average combat power and special points. Only surviving ranked pieces count (Field Marshal 100 … Engineer 20); Modern Rules scale each by current health. Average = total ÷ surviving ranked pieces. Bombs and Landmines count separately as special points: 1 point each, 5 at the start. Opponent power stays hidden in dark play.',
     ],
     section04Bullets: [

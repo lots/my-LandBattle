@@ -5,7 +5,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 > Current AI principles, Master's implementation of the combat/action guidelines, and the original guidelines: [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md).
 
-**Current release: v1.8.20** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
+**Current release: v1.8.21** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
@@ -24,7 +24,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
   - Three difficulties: **Recruit / Veteran / Master**.
   - Runs in a Web Worker so animations stay responsive.
   - **Fair hidden information**: AI samples plausible hidden armies from public facts only and does not peek at hidden kinds or health.
-  - **Formation Library**: open it from the home header or deployment page. Entry works like Deployment: in the 6 × 5 own-side formation editor, **click one piece and then another piece to swap them** (flag/mine/bomb/camp placement must remain legal). When satisfied, enter a name and click **Confirm formation · Add to library**; entries persist in `localStorage["luzhanqi-formations"]`. **Both built-in examples and user formations can be edited** (built-in edits persist in `luzhanqi-formation-overrides`; a modified built-in can be reset to default). Entries can also be applied to your setup, filled from the current setup, reset to the sample, or deleted; four built-in examples ship with the app: **Balanced, Aggressive and Defensive** (all Master-compatible) plus Traditional Guard. The AI chooses between a random deployment and a library example (50/50); a drawn example has a further **50% chance to be mirrored left-right** for unpredictability; Master only draws formations satisfying its HQ rule (non-flag HQ a platoon or company). See [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+  - **Formation Library**: open it from the home header or deployment page. Entry works like Deployment: in the 6 × 5 own-side formation editor, **click one piece and then another piece to swap them** (flag/mine/bomb/camp placement must remain legal). When satisfied, enter a name and click **Confirm formation · Add to library**; entries persist in `localStorage["luzhanqi-formations"]`. **Both built-in examples and user formations can be edited** (built-in edits persist in `luzhanqi-formation-overrides`; a modified built-in can be reset to default). Entries can also be applied to your setup, filled from the current setup, reset to the sample, or deleted; six built-in examples ship with the app: **Balanced, Aggressive, Defensive, Online Balanced and One Strong, Two Bombs** (all Master-compatible) plus Traditional Guard. Online Balanced and One Strong, Two Bombs are v1.8.21 online-guide-inspired layouts rebuilt legally for this game's 6 × 5 board. The AI chooses between a random deployment and a library example (50/50); a drawn example has a further **50% chance to be mirrored left-right** for unpredictability; Master only draws formations satisfying its HQ rule (non-flag HQ a platoon or company). Run `npm run compare:formations` for equal-strength head-to-head screening; a small self-play screen gave both new presets 6–2 vs the original Balanced at Veteran and 2–0 at Master ([report](tournament/formation-comparison/README.md), small samples); see [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 - **Two rule sets, selectable before every game**
   - **Classic Rules**: original rank captures, single-occupant camps, special pieces.
   - **Modern Rules (军种2)**: health, random battle power, health damage, camp stacks/immunity, automatic retreats and full-round healing.
@@ -50,7 +50,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 - **Three-AI round robin (`tournament/`)**: `npm run tournament` runs a Classic double round-robin between Recruit / Veteran / Master (each pair plays both colours, six games, default Do-not-reveal and fixed seeds). **Round 1** (old records, kept in the `tournament/` root): all three finished tied first on 2 wins, 2 losses and 2 points. **Round 2** (`tournament/round-2/`, current AI including a 50% left-right mirror after drawing a library formation): **Master won with 3 points (3W-1L)**, Veteran 2 points, Recruit 1 point; six new `.lzq` records, the [standings table](tournament/round-2/README.md), `standings.csv` and `results.json` are in that subfolder. See [tournament/INDEX.md](tournament/INDEX.md) for both rounds. Each AI deploys with the app rule: 50% random / 50% built-in Formation Library example, then a 50% mirror chance; Master only draws officer-guard examples. The runner is `scripts/run-tournament.ts`.
   - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
   - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
-- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.8.20`, injected from `package.json`).
+- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.8.21`, injected from `package.json`).
   - **Home field reel**: the home backdrop randomly plays one of five battle clips from `public/media/home-reel/`. When a clip ends its last frame is held for **2 seconds**, then another clip is picked at random from the other four (no immediate repeats). Only the current clip is fetched; playback is muted and control-free. Navigating to a game stops the video and cancels its timers, and reduced-motion visitors / failed loads fall back to the static poster. A small HUD at the top-left of the hero stage names the current clip and its `01/05` position (localized as `战地影像` / `Field reel`). Logic: `src/ui/homeReel.ts`; ten unit tests: `src/ui/homeReel.test.ts`.
   - **Other screens**: setup, battle and replay use the splash poster as their full-bleed backdrop (softly blurred, dimmed and darkened with a vertical gradient). It is defined by `body[data-screen]:not([data-screen="home"])::before` in `base.css`; the home screen is excluded and keeps its field reel.
   - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
@@ -185,11 +185,12 @@ src/
   styles/             design tokens, home, board, game, overlays, online lobby, splash
 public/media/home-reel/   five home field-reel clips + poster stills; provenance in public/media/README.md
 records/              bundled Classic/Modern AI-vs-AI .lzq samples for replay and tests
-tournament/           three-AI round-robin records, standings table, CSV and JSON
+tournament/           three-AI archive (Round 1 root, round-2/, formation-comparison/)
 public/samples/       published sample-games folder (index.html + four .lzq records) with auto-play links
 Reference/PDF/        six offline reference/bilingual PDFs; provenance, rights and SHA256 checksums in Reference/PDF/README.md
 scripts/play-ai-record.ts  AI-vs-AI record generator (`npm run record:ai`)
 scripts/run-tournament.ts  three-AI double round-robin + standings generator (`npm run tournament`)
+scripts/compare-formations.ts  equal-strength formation self-play screening (`npm run compare:formations`)
   scripts/              Playwright verification + AI benchmark
   docs/                 maintainer guide + curated screenshots
   public/sounds/        10 CC0 clips + source/license notes
@@ -205,6 +206,7 @@ npm test              # 137 Vitest tests
 npm run test:sound    # opens the sound audition page and plays all 15 effects 3 s apart
 npm run ai:bench      # AI latency and self-play
 npm run record:ai     # generate the classic/modern AI-vs-AI .lzq sample records
+npm run compare:formations # equal-strength self-play screening of new formations vs Balanced
 npm run verify:ui     # Classic browser regressions (dev server + system Chrome)
 npm run verify:modern # Modern rules UI: options, health, combat, camps, AI, mobile
 npm run verify:language # EN/中文 switching, English battle copy, persistence, English mobile
@@ -214,7 +216,7 @@ All browser scripts use `playwright-core` with the locally installed Chrome; ove
 
 The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (137 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
 
-Latest verified results for **v1.8.20**: `npm test` **137/137 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
+Latest verified results for **v1.8.21**: `npm test` **137/137 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
 
 ## More screenshots
 

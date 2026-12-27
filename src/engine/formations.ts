@@ -335,6 +335,12 @@ function preset(id: string, name: string, nameEn: string, grid: string): Formati
  * - Defensive: low-cost front screen, divisions and commanders on the second
  *   line, Bombs guarding the approach, officer guard beside the flag.
  * - Traditional Guard: legacy mine-guard formation for comparison.
+ * - Online Balanced: two-player web-guide inspired balanced layout; strong
+ *   pieces and Bombs distributed through the front/middle lines, engineers
+ *   spread across the back and one flank.
+ * - One Strong, Two Bombs: commander/army on the second line from the front,
+ *   two Bombs on the third line, low-cost probing front row and officer HQ
+ *   guard; inspired by the online "一强两保" beginner recommendation.
  * All are legal under Classic and Modern placement rules; Modern health is
  * assigned when a formation is converted to a GameState.
  */
@@ -389,6 +395,32 @@ export const FORMATION_PRESETS: readonly FormationPreset[] = [
       '团 营 · 连 排',
       '连 · 营 · 工',
       '团 连 排 工 工',
+    ].join('\n'),
+  ),
+  preset(
+    'preset-online-balanced',
+    '范例 · 在线均衡',
+    'Example · Online Balanced',
+    [
+      '雷 旗 雷 排 雷',
+      '工 连 工 排 连',
+      '团 · 师 · 营',
+      '炸 旅 · 营 炸',
+      '师 · 军 · 司',
+      '旅 排 团 连 工',
+    ].join('\n'),
+  ),
+  preset(
+    'preset-one-strong-two-bombs',
+    '范例 · 一强两保',
+    'Example · One Strong, Two Bombs',
+    [
+      '雷 旗 雷 排 雷',
+      '工 连 工 排 连',
+      '师 · 师 · 营',
+      '炸 旅 · 团 炸',
+      '旅 · 军 · 司',
+      '连 排 团 工 营',
     ].join('\n'),
   ),
 ];

@@ -32,3 +32,9 @@
 ```powershell
 npm run tournament -- tournament/round-2 --round=2
 ```
+
+## 阵型自对弈对比（v1.8.21 新范例）
+
+`tournament/formation-comparison/README.md` records the small equal-strength Veteran/Master screening of the two online-inspired presets vs the original Balanced formation. Veteran: both new presets won 6–2 (6 points); Master spot-check: both won 2–0. Small samples, not a definitive “best” ranking.
+
+- [阵型对比报告](formation-comparison/README.md)
