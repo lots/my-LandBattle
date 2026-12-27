@@ -33,6 +33,25 @@
 npm run tournament -- tournament/round-2 --round=2
 ```
 
+## Round 3 — 2026-12-27（当前 AI：六个内置范例 + 镜像）
+
+位于 `tournament/round-3/`；种子 2026122713–2026122718。
+
+| 排名 | AI | 对局 | 胜 | 和 | 负 | 得分 | 得分率 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | **AI-名将** | 4 | 4 | 0 | 0 | 4 | 1.000 |
+| 2 | AI-老兵 | 4 | 2 | 0 | 2 | 2 | 0.500 |
+| 3 | AI-新兵 | 4 | 0 | 0 | 4 | 0 | 0.000 |
+
+- [Round 3 总成绩表与 6 局记录](round-3/README.md)
+- [Round 3 数据（standings.csv）](round-3/standings.csv)
+
+### 复现 Round 3
+
+```powershell
+npm run tournament -- tournament/round-3 --round=3
+```
+
 ## 阵型自对弈对比（v1.8.21 新范例）
 
 `tournament/formation-comparison/README.md` records the small equal-strength Veteran/Master screening of the two online-inspired presets vs the original Balanced formation. Veteran: both new presets won 6–2 (6 points); Master spot-check: both won 2–0. Small samples, not a definitive “best” ranking.

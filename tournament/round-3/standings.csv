@@ -1,0 +1,4 @@
+rank,ai,id,games,wins,draws,losses,points,scoreRate
+1,AI-名将,master,4,4,0,0,4,1.000
+2,AI-老兵,veteran,4,2,0,2,2,0.500
+3,AI-新兵,recruit,4,0,0,4,0,0.000
