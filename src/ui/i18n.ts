@@ -476,7 +476,7 @@ const zh = {
     insigniaAria: '棋子徽章与符号对照',
     legendSummary: '棋子图鉴',
     legendSub: '12 种棋子，每方 25 枚',
-    note: '各地军棋细则略有差异，本作采用常见网络军棋规则。人机对战中，AI 依据已公开信息进行概率推演，不会读取隐藏棋子的真实身份。',
+    note: '各地军棋细则略有差异，本作采用常见网络军棋规则。人机对战中，AI 依据已公开信息进行概率推演，不会读取隐藏棋子的真实身份；名将模式还会运用师长/旅长前锋、炸弹优先追高阶目标、优先夺旗等作战原则。',
     closeButton: '读完手册 · 奔赴沙场',
   },
   gameover: {
@@ -888,7 +888,7 @@ const en: UiCopy = {
     insigniaAria: 'Piece badge and symbol key',
     legendSummary: 'Piece guide',
     legendSub: '12 kinds · 25 pieces per side',
-    note: 'Regional Luzhanqi rules vary; this game follows common online rules. In AI games, the AI reasons probabilistically from public information and never reads hidden piece identities.',
+    note: 'Regional Luzhanqi rules vary; this game follows common online rules. In AI games, the AI reasons probabilistically from public information and never reads hidden piece identities; Master mode also applies principles such as a Major General/Brigadier General vanguard, Bomb target priorities and flag focus.',
     closeButton: 'Done · To the battlefield',
   },
   gameover: {

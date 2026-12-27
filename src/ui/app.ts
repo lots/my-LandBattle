@@ -2039,7 +2039,13 @@ export class App {
     this.pendingAI = null;
     this.modal = null;
     this.renderModal();
-    const state = randomGameState(mulberry32(randomSeed()), 'setup', ruleset, revealOnCombat);
+    const state = randomGameState(
+      mulberry32(randomSeed()),
+      'setup',
+      ruleset,
+      revealOnCombat,
+      mode === 'ai' && difficulty === 'master' ? 'officer' : 'mine',
+    );
     const session: Session = {
       mode,
       visibility: mode === 'ai' ? 'hidden' : visibility,

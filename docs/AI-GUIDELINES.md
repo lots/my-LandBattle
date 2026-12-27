@@ -2,8 +2,8 @@
 
 本文分为两部分：
 
-1. **当前已实现的 AI 原则** — 现有 `src/engine/ai.ts` + `src/engine/belief.ts` 实际采用的行为与评估原则；
-2. **未来 AI 改进指导原则（原文保留）** — 产品方给出的后续战术目标，目前尚未作为硬规则实现。
+1. **当前已实现的 AI 原则** — 现有 `src/engine/ai.ts` + `src/engine/belief.ts` 实际采用的行为与评估原则；自 v1.8.6 起，Master（名将）模式还实现了第二节产品方指导原则的启发式版本；
+2. **产品方 AI 战斗/行动指导原则（原文保留）** — 已作为 Master 模式的改进依据；Recruit / Veteran 尚未应用这些额外原则。
 
 > 暗棋公平性是所有 AI 原则的前提：AI 只能使用公开信息，不能读取未亮明棋子的真实种类或生命值。
 > 实现或调整 AI 时，请同时阅读 [docs/MAINTENANCE.md](MAINTENANCE.md) 的 AI 实现说明与测试。
@@ -25,7 +25,7 @@
 
 - 对每个候选着法，在共享的采样世界中调用 `applyMove()` 模拟，取平均分；终局直接给胜负分。
 - 如果走完后对方没有任何合法步，即使静态评估分支也会判该着法为胜（`WIN_SCORE`）。
-- 新兵/老兵/名将使用同一套原则，区别是搜索预算和选择随机性：
+- 新兵/老兵/名将使用同一套 PIMC 与搜索框架，区别是搜索预算和选择随机性；名将还额外启用第 6 小节的 Master 指导原则层：
 
 | 难度 | 采样世界数 | 候选后的搜索 | 选择方式 |
 |---|---:|---|---|
@@ -49,7 +49,7 @@
   - 位于行营：额外 `+1.1`；
   - 靠近敌方军旗：按到“采样世界中对方军旗位置”的曼哈顿距离给 `(16 - distance) × 0.11`（距离越近分越高）；
   - 大本营中不能移动的棋子没有位置分；地雷/军旗没有位置分。
-- 该评估没有显式写死“保护大子/避战/炸弹追杀某阶”等条目；这些只能通过子力损失、推进、行营和接近军旗等分数自然间接影响，或尚未实现。
+- 以上是三种难度共用的基础零和评估；名将在其之上叠加第 6 小节的启发式原则分。它不是硬性的规则禁令，仍会与子力交换、胜负和对手应手综合比较。
 
 ### 4. 当前 AI 的实际行为特征
 
@@ -57,20 +57,40 @@
 - **重视子力交换**：丢大子会显著降低评估分；对暗子则按采样世界的平均结果选择，不会读取真实暗子身份。
 - **会向敌方推进并靠近军旗**：位置分使棋子倾向于越过中线、靠近对方军旗；行营有小的安全加分，但不是硬性“必须进营/出营”规则。
 - **现代规则按血量衡量价值**：受伤棋子价值下降，回血/退守/随机战力均通过引擎模拟纳入期望值。
-- **没有独立的人工作战计划/欺骗意图**：不会专门“佯攻”“记牌”或制定多回合计划；它是浅层搜索加静态评估的近似，不是求解器。
+- **没有独立的人工作战计划/欺骗意图**：不会专门“佯攻”“记牌”或制定多回合计划；名将的作战原则是评估项与根节点着法奖惩的启发式近似，不是硬规则，也不是求解器。
 
 ### 5. 已知局限
 
 - 采样是近似均匀的合法阵型生成，不会像高手一样利用所有行为推断（例如某条铁路长距离直走的具体兵种概率）。
 - 搜索深度与采样数是浏览器响应速度的平衡（新兵/老兵/名将 0/1/2 层应手；名将先粗筛），并非棋力保证。
+- 名将的指导原则层会增加评估开销（基准脚本中名将单步通常比没有该层的版本慢约 2–3 倍，具体取决于局面与机器），因此仍受浏览器/Worker 延迟约束。
 - 如果采样出现极端异常，存在 `deterministicWorld()` 兜底；这是防御性路径，不应在正常状态触发。
-- 评测脚本/回归测试见 `src/engine/ai.test.ts`、`belief.test.ts` 与 `docs/MAINTENANCE.md`。
+- 评测脚本/回归测试见 `src/engine/ai.test.ts`、`ai-master.test.ts`、`belief.test.ts` 与 `docs/MAINTENANCE.md`。
+
+### 6. Master（名将）模式对指导原则的实现（v1.8.6+）
+
+Master 在原有 PIMC + 浅层搜索之上启用 `masterGuidelineScore()`（静态评估）和
+`masterGuidelineMoveBonus()`（根节点战斗着法奖惩）。Recruit / Veteran 不启用。
+
+| 指导原则 | Master 中的实现 |
+|---|---|
+| 大本营除了军旗只能用排长或连长 | 名将作为蓝方 AI 时，`randomGameState(..., blueHqGuard: 'officer')` / `randomLayout('blue', rng, 'officer')` 强制另一个大本营为排长或连长（各 50% 随机）；默认新兵/老兵及人类红方仍用传统布阵（另一个大本营为地雷）。名将只约束自己的布阵，不假设人类对手也遵从该布阵原则。 |
+| 炸弹优先追击司令/军长，其次师长、旅长、团长或地雷；避免与其它低阶兵种交战；反之低阶兵种与对手炸弹交换有利 | 在采样世界中，名将的炸弹会因靠近高优先目标（司令/军长权重最高，师长/旅长/团长/地雷次之）获得位置奖励，并因贴近低阶目标（营长/连长/排长/工兵）被扣分；根节点会奖励炸弹攻击高优先目标、惩罚攻击低阶目标，并奖励营长及以下兵种攻击对手炸弹。由于 AI 不偷看暗子，对隐藏目标只能在多个采样世界中按期望比较，不是硬性“必追”规则。 |
+| 发现对方军旗位置就优先夺取军旗 | 若敌方军旗已公开亮明，除原有位置分和夺旗终局胜分之外，额外提高所有名将可动棋子对它的靠近奖励；如能一步夺旗，终局最高分优先。未公开的军旗仍只通过采样世界推断，不会被 AI 偷看。 |
+| 优先用师长/旅长打前锋；炸弹、军长或司令紧跟其后支援 | 名将评估会给己方师长/旅长的推进额外加分（含己方半场向前推进的相对奖励）；给己方炸弹/军长/司令在师长或旅长后 1–3 排且距离较近时支援加分；若这些支援棋子跑到己方师长/旅长前锋之前则扣少量分。 |
+| 己方某军种被消灭后，较小军种尽量避战 | 名将统计己方各常规兵种的在盘数量；若某个更高阶兵种已全部阵亡，则较低阶棋子在评估中会因向敌推进或贴近敌人被扣分，根节点还会惩罚它们主动对非炸弹目标发起战斗。若攻击对象是对手炸弹且自身是低阶棋子，则按“有利交换”例外处理；夺旗终局仍优先。 |
+
+补充说明：
+
+- 这些是**启发式加权项**，不是绝对禁令；如果子力战果、对手应手或胜负明显更重要，名将仍会选择战斗或其他着法。
+- 名将部署规则只在 AI 作为蓝方的常规人机对战时自动启用；`randomLayout(..., 'officer')` 也可供测试或未来其他模式使用。
+- 回归测试：`src/engine/ai-master.test.ts` 覆盖上述原则中的大本营、优先夺旗、炸弹目标优先级、低阶炸弹交换、前锋推进与高阶阵亡后的谨慎评估；既有 `ai.test.ts` 覆盖三档合法着法与名将夺旗。
 
 ## 二、未来 AI 改进指导原则（原文保留）
 
-> **状态：以下是未来 AI 改进的设计目标，尚未作为硬规则实现。**
-> 当前 AI 仍采用上文所述的 PIMC / 浅层搜索；未来改进时可逐条转化为评估项、搜索策略、
-> 部署策略或测试用例。实现时必须继续保持暗棋公平性与合法着法规则。
+> **状态（v1.8.6+）：以下五条原则已作为 Master 模式的启发式原则实现，详见第一节第 6 小节；**
+> Recruit / Veteran 保持原有 PIMC 评估与搜索行为。它们是产品方的设计原则原文，
+> 仍可作为后续继续推广、调参和增强的依据；实现必须继续保持暗棋公平性与合法着法规则。
 
 - 大本营除了军旗只能用排长或连长
 - 炸弹要优先追击司令或军长，其次是师长，旅长，团长或地雷；避免与其它的低阶兵种交战。反之用己方的低阶兵种与对手炸弹交换是有利的
@@ -80,7 +100,7 @@
 
 ## English reference translation (future principles)
 
-> These are future AI-improvement principles, not yet implemented as hard rules.
+> Since v1.8.6 these principles are implemented as Master-mode heuristics (see section 6 above); Recruit and Veteran keep their original behavior. They remain the product-owner's source principles, not absolute hard rules.
 
 - In the headquarters, apart from the flag, only the **Lieutenant (排长)** or **Captain (连长)** may be used.
 - **Bombs** should preferentially pursue the enemy **Field Marshal (司令)** or **General (军长)**, then **Major General (师长)**, **Brigadier General (旅长)**, **Colonel (团长)** or a **Landmine (地雷)**; avoid engaging other lower-ranked pieces. Conversely, trading one of our low-ranking pieces for the opponent's Bomb is favorable.
@@ -90,7 +110,7 @@
 
 ## Notes for future implementation
 
-- Treat the future principles as design goals for behavior and evaluation; they must not weaken the existing hidden-information guarantees or legal-move rules.
-- The first principle concerns deployment/placement: the current Blue AI uses a random layout, so implementing it requires an AI-aware deployment policy (or a constraint on sampled AI layouts), not only a move-selection evaluation.
-- The other principles can become evaluation terms, move-ordering/search heuristics, or curated test positions. Prefer testing them with deterministic seeds and both Classic and Modern rules.
+- The principles must not weaken the existing hidden-information guarantees or legal-move rules. Hidden targets are handled only through sampled worlds, never by peeking at the real hidden state.
+- The first principle is now implemented for Master's Blue deployment via `randomLayout(..., 'officer')`; Recruit/Veteran and human Red layouts are unchanged. Future work could make deployment policies selectable or apply principles to more modes.
+- The remaining principles are implemented for Master as evaluation terms and root-move bonuses in `ai.ts`. Future refinements can tune their weights, extend them to other levels, or add deterministic tests for both Classic and Modern rules.
 - The current implemented algorithm and levels are documented above and in [README.md](../README.md#ai-是怎么下的) / [README.en.md](../README.en.md#ai) and [docs/MAINTENANCE.md](MAINTENANCE.md).

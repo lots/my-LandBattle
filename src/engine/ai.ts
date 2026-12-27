@@ -17,10 +17,18 @@
  * battles are sampled reproducibly. Never read real hidden health/kinds here.
  *
  * This is a heuristic for a casual browser game, not a solved-optimal player.
- * Search is intentionally limited (Classic opening benchmark on the dev
- * machine: roughly recruit ~2 ms, veteran ~25 ms, master ~130 ms per decision).
+ * Search is intentionally limited (Classic opening benchmark on the current
+ * dev machine: roughly recruit ~4 ms, veteran ~77 ms, master ~740 ms per
+ * decision with the Master guideline layer).
  * If you raise `worlds`/`replyPlies`, measure the worst-case branchy midgame
  * with `npm run ai:bench` and remember the work runs on the UI thread's Worker.
+ *
+ * Master (difficulty === 'master') additionally applies the heuristic
+ * combat/action principles in docs/AI-GUIDELINES.md: officer-only non-flag HQ
+ * deployment (wired in setup/app), revealed-flag priority, Bomb target
+ * priorities and low-rank Bomb trades, division/brigade vanguard with support
+ * behind, and lower-rank caution after a higher own rank is eliminated.
+ * Recruit/Veteran never enable the Master guideline layer.
  *
  * Public entry points:
  * - `chooseAIMove(state, side, difficulty, rng?)` — the only function the app
@@ -30,10 +38,10 @@
 import { CAMPS, HQ, colOf, rowOf } from './board';
 import { deterministicWorld, sampleWorld } from './belief';
 import { forEachBoardPiece } from './occupancy';
-import { KIND_INFO, isMobileKind } from './pieces';
+import { KIND_INFO, KIND_ORDER, isMobileKind } from './pieces';
 import { shuffle, type Rng } from './rng';
 import { allLegalMoves, applyMove, hasAnyLegalMove } from './rules';
-import type { GameState, Move, Piece, Side } from './types';
+import type { GameState, Kind, Move, MoveOutcome, Piece, Side } from './types';
 
 /** Difficulty ids. Keep in sync with `AI_LEVELS` and UI data attributes. */
 export type Difficulty = 'recruit' | 'veteran' | 'master';
@@ -103,11 +111,11 @@ export const AI_LEVELS: Record<Difficulty, AILevel> = {
     name: '名将',
     rank: '元帅',
     tagline: '算无遗策',
-    description: '更深的两层推演，在迷雾中寻找胜机。请全力以赴。',
+    description: '更深的两层推演，并运用师长/旅长前锋、炸弹优先追高阶与优先夺旗等作战原则。请全力以赴。',
     nameEn: 'Master',
     rankEn: 'Marshal',
     taglineEn: 'Calculates every move',
-    descriptionEn: 'Searches two plies deeper for a winning line in the fog. Give it everything you have.',
+    descriptionEn: 'Searches two plies deeper and follows Master principles: vanguard, Bomb priorities and flag focus. Give it everything you have.',
     worlds: 14,
     replyPlies: 2,
     screenPlies: 1,
@@ -119,13 +127,204 @@ export const AI_LEVELS: Record<Difficulty, AILevel> = {
 export const WIN_SCORE = 1_000_000;
 const INF = WIN_SCORE * 2;
 
+/** Master-only tactical guidelines (docs/AI-GUIDELINES.md). */
+const BOMB_PRIMARY = new Set<Kind>(['commander', 'army']);
+const BOMB_SECONDARY = new Set<Kind>(['division', 'brigade', 'regiment', 'mine']);
+const BOMB_AVOID = new Set<Kind>(['battalion', 'company', 'platoon', 'engineer']);
+const BOMB_TRADE_LOW = new Set<Kind>(['battalion', 'company', 'platoon', 'engineer']);
+const VANGUARD_KINDS = new Set<Kind>(['division', 'brigade']);
+const SUPPORT_KINDS = new Set<Kind>(['bomb', 'army', 'commander']);
+
+type BoardPieceRef = { cell: number; piece: Piece };
+
+function pieceHealthFactor(state: GameState, piece: Piece): number {
+  return state.ruleset === 'modern' && piece.health !== undefined
+    ? Math.max(0, piece.health) / 100
+    : 1;
+}
+
+function cellDistance(a: number, b: number): number {
+  return Math.abs(rowOf(a) - rowOf(b)) + Math.abs(colOf(a) - colOf(b));
+}
+
+function advanceOf(side: Side, cell: number): number {
+  const row = rowOf(cell);
+  return side === 'blue' ? row - 5 : 6 - row;
+}
+
+function ownAliveRankCounts(state: GameState, side: Side): Map<Kind, number> {
+  const counts = new Map<Kind, number>();
+  forEachBoardPiece(state, (piece) => {
+    if (piece.side !== side || KIND_INFO[piece.kind].rank <= 0) return;
+    counts.set(piece.kind, (counts.get(piece.kind) ?? 0) + 1);
+  });
+  return counts;
+}
+
+/** True when a higher-ranked own kind has been completely eliminated. */
+function lowerRankUnderElimination(alive: Map<Kind, number>, kind: Kind): boolean {
+  const rank = KIND_INFO[kind].rank;
+  if (rank <= 0) return false;
+  let highestEliminated = 0;
+  for (const otherKind of KIND_ORDER) {
+    const otherRank = KIND_INFO[otherKind].rank;
+    if (otherRank > highestEliminated && (alive.get(otherKind) ?? 0) === 0) {
+      highestEliminated = otherRank;
+    }
+  }
+  return rank < highestEliminated;
+}
+
+/**
+ * Master-only static guideline bonus. Called only on determinized/sampled
+ * worlds by the search. It implements the product-owner Master principles:
+ * - prioritize a publicly revealed enemy flag;
+ * - lead with Major General / Brigadier General, support with Bombs /
+ *   General / Field Marshal just behind them;
+ * - Bombs seek high-priority targets and avoid low-ranked targets;
+ * - after a higher own rank is eliminated, lower ranks avoid advancing into
+ *   contact with the enemy.
+ * It never applies to Recruit or Veteran.
+ */
+function masterGuidelineScore(state: GameState, aiSide: Side): number {
+  if (state.phase === 'over') return 0;
+  const own: BoardPieceRef[] = [];
+  const enemy: BoardPieceRef[] = [];
+  const aliveRanks = new Map<Kind, number>();
+  forEachBoardPiece(state, (piece, cell) => {
+    if (piece.side === aiSide) {
+      own.push({ cell, piece });
+      const rank = KIND_INFO[piece.kind].rank;
+      if (rank > 0) aliveRanks.set(piece.kind, (aliveRanks.get(piece.kind) ?? 0) + 1);
+    } else {
+      enemy.push({ cell, piece });
+    }
+  });
+  if (own.length === 0) return 0;
+
+  let highestEliminated = 0;
+  for (const kind of KIND_ORDER) {
+    const rank = KIND_INFO[kind].rank;
+    if (rank > highestEliminated && (aliveRanks.get(kind) ?? 0) === 0) highestEliminated = rank;
+  }
+  let bonus = 0;
+
+  // A discovered (publicly revealed) enemy flag gets a strong pull.
+  const enemyFlag = enemy.find((ref) => ref.piece.kind === 'flag');
+  const revealedFlag = enemyFlag?.piece.revealed ? enemyFlag.cell : null;
+  if (revealedFlag !== null) {
+    for (const ref of own) {
+      if (!isMobileKind(ref.piece.kind)) continue;
+      if (HQ.red.includes(ref.cell) || HQ.blue.includes(ref.cell)) continue;
+      const dist = cellDistance(ref.cell, revealedFlag);
+      bonus += Math.max(0, 16 - dist) * 0.28 * pieceHealthFactor(state, ref.piece);
+    }
+  }
+
+  // Major General / Brigadier General lead; Bombs / General / Field Marshal
+  // stand one to three ranks behind them in support.
+  const vanguards = own.filter(
+    (ref) =>
+      VANGUARD_KINDS.has(ref.piece.kind) &&
+      isMobileKind(ref.piece.kind) &&
+      !HQ.red.includes(ref.cell) &&
+      !HQ.blue.includes(ref.cell),
+  );
+  for (const ref of vanguards) {
+    const advance = advanceOf(ref.piece.side, ref.cell);
+    bonus += advance * 0.45 * pieceHealthFactor(state, ref.piece);
+  }
+  if (vanguards.length > 0) {
+    const frontAdvance = Math.max(...vanguards.map((ref) => advanceOf(ref.piece.side, ref.cell)));
+    for (const ref of own) {
+      if (!SUPPORT_KINDS.has(ref.piece.kind)) continue;
+      if (!isMobileKind(ref.piece.kind) || HQ.red.includes(ref.cell) || HQ.blue.includes(ref.cell)) {
+        continue;
+      }
+      const advance = advanceOf(ref.piece.side, ref.cell);
+      const closeBehind = vanguards.some((vanguard) => {
+        const gap = advanceOf(vanguard.piece.side, vanguard.cell) - advance;
+        return gap >= 1 && gap <= 3 && cellDistance(ref.cell, vanguard.cell) <= 5;
+      });
+      if (closeBehind) bonus += 0.45 * pieceHealthFactor(state, ref.piece);
+      else if (advance > frontAdvance) bonus -= 0.2 * pieceHealthFactor(state, ref.piece);
+    }
+  }
+
+  // Bomb target selection: approach primary/secondary targets, steer away from
+  // low-ranked enemies it should not trade itself for.
+  for (const ref of own) {
+    if (ref.piece.kind !== 'bomb') continue;
+    let bestTarget = 0;
+    let adjacentAvoid = 0;
+    for (const target of enemy) {
+      const dist = cellDistance(ref.cell, target.cell);
+      let weight = 0;
+      if (BOMB_PRIMARY.has(target.piece.kind)) weight = 0.3;
+      else if (BOMB_SECONDARY.has(target.piece.kind)) weight = 0.18;
+      if (weight > 0) bestTarget = Math.max(bestTarget, weight * Math.max(0, 16 - dist));
+      if (BOMB_AVOID.has(target.piece.kind) && dist <= 1) adjacentAvoid++;
+    }
+    bonus += bestTarget - adjacentAvoid * 1.1;
+  }
+
+  // After a higher own rank is gone, lower ranks prefer not to advance or
+  // stand next to enemy pieces. Camps are safe and skipped for adjacency.
+  for (const ref of own) {
+    const rank = KIND_INFO[ref.piece.kind].rank;
+    if (rank <= 0 || rank >= highestEliminated) continue;
+    if (HQ.red.includes(ref.cell) || HQ.blue.includes(ref.cell)) continue;
+    const advance = advanceOf(ref.piece.side, ref.cell);
+    const healthFactor = pieceHealthFactor(state, ref.piece);
+    if (advance > 0) bonus -= advance * 0.5 * healthFactor;
+    if (!CAMPS.has(ref.cell)) {
+      const adjacent = enemy.filter((target) => cellDistance(ref.cell, target.cell) <= 1).length;
+      bonus -= adjacent * healthFactor;
+    }
+  }
+  return bonus;
+}
+
+/**
+ * Master-only root-move guideline term. It is evaluated only on a sampled
+ * world (never on the real hidden state) after applyMove, so it uses the
+ * sampled kinds legitimately. Rewards Bombs attacking primary/secondary
+ * targets, rewards low-ranked attackers trading into an enemy Bomb, and
+ * penalizes a lower-ranked attacker when a higher own rank is already gone.
+ */
+function masterGuidelineMoveBonus(
+  before: GameState,
+  outcome: MoveOutcome,
+  side: Side,
+): number {
+  const defender = outcome.defender;
+  if (!defender) return 0;
+  const attacker = outcome.attacker;
+  let bonus = 0;
+  if (attacker.kind === 'bomb') {
+    if (BOMB_PRIMARY.has(defender.kind)) bonus += 2.8;
+    else if (BOMB_SECONDARY.has(defender.kind)) bonus += 1.6;
+    else if (BOMB_AVOID.has(defender.kind)) bonus -= 2.4;
+  }
+  if (defender.kind === 'bomb' && BOMB_TRADE_LOW.has(attacker.kind)) bonus += 1.8;
+  if (
+    attacker.kind !== 'bomb' &&
+    defender.kind !== 'bomb' &&
+    KIND_INFO[attacker.kind].rank > 0 &&
+    lowerRankUnderElimination(ownAliveRankCounts(before, side), attacker.kind)
+  ) {
+    bonus -= 2.0;
+  }
+  return bonus;
+}
+
 /**
  * Material value plus small positional preferences. Positive is good for aiSide
  * and the score is zero-sum between the two sides for the same state. It reads
  * `state` as if it were fully visible; callers must only pass the real state
  * for terminal checks or use it on sampled worlds.
  */
-export function evaluateFor(state: GameState, aiSide: Side): number {
+export function evaluateFor(state: GameState, aiSide: Side, master = false): number {
   if (state.phase === 'over') {
     if (state.winner === null) return 0;
     return state.winner === aiSide ? WIN_SCORE : -WIN_SCORE;
@@ -163,6 +362,7 @@ export function evaluateFor(state: GameState, aiSide: Side): number {
         healthFactor,
       );
   });
+  if (master) score += masterGuidelineScore(state, aiSide);
   return score;
 }
 
@@ -226,10 +426,11 @@ export function minimax(
   alpha: number,
   beta: number,
   rng: Rng = Math.random,
+  master = false,
 ): number {
   const terminal = terminalScore(state, aiSide);
   if (terminal !== null) return terminal;
-  if (depth <= 0) return evaluateFor(state, aiSide);
+  if (depth <= 0) return evaluateFor(state, aiSide, master);
 
   const mover = state.turn;
   const moves = allLegalMoves(state, mover);
@@ -245,6 +446,7 @@ export function minimax(
         alpha,
         beta,
         rng,
+        master,
       );
       if (value > best) best = value;
       if (best > alpha) alpha = best;
@@ -262,6 +464,7 @@ export function minimax(
       alpha,
       beta,
       rng,
+      master,
     );
     if (value < best) best = value;
     if (best < beta) beta = best;
@@ -281,6 +484,7 @@ function scoreCandidate(
   side: Side,
   replyPlies: number,
   rng: Rng,
+  master = false,
 ): number {
   let total = 0;
   for (const world of worlds) {
@@ -292,6 +496,7 @@ function scoreCandidate(
       total += terminal;
       continue;
     }
+    const guidelineBonus = master ? masterGuidelineMoveBonus(world, first, side) : 0;
     if (replyPlies === 0) {
       // Even at depth zero, a move that leaves the enemy with no move wins.
       // The engine's own no-moves check is disabled during simulations, so do
@@ -299,10 +504,10 @@ function scoreCandidate(
       if (!hasAnyLegalMove(first.state, first.state.turn)) {
         total += WIN_SCORE;
       } else {
-        total += evaluateFor(first.state, side);
+        total += evaluateFor(first.state, side, master) + guidelineBonus;
       }
     } else {
-      total += minimax(first.state, side, replyPlies, -INF, INF, rng);
+      total += minimax(first.state, side, replyPlies, -INF, INF, rng, master) + guidelineBonus;
     }
   }
   return total / worlds.length;
@@ -333,6 +538,7 @@ export function chooseAIMove(
   if (baseMoves.length === 1) return baseMoves[0]!;
 
   const level = AI_LEVELS[difficulty];
+  const master = difficulty === 'master';
 
   // One set of plausible worlds is shared by every candidate so that moves are
   // compared under identical enemy formations (common random numbers).
@@ -351,7 +557,10 @@ export function chooseAIMove(
   // Shuffle first so equal evaluations do not always prefer the same cell.
   const moves = shuffle(baseMoves, rng);
   const evaluateMoves = (list: Move[], plies: number): { move: Move; score: number }[] =>
-    list.map((move) => ({ move, score: scoreCandidate(move, worlds, side, plies, rng) }));
+    list.map((move) => ({
+      move,
+      score: scoreCandidate(move, worlds, side, plies, rng, master),
+    }));
 
   let scored: { move: Move; score: number }[];
   if (level.deepCandidates && level.deepCandidates < moves.length) {

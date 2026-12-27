@@ -58,33 +58,41 @@ export function canPlaceKind(side: Side, cell: number, kind: Kind): boolean {
   }
 }
 
+/** Headquarter guard policy: legacy random mine, or Master AI's officer policy. */
+export type HqGuard = 'mine' | 'officer';
+
 /**
  * Builds a legal, fully random deployment for one side.
  *
- * The flag takes one headquarters and a mine occupies the other, so no mobile
- * piece is wasted on an immobile headquarters slot. The remaining two mines go
- * somewhere in the back two rows, the bombs avoid the front line, and every
- * other piece is shuffled into the remaining stations.
+ * The flag takes one headquarters. By default a mine occupies the other (so no
+ * mobile piece is wasted on an immobile headquarters slot). Master AI uses the
+ * `officer` policy instead: its second headquarters holds a platoon or company,
+ * following the Master combat/action guideline "大本营除了军旗只能用排长或连长".
+ * The remaining mines go into the back two rows, bombs avoid the front line,
+ * and every other piece is shuffled into the remaining stations.
  */
-export function randomLayout(side: Side, rng: Rng): SideLayout {
+export function randomLayout(side: Side, rng: Rng, hqGuard: HqGuard = 'mine'): SideLayout {
   const layout = emptyLayout();
-  // Step 1: flag + a mining "guard" in the two headquarters. `shuffle` avoids
-  // making the same HQ the flag every game.
+  // Step 1: flag + guard in the two headquarters. `shuffle` avoids making the
+  // same HQ the flag every game.
   const hq = shuffle(HQ[side], rng);
   const flagCell = hq[0]!;
   const otherHq = hq[1]!;
   layout[flagCell] = 'flag';
-  layout[otherHq] = 'mine';
+  const guardKind: Kind =
+    hqGuard === 'officer' ? (rng() < 0.5 ? 'platoon' : 'company') : 'mine';
+  layout[otherHq] = guardKind;
 
   const cells = deployCells(side);
   const [backA, backB] = backRows(side);
 
-  // Step 2: the two remaining mines go into any free back-row cells.
+  // Step 2: the remaining mines go into any free back-row cells.
   const mineCandidates = cells.filter((cell) => {
     const row = rowOf(cell);
     return (row === backA || row === backB) && layout[cell] === null;
   });
-  const mineSpots = shuffle(mineCandidates, rng).slice(0, 2);
+  const minesLeft = KIND_INFO.mine.count - (guardKind === 'mine' ? 1 : 0);
+  const mineSpots = shuffle(mineCandidates, rng).slice(0, minesLeft);
   for (const cell of mineSpots) layout[cell] = 'mine';
 
   // Step 3: bombs avoid the front row and the already occupied cells.
@@ -101,6 +109,11 @@ export function randomLayout(side: Side, rng: Rng): SideLayout {
   for (const kind of Object.keys(KIND_INFO) as Kind[]) {
     if (kind === 'bomb' || kind === 'mine' || kind === 'flag') continue;
     for (let i = 0; i < KIND_INFO[kind].count; i++) mobileKinds.push(kind);
+  }
+  if (guardKind !== 'mine') {
+    const guardIndex = mobileKinds.indexOf(guardKind);
+    if (guardIndex < 0) throw new Error(`missing HQ guard kind: ${guardKind}`);
+    mobileKinds.splice(guardIndex, 1);
   }
   const free = shuffle(
     cells.filter((cell) => layout[cell] === null),
@@ -213,15 +226,20 @@ export function layoutsToState(
   return state;
 }
 
-/** Generates both armies randomly and returns a ready `GameState` for the chosen ruleset. */
+/**
+ * Generates both armies randomly and returns a ready `GameState` for the chosen
+ * ruleset. `blueHqGuard='officer'` is used by Master AI games: Blue's non-flag
+ * HQ gets a platoon or company; Red (human setup) still uses the default mine.
+ */
 export function randomGameState(
   rng: Rng,
   phase: GameState['phase'] = 'setup',
   ruleset: Ruleset = 'classic',
   revealOnCombat = true,
+  blueHqGuard: HqGuard = 'mine',
 ): GameState {
   const red = randomLayout('red', rng);
-  const blue = randomLayout('blue', rng);
+  const blue = randomLayout('blue', rng, blueHqGuard);
   return layoutsToState(red, blue, phase, ruleset, revealOnCombat);
 }
 
