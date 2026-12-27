@@ -280,6 +280,31 @@ export function trySwapFormationCells(
   return next;
 }
 
+/** Mirror every relative row left-to-right (columns 0↔4, 1↔3). */
+export function flipFormationCells(cells: readonly FormationCell[]): FormationCell[] {
+  const flipped: FormationCell[] = [];
+  for (let r = 0; r < FORMATION_ROWS; r++) {
+    for (let c = 0; c < FORMATION_COLS; c++) {
+      flipped.push(cells[r * FORMATION_COLS + (FORMATION_COLS - 1 - c)] ?? null);
+    }
+  }
+  return flipped;
+}
+
+/**
+ * AI library deployment variation: with 50% probability return a left-right
+ * mirrored copy, otherwise a normal copy. `rng` is the same injected random
+ * source used by AI selection (mulberry32 in the app/tests).
+ */
+export function maybeFlipFormationCells(
+  cells: readonly FormationCell[],
+  rng: () => number,
+): { cells: FormationCell[]; flipped: boolean } {
+  return rng() < 0.5
+    ? { cells: flipFormationCells(cells), flipped: true }
+    : { cells: cells.slice(), flipped: false };
+}
+
 /**
  * AI deployment helper: half the time choose a library example, otherwise
  * return null so the caller uses randomLayout. `masterOnly` filters out

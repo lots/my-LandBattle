@@ -3,11 +3,13 @@ import {
   FORMATION_PRESETS,
   canPlaceFormation,
   formatFormationGrid,
+  flipFormationCells,
   formationCellsFromState,
   formationToLayout,
   isMasterGuidelineFormation,
   layoutToFormation,
   parseFormationGrid,
+  maybeFlipFormationCells,
   pickAILibraryFormation,
   trySwapFormationCells,
 } from './formations';
@@ -143,5 +145,21 @@ describe('formation library parser', () => {
     expect(trySwapFormationCells(cells, 1, 5)).toBeNull();
     expect(trySwapFormationCells(cells, 1, 11)).toBeNull();
     expect(trySwapFormationCells(cells, 1, 1)).toBeNull();
+  });
+
+  it('mirrors formations left-right and uses a 50% AI mirror chance', () => {
+    const cells = FORMATION_PRESETS[0]!.cells;
+    const flipped = flipFormationCells(cells);
+    for (let r = 0; r < 6; r++) {
+      for (let c = 0; c < 5; c++) {
+        expect(flipped[r * 5 + c]).toBe(cells[r * 5 + (4 - c)]);
+      }
+    }
+    expect(parseFormationGrid(formatFormationGrid(flipped)).ok).toBe(true);
+    expect(isMasterGuidelineFormation(flipped)).toBe(true);
+    expect(maybeFlipFormationCells(cells, () => 0.1)).toMatchObject({ flipped: true });
+    const normal = maybeFlipFormationCells(cells, () => 0.6);
+    expect(normal.flipped).toBe(false);
+    expect(normal.cells).toEqual(cells);
   });
 });

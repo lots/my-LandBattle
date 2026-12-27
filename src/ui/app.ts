@@ -98,6 +98,7 @@ import {
   formatFormationGrid,
   formationCellsFromState,
   formationToLayout,
+  maybeFlipFormationCells,
   parseFormationGrid,
   pickAILibraryFormation,
   trySwapFormationCells,
@@ -2501,7 +2502,8 @@ export class App {
         rng,
       );
       if (chosen) {
-        blueLayout = formationToLayout('blue', chosen.cells);
+        const oriented = maybeFlipFormationCells(chosen.cells, rng);
+        blueLayout = formationToLayout('blue', oriented.cells);
       }
     }
     const state = layoutsToState(
