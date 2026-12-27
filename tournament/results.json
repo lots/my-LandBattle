@@ -1,0 +1,224 @@
+{
+  "generatedAt": "2026-12-27T09:07:56.176Z",
+  "ruleset": "classic",
+  "revealOnCombat": false,
+  "format": "double-round-robin",
+  "participants": [
+    {
+      "id": "recruit",
+      "name": "AI-新兵",
+      "nameEn": "Recruit"
+    },
+    {
+      "id": "veteran",
+      "name": "AI-老兵",
+      "nameEn": "Veteran"
+    },
+    {
+      "id": "master",
+      "name": "AI-名将",
+      "nameEn": "Master"
+    }
+  ],
+  "scoring": {
+    "win": 1,
+    "draw": 0.5,
+    "loss": 0
+  },
+  "fixtures": [
+    {
+      "number": 1,
+      "round": 1,
+      "red": "recruit",
+      "blue": "veteran",
+      "seed": 2026122701
+    },
+    {
+      "number": 2,
+      "round": 1,
+      "red": "veteran",
+      "blue": "recruit",
+      "seed": 2026122702
+    },
+    {
+      "number": 3,
+      "round": 2,
+      "red": "veteran",
+      "blue": "master",
+      "seed": 2026122703
+    },
+    {
+      "number": 4,
+      "round": 2,
+      "red": "master",
+      "blue": "veteran",
+      "seed": 2026122704
+    },
+    {
+      "number": 5,
+      "round": 3,
+      "red": "master",
+      "blue": "recruit",
+      "seed": 2026122705
+    },
+    {
+      "number": 6,
+      "round": 3,
+      "red": "recruit",
+      "blue": "master",
+      "seed": 2026122706
+    }
+  ],
+  "results": [
+    {
+      "game": 1,
+      "round": 1,
+      "red": "recruit",
+      "blue": "veteran",
+      "seed": 2026122701,
+      "file": "01-recruit-red-vs-veteran-blue.lzq",
+      "plies": 59,
+      "winner": "recruit",
+      "winnerSide": "red",
+      "reason": "flag",
+      "redLayoutSource": "random",
+      "blueLayoutSource": "preset-mine-guard",
+      "durationMs": 2396,
+      "redPiecesAlive": 13,
+      "bluePiecesAlive": 13
+    },
+    {
+      "game": 2,
+      "round": 1,
+      "red": "veteran",
+      "blue": "recruit",
+      "seed": 2026122702,
+      "file": "02-veteran-red-vs-recruit-blue.lzq",
+      "plies": 95,
+      "winner": "veteran",
+      "winnerSide": "red",
+      "reason": "no-moves",
+      "redLayoutSource": "preset-aggressive",
+      "blueLayoutSource": "preset-balanced",
+      "durationMs": 3192,
+      "redPiecesAlive": 13,
+      "bluePiecesAlive": 4
+    },
+    {
+      "game": 3,
+      "round": 2,
+      "red": "veteran",
+      "blue": "master",
+      "seed": 2026122703,
+      "file": "03-veteran-red-vs-master-blue.lzq",
+      "plies": 195,
+      "winner": "veteran",
+      "winnerSide": "red",
+      "reason": "flag",
+      "redLayoutSource": "random",
+      "blueLayoutSource": "random",
+      "durationMs": 167402,
+      "redPiecesAlive": 11,
+      "bluePiecesAlive": 9
+    },
+    {
+      "game": 4,
+      "round": 2,
+      "red": "master",
+      "blue": "veteran",
+      "seed": 2026122704,
+      "file": "04-master-red-vs-veteran-blue.lzq",
+      "plies": 227,
+      "winner": "master",
+      "winnerSide": "red",
+      "reason": "flag",
+      "redLayoutSource": "random",
+      "blueLayoutSource": "random",
+      "durationMs": 109130,
+      "redPiecesAlive": 10,
+      "bluePiecesAlive": 7
+    },
+    {
+      "game": 5,
+      "round": 3,
+      "red": "master",
+      "blue": "recruit",
+      "seed": 2026122705,
+      "file": "05-master-red-vs-recruit-blue.lzq",
+      "plies": 138,
+      "winner": "recruit",
+      "winnerSide": "blue",
+      "reason": "flag",
+      "redLayoutSource": "random",
+      "blueLayoutSource": "random",
+      "durationMs": 103420,
+      "redPiecesAlive": 10,
+      "bluePiecesAlive": 8
+    },
+    {
+      "game": 6,
+      "round": 3,
+      "red": "recruit",
+      "blue": "master",
+      "seed": 2026122706,
+      "file": "06-recruit-red-vs-master-blue.lzq",
+      "plies": 82,
+      "winner": "master",
+      "winnerSide": "blue",
+      "reason": "flag",
+      "redLayoutSource": "random",
+      "blueLayoutSource": "random",
+      "durationMs": 87868,
+      "redPiecesAlive": 8,
+      "bluePiecesAlive": 16
+    }
+  ],
+  "standings": [
+    {
+      "id": "recruit",
+      "rank": 1,
+      "games": 4,
+      "wins": 2,
+      "draws": 0,
+      "losses": 2,
+      "points": 2,
+      "scoreRate": 0.5,
+      "headToHead": {
+        "recruit": 0,
+        "veteran": 1,
+        "master": 1
+      }
+    },
+    {
+      "id": "veteran",
+      "rank": 1,
+      "games": 4,
+      "wins": 2,
+      "draws": 0,
+      "losses": 2,
+      "points": 2,
+      "scoreRate": 0.5,
+      "headToHead": {
+        "recruit": 1,
+        "veteran": 0,
+        "master": 1
+      }
+    },
+    {
+      "id": "master",
+      "rank": 1,
+      "games": 4,
+      "wins": 2,
+      "draws": 0,
+      "losses": 2,
+      "points": 2,
+      "scoreRate": 0.5,
+      "headToHead": {
+        "recruit": 1,
+        "veteran": 1,
+        "master": 0
+      }
+    }
+  ],
+  "totalDurationMs": 473412
+}
