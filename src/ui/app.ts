@@ -113,9 +113,13 @@ import {
 } from '../engine/record';
 import { mulberry32, randomSeed } from '../engine/rng';
 import {
+  DEFAULT_QUIET_MOVE_LIMIT,
+  MAX_QUIET_MOVE_LIMIT,
+  MIN_QUIET_MOVE_LIMIT,
   MODERN_HEAL_PER_ROUND,
   allLegalMoves,
   applyMove,
+  clampQuietMoveLimit,
   getLegalMoves,
   resign,
 } from '../engine/rules';
@@ -198,6 +202,7 @@ type ReportDetail = 'full' | 'compact' | 'minimal';
 
 const REVEAL_STORAGE_KEY = 'luzhanqi-reveal';
 const REPORT_DETAIL_STORAGE_KEY = 'luzhanqi-report-detail';
+const QUIET_LIMIT_STORAGE_KEY = 'luzhanqi-quiet-limit';
 const FORMATION_STORAGE_KEY = 'luzhanqi-formations';
 const FORMATION_OVERRIDES_STORAGE_KEY = 'luzhanqi-formation-overrides';
 
@@ -216,6 +221,19 @@ function loadReportDetailPreference(): ReportDetail {
   } catch {
     return 'compact';
   }
+}
+
+function loadQuietMoveLimitPreference(): number {
+  try {
+    const saved = localStorage.getItem(QUIET_LIMIT_STORAGE_KEY);
+    if (saved !== null && saved.trim() !== '') {
+      const parsed = Number(saved);
+      if (Number.isFinite(parsed)) return clampQuietMoveLimit(parsed);
+    }
+  } catch {
+    /* storage unavailable: fall through to the default */
+  }
+  return DEFAULT_QUIET_MOVE_LIMIT;
 }
 
 interface UserFormationRecord {
@@ -473,6 +491,12 @@ export class App {
   private pendingRevealOnCombat = loadRevealPreference();
   /** Battle Report verbosity; default compact keeps piece identities out of the log. */
   private reportDetail: ReportDetail = loadReportDetailPreference();
+  /**
+   * Per-side consecutive no-battle move limit; edited on Options and persisted
+   * on this device. New games bake it into `state.quietMoveLimit`; an existing
+   * game keeps the value it started with.
+   */
+  private pendingQuietMoveLimit: number = loadQuietMoveLimitPreference();
   /** User-entered formations (built-in presets are always added separately). */
   private userFormations: UserFormationRecord[] = loadUserFormations();
   /** Local edits to built-in presets, keyed by preset id. */
@@ -832,7 +856,14 @@ export class App {
         const mode = el.dataset.mode === 'ai' ? 'ai' : 'local';
         const visibility: Visibility = el.dataset.visibility === 'open' ? 'open' : 'hidden';
         const difficulty = (el.dataset.difficulty ?? 'veteran') as Difficulty;
-        this.startGame(mode, mode === 'ai' ? 'hidden' : visibility, difficulty, this.pendingRuleset, this.pendingRevealOnCombat);
+        this.startGame(
+          mode,
+          mode === 'ai' ? 'hidden' : visibility,
+          difficulty,
+          this.pendingRuleset,
+          this.pendingRevealOnCombat,
+          this.pendingQuietMoveLimit,
+        );
         break;
       }
       case 'set-ruleset': {
@@ -864,6 +895,21 @@ export class App {
         this.reportDetail = next;
         try {
           localStorage.setItem(REPORT_DETAIL_STORAGE_KEY, next);
+        } catch {
+          /* storage unavailable — keep the in-memory preference */
+        }
+        this.sound.play('click');
+        this.render();
+        break;
+      }
+      case 'adjust-quiet-limit': {
+        const step = Number(el.dataset.step);
+        if (!Number.isFinite(step) || step === 0) break;
+        const next = clampQuietMoveLimit(this.pendingQuietMoveLimit + step);
+        if (next === this.pendingQuietMoveLimit) break;
+        this.pendingQuietMoveLimit = next;
+        try {
+          localStorage.setItem(QUIET_LIMIT_STORAGE_KEY, String(next));
         } catch {
           /* storage unavailable — keep the in-memory preference */
         }
@@ -959,7 +1005,8 @@ export class App {
         this.resignCurrent();
         break;
       case 'rematch': {
-        // Same settings (mode, visibility, difficulty), fresh random setup.
+        // Same mode/visibility/difficulty/ruleset/reveal, fresh random setup.
+        // startGame's default takes the latest Options quiet-move limit.
         const config = this.session;
         this.closeModal();
         if (config) {
@@ -1329,6 +1376,7 @@ export class App {
       'setup',
       s.state.ruleset,
       s.state.revealOnCombat,
+      s.state.quietMoveLimit,
     );
     s.selected = null;
     s.selectedPieceId = null;
@@ -1728,6 +1776,7 @@ export class App {
           guestNick: null,
           ruleset: this.pendingRuleset,
           revealOnCombat: this.pendingRevealOnCombat,
+          quietMoveLimit: this.pendingQuietMoveLimit,
           updatedAt: Date.now(),
         } satisfies GamePresence,
         true,
@@ -1750,6 +1799,8 @@ export class App {
         turn: 'red',
         moveNo: 0,
         idlePlies: 0,
+        quietMoveLimit: this.pendingQuietMoveLimit,
+        quietMoves: { red: 0, blue: 0 },
         lastMove: null,
         winner: null,
         reason: null,
@@ -2262,6 +2313,7 @@ export class App {
       guestNick: o.blueNick || null,
       ruleset: s.state.ruleset,
       revealOnCombat: s.state.revealOnCombat !== false,
+      quietMoveLimit: s.state.quietMoveLimit,
       updatedAt: Date.now(),
     };
     this.presence.set(o.gameId, presence);
@@ -2471,6 +2523,8 @@ export class App {
    * - For AI mode visibility is forced to 'hidden'; difficulty matters only for AI.
    * - `ruleset` (default 'classic') is baked into GameState for the whole game;
    *   setup pieces are created through makePiece so Modern regulars get health100.
+   * - `quietMoveLimit` (default: latest Options preference) is baked into the
+   *   state, so changing Options during this game affects only the next one.
    * - Resets the DOM and scrolls to top (important for mobile phase changes).
    */
   private startGame(
@@ -2479,6 +2533,7 @@ export class App {
     difficulty: Difficulty,
     ruleset: Ruleset = 'classic',
     revealOnCombat = false,
+    quietMoveLimit = this.pendingQuietMoveLimit,
   ): void {
     this.clearReplayTimer();
     this.generation++;
@@ -2512,6 +2567,7 @@ export class App {
       'setup',
       ruleset,
       revealOnCombat,
+      quietMoveLimit,
     );
     const session: Session = {
       mode,
@@ -4226,6 +4282,16 @@ export class App {
         );
       } else if (outcome.state.reason === 'draw') {
         this.appendLog((lang) => LOG_TEXT[lang].draw, 'gold');
+      } else if (outcome.state.reason === 'passivity') {
+        this.appendLog(
+          (lang) =>
+            LOG_TEXT[lang].passivity(
+              sideName(other(attacker.side), lang),
+              sideName(attacker.side, lang),
+              outcome.state.quietMoveLimit ?? DEFAULT_QUIET_MOVE_LIMIT,
+            ),
+          'gold',
+        );
       }
     }
   }
@@ -4653,6 +4719,43 @@ export class App {
   }
 
   /**
+   * Public status for the per-side quiet-move limit. Only shown while a game
+   * with a limit is in progress; counts depend solely on move outcomes
+   * (quiet moves and valid battles), so there is nothing hidden to leak in
+   * online/spectator modes.
+   */
+  private quietStripMarkup(state: GameState): string {
+    const limit = state.quietMoveLimit;
+    if (state.phase !== 'playing' || typeof limit !== 'number' || limit <= 0) return '';
+    const c = this.copy.battle;
+    const counts = state.quietMoves ?? { red: 0, blue: 0 };
+    const warnAt = Math.max(1, limit - 3);
+    const sideBadge = (which: Side): string => {
+      const count = counts[which] ?? 0;
+      const active = state.turn === which;
+      // Both counters matter; flag any side close to its own limit, while the
+      // warning sentence below addresses whoever has to move now.
+      const danger = count >= warnAt;
+      return `<span class="quiet-strip__side quiet-strip__side--${which}${active ? ' is-active' : ''}${danger ? ' is-danger' : ''}"><i aria-hidden="true"></i><span>${sideName(which, this.lang)}</span><b>${count}</b><em>/${limit}</em></span>`;
+    };
+    const activeCount = counts[state.turn] ?? 0;
+    const danger = activeCount >= warnAt;
+    const warning = danger
+      ? `<p class="quiet-strip__warning" role="status">${icon('swords')} ${escapeHtml(c.quietWarning(sideName(state.turn, this.lang), Math.max(1, limit - activeCount)))}</p>`
+      : '';
+    return `
+      <div class="quiet-strip${danger ? ' is-danger' : ''}" title="${escapeHtml(c.quietTooltip(limit))}">
+        <div class="quiet-strip__head">
+          <span>${icon('swords')} ${c.quietLabel}</span>
+          <small>${escapeHtml(c.quietRule(limit))}</small>
+        </div>
+        <div class="quiet-strip__row">${sideBadge('red')}${sideBadge('blue')}</div>
+        ${warning}
+      </div>
+    `;
+  }
+
+  /**
    * Left sidebar during playing: current turn / AI thinking panel, selected
    * piece chip, player cards, resign + restart actions and rotating tip.
    * Markup is fully derivative from session/state; no local state here.
@@ -4766,6 +4869,7 @@ export class App {
         <div class="player-stack__vs">VS<span>${c.moveLabel(state.moveNo)}</span></div>
         ${this.playerCardMarkup('red')}
       </div>
+      ${this.quietStripMarkup(state)}
       ${actionsHtml}
       <section class="panel panel--saying">
         <span class="saying__tag">${icon('swords')} ${c.sayingTag}</span>
@@ -5375,6 +5479,26 @@ export class App {
     `;
   }
 
+  /** Per-side no-combat move limit stepper; edited on the separate Options screen. */
+  private quietPickerMarkup(): string {
+    const o = this.copy.optionsPage;
+    const value = this.pendingQuietMoveLimit;
+    const atMin = value <= MIN_QUIET_MOVE_LIMIT;
+    const atMax = value >= MAX_QUIET_MOVE_LIMIT;
+    return `
+      <div class="quiet-limit">
+        <p class="options-card__label">${o.quietLabel}</p>
+        <div class="quiet-limit__row" role="group" aria-label="${o.quietAria}">
+          <button type="button" class="quiet-limit__btn" data-action="adjust-quiet-limit" data-step="-1" aria-label="${o.quietDecrease}"${atMin ? ' disabled' : ''}><span aria-hidden="true">−</span></button>
+          <div class="quiet-limit__value" role="status" aria-live="polite" aria-label="${o.quietValueAria(value)}"><strong>${value}</strong><span>${o.quietUnit}</span></div>
+          <button type="button" class="quiet-limit__btn" data-action="adjust-quiet-limit" data-step="1" aria-label="${o.quietIncrease}"${atMax ? ' disabled' : ''}><span aria-hidden="true">+</span></button>
+          <span class="quiet-limit__range">${o.quietRange(MIN_QUIET_MOVE_LIMIT, MAX_QUIET_MOVE_LIMIT)}</span>
+        </div>
+        <p class="options-note">${icon('info')} ${o.quietHelp}</p>
+      </div>
+    `;
+  }
+
   /** Separate Options page (not a modal); more settings can be appended to its cards. */
   private optionsMarkup(): string {
     const c = this.copy;
@@ -5399,6 +5523,7 @@ export class App {
         <section class="options-card">
           <h2>${o.gameplayTitle}</h2>
           ${this.revealPickerMarkup()}
+          ${this.quietPickerMarkup()}
           ${live ? `<p class="options-note">${icon('info')} ${o.revealNote}</p>` : ''}
         </section>
         <section class="options-card">
@@ -5660,6 +5785,12 @@ export class App {
     if (state.reason === 'resign') desc = c.resignDesc(sideName(winSide, this.lang));
     if (state.reason === 'no-moves') desc = c.noMovesDesc(sideName(winSide, this.lang));
     if (state.reason === 'draw') desc = c.drawByRuleDesc;
+    if (state.reason === 'passivity') {
+      desc = c.passivityDesc(
+        sideName(winSide, this.lang),
+        state.quietMoveLimit ?? DEFAULT_QUIET_MOVE_LIMIT,
+      );
+    }
     const aliveRed = countAlive(state, 'red');
     const aliveBlue = countAlive(state, 'blue');
     const deadCount = state.dead.length;

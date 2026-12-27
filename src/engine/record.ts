@@ -18,6 +18,7 @@
  *   ;MA[G0H0]RA[3]FB[00]
  *   ...
  *   ;LZQ-RESIGN[A]            (optional Classic extension: resign winner A=red/B=blue)
+ *   ;LZQ-QUIET[20]            (optional extension: per-side quiet-move limit for this game)
  *   ;EA[1]EB[0]
  *   )
  *   --- LZQ-MODERN-SIDECAR v1 ---
@@ -102,6 +103,12 @@ export interface LzqSidecar {
    * reveal was always on, so a missing value means true on replay.
    */
   revealOnCombat?: boolean;
+  /**
+   * Per-side consecutive no-combat move limit for this game. Old sidecars
+ * omitted it (they used the legacy 100-quiet-ply draw); replay without it
+   * therefore leaves `quietMoveLimit` undefined.
+   */
+  quietMoveLimit?: number;
   mode: string;
   authoritative: true;
   createdAt: string;
@@ -285,6 +292,9 @@ export class LzqGameRecorder {
       format: LZQ_SIDECAR_FORMAT,
       ruleset: 'modern',
       revealOnCombat: finalState.revealOnCombat !== false,
+      ...(finalState.quietMoveLimit !== undefined
+        ? { quietMoveLimit: finalState.quietMoveLimit }
+        : {}),
       mode: this.meta.mode,
       authoritative: true,
       createdAt: this.meta.createdAt ?? new Date().toISOString(),
@@ -329,6 +339,11 @@ export class LzqGameRecorder {
       `;AB[${this.blueLayout}]`,
       ...this.moveLines,
     ];
+    if (finalState.quietMoveLimit !== undefined) {
+      // LZQ extension ignored by standard AC2 consumers; newer LZQ replays
+      // read it so the per-side passivity limit is reproduced faithfully.
+      ac2Lines.push(`;LZQ-QUIET[${finalState.quietMoveLimit}]`);
+    }
     if (finalState.phase === 'over' && finalState.winner) {
       const redWon = finalState.winner === 'red';
       ac2Lines.push(`;EA[${redWon ? 1 : 0}]EB[${redWon ? 0 : 1}]`);
@@ -437,6 +452,11 @@ export class Ac2GameRecorder {
       `;AB[${this.blueLayout}]`,
       ...this.moveLines,
     ];
+    if (finalState.quietMoveLimit !== undefined) {
+      // LZQ extension ignored by standard AC2 consumers; newer LZQ replays
+      // read it so the per-side passivity limit is reproduced faithfully.
+      lines.push(`;LZQ-QUIET[${finalState.quietMoveLimit}]`);
+    }
     if (finalState.phase === 'over' && finalState.winner) {
       if (finalState.reason === 'resign') {
         // AC2 has no native resignation outcome; this comment-tag extension is
@@ -498,6 +518,8 @@ function splitAc2AndSidecar(text: string): { ac2: string; sidecar: LzqSidecar | 
     sidecar.format !== LZQ_SIDECAR_FORMAT ||
     sidecar.ruleset !== 'modern' ||
     (sidecar.revealOnCombat !== undefined && typeof sidecar.revealOnCombat !== 'boolean') ||
+    (sidecar.quietMoveLimit !== undefined &&
+      (!Number.isInteger(sidecar.quietMoveLimit) || sidecar.quietMoveLimit <= 0)) ||
     sidecar.authoritative !== true ||
     !Array.isArray(sidecar.events)
   ) {
@@ -611,6 +633,9 @@ function replayModern(ac2: string, sidecar: LzqSidecar): LzqReplay {
     'modern',
     // Legacy sidecars had no option field and were recorded with reveal on.
     sidecar.revealOnCombat !== false,
+    // Legacy sidecars also had no quiet limit: keep the 100-ply draw rule for
+    // them. New sidecars carry the limit so passivity endings replay exactly.
+    sidecar.quietMoveLimit,
   );
   const states: GameState[] = [initial];
   let state = initial;
@@ -696,7 +721,16 @@ function replayModern(ac2: string, sidecar: LzqSidecar): LzqReplay {
 }
 
 function replayClassic(ac2: string): LzqReplay {
-  const initial = layoutsToState(decodeAc2Layout(ac2, 'AA'), decodeAc2Layout(ac2, 'AB'), 'playing', 'classic');
+  const quietMatch = /^;LZQ-QUIET\[(\d+)\]$/m.exec(ac2);
+  const quietMoveLimit = quietMatch ? Number(quietMatch[1]) : undefined;
+  const initial = layoutsToState(
+    decodeAc2Layout(ac2, 'AA'),
+    decodeAc2Layout(ac2, 'AB'),
+    'playing',
+    'classic',
+    true,
+    quietMoveLimit,
+  );
   const states: GameState[] = [initial];
   const events: LzqRecordedEvent[] = [];
   let state = initial;

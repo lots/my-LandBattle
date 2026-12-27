@@ -185,6 +185,63 @@ describe('Modern Rules — randomized combat and health', () => {
     expect(state.cells[defenderCell]!.health).toBe(100);
   });
 
+  it('a damage-only modern clash resets the attacker’s quiet counter but keeps the defender’s', () => {
+    const state = modernState([
+      [attackerCell, 'red', 'commander'],
+      [defenderCell, 'blue', 'army'],
+    ]);
+    state.quietMoveLimit = 3;
+    state.quietMoves = { red: 2, blue: 2 };
+    const out = applyMove(state, findMove(state, attackerCell, defenderCell), {
+      checkNoMoves: false,
+      rng: seqRng([0, 0.5, 0.5]),
+    });
+    // Both pieces survive (attacker 100%, defender 72%) — this is still a battle.
+    expect(out.result).toBe('attackerWins');
+    expect(out.state.dead).toHaveLength(0);
+    expect(out.state.phase).toBe('playing');
+    expect(out.state.quietMoves).toEqual({ red: 0, blue: 2 });
+    expect(out.state.idlePlies).toBe(0);
+  });
+
+  it('a modern battle that damages only the attacker is still valid and resets the attacker’s counter', () => {
+    const state = modernState([
+      [attackerCell, 'red', 'army'],
+      [defenderCell, 'blue', 'commander'],
+    ]);
+    state.quietMoveLimit = 3;
+    state.quietMoves = { red: 2, blue: 2 };
+    // raw [.5, 0, .5] → rolls [.5, 1, .5]: red 45, blue 100 → Blue wins;
+    // red army loses 28 health and survives at 72%.
+    const out = applyMove(state, findMove(state, attackerCell, defenderCell), {
+      checkNoMoves: false,
+      rng: seqRng([0.5, 0, 0.5]),
+    });
+    expect(out.result).toBe('defenderWins');
+    expect(out.modern?.attackerDamage).toBe(28);
+    expect(out.modern?.defenderDamage).toBe(0);
+    expect(out.state.cells[attackerCell]).toMatchObject({ side: 'red', kind: 'army', health: 72 });
+    expect(out.state.quietMoves).toEqual({ red: 0, blue: 2 });
+    expect(out.state.phase).toBe('playing');
+  });
+
+  it('a modern special-piece fight without any health loss does not reset the attacker’s counter', () => {
+    const state = modernState([
+      [attackerCell, 'red', 'bomb'],
+      [defenderCell, 'blue', 'army'],
+      [idx(0, 0), 'blue', 'commander'],
+    ]);
+    state.quietMoveLimit = 3;
+    state.quietMoves = { red: 0, blue: 2 };
+    const out = applyMove(state, findMove(state, attackerCell, defenderCell), { checkNoMoves: false });
+    // Bomb vs army: both die, no health is involved. This is non-combat for
+    // the quiet counter, so Red's count increments and Blue's stays at 2.
+    expect(out.result).toBe('bothDie');
+    expect(out.modern).toBeUndefined();
+    expect(out.state.quietMoves).toEqual({ red: 1, blue: 2 });
+    expect(out.state.phase).toBe('playing');
+  });
+
   it('keeps both ranked combatants and their health hidden when revealOnCombat is false', () => {
     const state = modernState([
       [attackerCell, 'red', 'commander'],

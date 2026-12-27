@@ -38,6 +38,8 @@ export interface GamePresence {
   ruleset: Ruleset;
   /** Host's pre-game combat-reveal choice; absent on older retained presences. */
   revealOnCombat?: boolean;
+  /** Host's per-side quiet-move limit; absent on older retained presences. */
+  quietMoveLimit?: number;
   updatedAt: number;
 }
 

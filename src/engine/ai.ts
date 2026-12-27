@@ -392,6 +392,19 @@ export function evaluateFor(state: GameState, aiSide: Side, master = false): num
       );
   });
   if (master) score += masterGuidelineScore(state, aiSide);
+  // Per-side quiet-move limit: an attack resets only the attacker's count, so
+  // a side close to its limit must not look safe just because the terminal
+  // loss is outside the search horizon. Symmetric pressure term over each
+  // side's preserved count; legacy states without quietMoveLimit are unaffected.
+  const quietLimit = state.quietMoveLimit;
+  if (quietLimit !== undefined && quietLimit > 0) {
+    const own = state.quietMoves?.[aiSide] ?? 0;
+    const foe = state.quietMoves?.[enemy] ?? 0;
+    const cautionFrom = quietLimit - 4;
+    const ownUrgency = Math.max(0, own - cautionFrom);
+    const foeUrgency = Math.max(0, foe - cautionFrom);
+    score += (foeUrgency - ownUrgency) * (master ? 24 : 16);
+  }
   return score;
 }
 

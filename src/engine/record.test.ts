@@ -223,6 +223,51 @@ describe('Classic pure AC2 record', () => {
   });
 });
 
+describe('quiet-move limit records', () => {
+  it('round-trips a Modern passivity loss with the configured limit', () => {
+    const initial = randomGameState(mulberry32(20261225), 'playing', 'modern', true, 'mine', 1);
+    const recorder = new LzqGameRecorder(initial, {
+      red: { name: 'Quiet Red' },
+      blue: { name: 'Patient Blue' },
+      mode: 'ai-vs-ai',
+      createdAt: '2026-12-27T00:00:00.000Z',
+    });
+    const quiet = allLegalMoves(initial, 'red').find((move) => initial.cells[move.to] === null)!;
+    expect(quiet).toBeDefined();
+    const outcome = applyMove(initial, quiet, { rng: mulberry32(1) });
+    expect(outcome.result).toBe('quiet');
+    expect(outcome.state).toMatchObject({ phase: 'over', winner: 'blue', reason: 'passivity' });
+    recorder.add(quiet, outcome);
+
+    const record = recorder.build();
+    expect(record.sidecar.quietMoveLimit).toBe(1);
+    expect(record.ac2).toContain(';LZQ-QUIET[1]');
+    const replay = buildLzqReplay(record.text);
+    expect(replay.states[0]!.quietMoveLimit).toBe(1);
+    expect(replay.result).toMatchObject({ status: 'over', winner: 'blue', reason: 'passivity', plies: 1 });
+    expect(replay.states.at(-1)).toEqual(outcome.state);
+  });
+
+  it('round-trips a Classic passivity loss using the AC2 extension tag', () => {
+    const initial = randomGameState(mulberry32(20261225), 'playing', 'classic', true, 'mine', 1);
+    const recorder = new Ac2GameRecorder(initial, { redName: 'Quiet Red', blueName: 'Patient Blue' });
+    const quiet = allLegalMoves(initial, 'red').find((move) => initial.cells[move.to] === null)!;
+    expect(quiet).toBeDefined();
+    const outcome = applyMove(initial, quiet);
+    expect(outcome.result).toBe('quiet');
+    expect(outcome.state).toMatchObject({ phase: 'over', winner: 'blue', reason: 'passivity' });
+    recorder.add(quiet, outcome);
+
+    const text = recorder.build();
+    expect(text).toContain(';LZQ-QUIET[1]');
+    expect(text).not.toContain(LZQ_SIDECAR_SEPARATOR);
+    const replay = buildLzqReplay(text);
+    expect(replay.states[0]!.quietMoveLimit).toBe(1);
+    expect(replay.result).toMatchObject({ status: 'over', winner: 'blue', reason: 'passivity', plies: 1 });
+    expect(replay.states.at(-1)).toEqual(outcome.state);
+  });
+});
+
 describe('resignation records', () => {
   it('finalizes and replays a Modern record ended by resignation', () => {
     const initial = randomGameState(mulberry32(20261225), 'playing', 'modern');

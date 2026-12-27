@@ -20,7 +20,7 @@ No complete PDFs of the commercially published 四国军棋 books were found tha
 ## Important variant notes
 
 - The AncientChess English booklet is a short classic introduction. Its landmine rule differs from this project: the booklet says a non-Engineer attacking a mine causes both pieces to be removed; this project follows the competition/Chinese-house convention where the non-Engineer attacker dies and the mine survives.
-- The Chinese competition rules use referees, tournament timing and a 31-ply no-contact condition. This app uses its own local rules: optional **Reveal after combat** (default **Do not reveal**), Commander-death flag reveal, 160 battle-free plies for a draw, configurable Battle Report detail (default Compact), and so on. Do not apply one reference blindly to the other.
+- The Chinese competition rules use referees, tournament timing and a 31-ply no-contact condition. This app uses its own local rules: optional **Reveal after combat** (default **Do not reveal**), Commander-death flag reveal, a configurable per-side no-combat move limit (default 20 moves, range 5–50; exceeding it loses by passivity; legacy records without the field use the old 100-ply draw), configurable Battle Report detail (default Compact), and so on. Do not apply one reference blindly to the other.
 - The app's Modern Rules (军种2), including the 30% defender retreat line, >50% camp exit gate, random battle/health mechanics, and corner badges, are project-specific and are documented in the bilingual in-app manual / READMEs, not in the published four-player books.
 
 ## Integrity

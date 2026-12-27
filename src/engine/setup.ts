@@ -190,6 +190,9 @@ export function makePiece(
  *   map (modern stores every camp occupant there, cells[camp] stay null).
  * - `revealOnCombat` defaults to true for legacy test/record callers. New
  *   UI games pass the selected pre-game option (default false = do not reveal).
+ * - `quietMoveLimit` activates the per-side consecutive non-battle loss rule
+ *   and starts both counters at zero. Omit it for legacy states (old records,
+ *   most tests) that keep the 100-quiet-ply draw rule.
  */
 export function layoutsToState(
   red: SideLayout | null,
@@ -197,6 +200,7 @@ export function layoutsToState(
   phase: GameState['phase'] = 'setup',
   ruleset: Ruleset = 'classic',
   revealOnCombat = true,
+  quietMoveLimit?: number,
 ): GameState {
   const cells: (Piece | null)[] = new Array(CELL_COUNT).fill(null);
   const fill = (side: Side, layout: SideLayout | null): void => {
@@ -219,6 +223,9 @@ export function layoutsToState(
     reason: null,
     moveNo: 0,
     idlePlies: 0,
+    ...(quietMoveLimit !== undefined
+      ? { quietMoveLimit, quietMoves: { red: 0, blue: 0 } }
+      : {}),
     lastMove: null,
     dead: [],
   };
@@ -237,10 +244,11 @@ export function randomGameState(
   ruleset: Ruleset = 'classic',
   revealOnCombat = true,
   blueHqGuard: HqGuard = 'mine',
+  quietMoveLimit?: number,
 ): GameState {
   const red = randomLayout('red', rng);
   const blue = randomLayout('blue', rng, blueHqGuard);
-  return layoutsToState(red, blue, phase, ruleset, revealOnCombat);
+  return layoutsToState(red, blue, phase, ruleset, revealOnCombat, quietMoveLimit);
 }
 
 /**

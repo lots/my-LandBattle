@@ -52,8 +52,8 @@
  *     8. Healing: after every FULL ROUND (after Blue's move, since Red always
  *        starts), every ranked piece in any camp regains +5 health, capped at
  *        100. Pieces healed include those that arrived during that round.
- *        Special pieces have no health. Healing happens before the draw /
- *        no-moves checks so a piece at 50% can become able to move.
+ *        Special pieces have no health. Healing happens before the quiet-limit /
+ *        draw / no-moves checks so a piece at 50% can become able to move.
  *
  * Turn-flow contract (both rule sets):
  *   setup --(UI calls confirmSetup)--> playing --(applyMove/resign)--> over
@@ -69,7 +69,15 @@
  * - Engineers BFS the whole railway network and may turn freely;
  * - any piece that has ever moved/been deployed is flagged `hasMoved` forever;
  * - any battle exposes both participants; a fallen commander exposes its flag;
- * - 160 consecutive quiet plies draw; a side with no legal move loses.
+ * - Quiet-move rule: modern games normally set `state.quietMoveLimit`
+ *   (default 20). Each side counts its own consecutive non-battle moves; when
+ *   a side initiates an attack, only that attacker's counter resets (the
+ *   defender's is untouched). In Modern Rules a battle is valid for this
+ *   counter only if it removes health from either participant; special-piece
+ *   fights without health loss count as non-combat for the attacker. The side
+ *   whose own counter reaches the limit
+ *   loses (`reason: 'passivity'`). Legacy states without the field keep the
+ *   old 100-quiet-ply draw rule. A side with no legal move also loses.
  */
 import {
   ADJ,
@@ -103,8 +111,24 @@ import type {
 } from './types';
 import { other } from './types';
 
-/** After this many quiet plies (Classic or Modern) the game is a draw. */
-export const MAX_IDLE_PLIES = 160;
+/**
+ * Legacy fallback: after this many quiet plies (Classic or Modern) the game is
+ * a draw. Only used when `state.quietMoveLimit` is absent; all new UI games
+ * set a per-side quiet-move limit and never reach this draw.
+ */
+export const MAX_IDLE_PLIES = 100;
+
+/** Default per-side consecutive no-combat move limit for new games. */
+export const DEFAULT_QUIET_MOVE_LIMIT = 20;
+/** Inclusive configurable range shown on the Options screen. */
+export const MIN_QUIET_MOVE_LIMIT = 5;
+export const MAX_QUIET_MOVE_LIMIT = 50;
+
+/** Clamp any numeric preference to an integer within the configurable range. */
+export function clampQuietMoveLimit(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_QUIET_MOVE_LIMIT;
+  return Math.min(MAX_QUIET_MOVE_LIMIT, Math.max(MIN_QUIET_MOVE_LIMIT, Math.round(value)));
+}
 
 /** Modern Rules: health regained per full round while stacked in an own camp. */
 export const MODERN_HEAL_PER_ROUND = 5;
@@ -615,7 +639,11 @@ export interface ApplyOptions {
  * End-of-game checks run in this order:
  *   1. flag captured → `winner` = moving side, `reason` = 'flag';
  *   2. (Modern) heal camp pieces after Blue's move completes a full round;
- *   3. 160 quiet plies → draw (`winner = null`, `reason = 'draw'`);
+ *   3. active per-side quiet limit: if the mover's own counter reached the
+ *      limit → mover loses, `reason` = 'passivity';
+ *      (Modern: only attacks that removed health from either side reset the
+ *      attacker's counter; non-damaging special fights count as quiet)
+ *      (legacy states without `quietMoveLimit`: 100 quiet plies → draw)
  *   4. next side has no legal move → mover wins, `reason` = 'no-moves'
  *      (unless `checkNoMoves` is false, as in AI simulations).
  */
@@ -816,9 +844,53 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
   }
 
   const turn = other(attacker.side);
-  // Any capture resets the draw counter, including mutual destruction or flag
-  // capture. Quiet moves advance it.
-  const idlePlies = capturedAny ? 0 : state.idlePlies + 1;
+  const quietLimit =
+    typeof state.quietMoveLimit === 'number' && state.quietMoveLimit > 0
+      ? state.quietMoveLimit
+      : null;
+  // "Battle" means any attack resolution, including mutual destruction.
+  const battleOccurred = result !== 'quiet';
+  // Modern quiet-move rule: an attack is valid combat only if it actually
+  // removed health from at least one participant (the attacker may be the one
+  // damaged). Special-piece fights (bomb/mine/flag) have no health and are
+  // therefore not valid combat for this counter; Classic has no health system,
+  // so every battle counts there.
+  const healthLost =
+    modern !== undefined && (modern.attackerDamage > 0 || modern.defenderDamage > 0);
+  const validCombat = isModern ? healthLost : battleOccurred;
+  // Legacy states keep the battle-reset 100-ply draw counter; new games
+  // use the per-side quiet counters below.
+  const idlePlies =
+    quietLimit === null
+      ? capturedAny
+        ? 0
+        : state.idlePlies + 1
+      : battleOccurred
+        ? 0
+        : state.idlePlies + 1;
+  let quietMoves: Record<Side, number> | undefined;
+  if (quietLimit !== null) {
+    const priorQuiet = {
+      red: state.quietMoves?.red ?? 0,
+      blue: state.quietMoves?.blue ?? 0,
+    };
+    // Only the side that started a valid battle resets its own counter. A
+    // defender (even one that wins or retreats, or dealt/took damage) keeps
+    // its consecutive quiet-move count. An invalid non-damaging Modern attack
+    // is treated as a non-combat move for the attacker and increments its
+    // counter instead.
+    quietMoves = validCombat
+      ? {
+          red: attacker.side === 'red' ? 0 : priorQuiet.red,
+          blue: attacker.side === 'blue' ? 0 : priorQuiet.blue,
+        }
+      : {
+          red: priorQuiet.red + (attacker.side === 'red' ? 1 : 0),
+          blue: priorQuiet.blue + (attacker.side === 'blue' ? 1 : 0),
+        };
+  } else {
+    quietMoves = state.quietMoves;
+  }
   let next: GameState = {
     ...state,
     cells,
@@ -826,6 +898,7 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
     turn,
     moveNo: state.moveNo + 1,
     idlePlies,
+    ...(quietMoves !== undefined ? { quietMoves } : {}),
     lastMove: move,
     phase: over ? 'over' : 'playing',
     winner,
@@ -835,7 +908,8 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
 
   // Modern camp healing happens at the end of each full round. Since red always
   // starts, a full round is completed exactly when Blue is the mover. Healing
-  // runs before draw/no-move checks so newly >50% camp pieces count as mobile.
+  // runs before the quiet-limit / no-move checks so newly >50% camp pieces
+  // count as mobile.
   let healed: CampHealReport[] | undefined;
   if (isModern) {
     healed = [];
@@ -844,7 +918,18 @@ export function applyMove(state: GameState, move: Move, options?: ApplyOptions):
     }
   }
 
-  if (!over && idlePlies >= MAX_IDLE_PLIES) {
+  if (
+    !over &&
+    quietLimit !== null &&
+    quietMoves !== undefined &&
+    quietMoves[attacker.side] >= quietLimit
+  ) {
+    // The mover completed another non-battle move while already at the limit
+    // minus one. Only the mover's own counter is checked; the opponent wins by
+    // passivity and no draw is possible.
+    next = { ...next, phase: 'over', winner: other(attacker.side), reason: 'passivity' };
+  } else if (!over && quietLimit === null && idlePlies >= MAX_IDLE_PLIES) {
+    // Legacy states/records without a per-side quiet limit keep the old draw.
     next = { ...next, phase: 'over', winner: null, reason: 'draw' };
   }
 

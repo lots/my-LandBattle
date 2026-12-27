@@ -24,9 +24,13 @@ import { mulberry32 } from './rng';
 import {
   applyMove,
   allLegalMoves,
+  clampQuietMoveLimit,
+  DEFAULT_QUIET_MOVE_LIMIT,
   getLegalMoves,
   hasAnyLegalMove,
+  MAX_QUIET_MOVE_LIMIT,
   MAX_IDLE_PLIES,
+  MIN_QUIET_MOVE_LIMIT,
   resign,
   resolveCombat,
 } from './rules';
@@ -504,6 +508,92 @@ describe('applying moves', () => {
     expect(out.state.reason).toBe('draw');
   });
 
+  it('passivity: a side that reaches its own quiet-move limit loses immediately', () => {
+    const state = makeState([
+      [idx(10, 0), 'red', 'commander'],
+      [idx(0, 4), 'blue', 'commander'],
+    ]);
+    state.quietMoveLimit = 3;
+    state.quietMoves = { red: 2, blue: 1 };
+    const out = applyMove(state, getLegalMoves(state, idx(10, 0)).find((m) => m.to === idx(10, 1))!);
+    expect(out.result).toBe('quiet');
+    expect(out.state.quietMoveLimit).toBe(3);
+    expect(out.state.quietMoves).toEqual({ red: 3, blue: 1 });
+    expect(out.state.phase).toBe('over');
+    expect(out.state.winner).toBe('blue');
+    expect(out.state.reason).toBe('passivity');
+  });
+
+  it('passivity: counters belong to each side and the limit is configurable', () => {
+    const state = makeState([
+      [idx(10, 0), 'red', 'commander'],
+      [idx(0, 4), 'blue', 'commander'],
+    ]);
+    state.quietMoveLimit = 4;
+    state.quietMoves = { red: 0, blue: 3 };
+    const redOut = applyMove(state, getLegalMoves(state, idx(10, 0)).find((m) => m.to === idx(10, 1))!);
+    expect(redOut.state.phase).toBe('playing');
+    expect(redOut.state.quietMoves).toEqual({ red: 1, blue: 3 });
+
+    const blueMove = allLegalMoves(redOut.state, 'blue').find((m) => redOut.state.cells[m.to] === null)!;
+    expect(blueMove).toBeDefined();
+    const blueOut = applyMove(redOut.state, blueMove);
+    expect(blueOut.result).toBe('quiet');
+    expect(blueOut.state.quietMoves).toEqual({ red: 1, blue: 4 });
+    expect(blueOut.state.winner).toBe('red');
+    expect(blueOut.state.reason).toBe('passivity');
+  });
+
+  it('passivity: an attacker resets only its own quiet counter, not the defender’s', () => {
+    const state = makeState([
+      [idx(9, 0), 'red', 'commander'],
+      [idx(8, 0), 'blue', 'platoon'],
+      [idx(0, 0), 'blue', 'commander'],
+    ]);
+    state.quietMoveLimit = 3;
+    state.quietMoves = { red: 2, blue: 2 };
+    const out = applyMove(state, getLegalMoves(state, idx(9, 0)).find((m) => m.to === idx(8, 0))!);
+    expect(out.result).toBe('attackerWins');
+    expect(out.state.quietMoves).toEqual({ red: 0, blue: 2 });
+    expect(out.state.phase).toBe('playing');
+    expect(out.state.reason).toBeNull();
+
+    // The defender's preserved count still defeats Blue on its next quiet move.
+    const blueQuiet = allLegalMoves(out.state, 'blue').find((m) => out.state.cells[m.to] === null)!;
+    expect(blueQuiet).toBeDefined();
+    const blueLoses = applyMove(out.state, blueQuiet);
+    expect(blueLoses.result).toBe('quiet');
+    expect(blueLoses.state.quietMoves).toEqual({ red: 0, blue: 3 });
+    expect(blueLoses.state.winner).toBe('red');
+    expect(blueLoses.state.reason).toBe('passivity');
+  });
+
+  it('passivity helpers: default/range constants and preference clamping', () => {
+    expect(DEFAULT_QUIET_MOVE_LIMIT).toBe(20);
+    expect(MIN_QUIET_MOVE_LIMIT).toBe(5);
+    expect(MAX_QUIET_MOVE_LIMIT).toBe(50);
+    expect(MAX_IDLE_PLIES).toBe(100);
+    expect(clampQuietMoveLimit(Number.NaN)).toBe(DEFAULT_QUIET_MOVE_LIMIT);
+    expect(clampQuietMoveLimit(1)).toBe(MIN_QUIET_MOVE_LIMIT);
+    expect(clampQuietMoveLimit(999)).toBe(MAX_QUIET_MOVE_LIMIT);
+    expect(clampQuietMoveLimit(20.6)).toBe(21);
+  });
+
+  it('passivity: an attacker resets its own counter even when the attack loses', () => {
+    const state = makeState([
+      [idx(9, 0), 'red', 'platoon'],
+      [idx(8, 0), 'blue', 'commander'],
+      [idx(0, 0), 'blue', 'platoon'],
+    ]);
+    state.quietMoveLimit = 3;
+    state.quietMoves = { red: 2, blue: 2 };
+    const out = applyMove(state, getLegalMoves(state, idx(9, 0)).find((m) => m.to === idx(8, 0))!);
+    expect(out.result).toBe('defenderWins');
+    expect(out.state.quietMoves).toEqual({ red: 0, blue: 2 });
+    expect(out.state.phase).toBe('playing');
+    expect(out.state.reason).toBeNull();
+  });
+
   it('supports resignation', () => {
     const state = makeState([[idx(10, 0), 'red', 'commander']]);
     const out = resign(state, 'red');
@@ -545,5 +635,16 @@ describe('playing state helpers', () => {
     );
     expect(state.cells).toHaveLength(60);
     expect(new Set(allLegalMoves(state, 'blue').map((m) => m.to)).size).toBeGreaterThan(0);
+  });
+
+  it('initialises quiet counters and the limit only when a limit is supplied', () => {
+    const red = randomLayout('red', mulberry32(2));
+    const blue = randomLayout('blue', mulberry32(3));
+    const withLimit = layoutsToState(red, blue, 'playing', 'classic', true, 15);
+    expect(withLimit.quietMoveLimit).toBe(15);
+    expect(withLimit.quietMoves).toEqual({ red: 0, blue: 0 });
+    const legacy = layoutsToState(red, blue, 'playing', 'classic');
+    expect(legacy.quietMoveLimit).toBeUndefined();
+    expect(legacy.quietMoves).toBeUndefined();
   });
 });

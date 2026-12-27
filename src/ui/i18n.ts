@@ -309,6 +309,12 @@ const zh = {
     abilityTitle: (level: number, ability: number, health: number) =>
       `等级 ${level} · 能力 ${ability} · 当前生命 ${health}%`,
     moveLabel: (n: number) => `第 ${n} 手`,
+    quietLabel: '无战斗计数',
+    quietRule: (n: number) => `连续 ${n} 步判负`,
+    quietTooltip: (n: number) =>
+      `同一方连续走 ${n} 步而未发生任何战斗，该方立即判负。有效战斗只清零发起方自己的计数，防守方计数不变；现代规则下，攻击须使任一方生命值减少才算有效战斗，否则按无战斗处理。`,
+    quietWarning: (side: string, remaining: number) =>
+      `警告：${side}已接近上限，再走 ${remaining} 步没有有效战斗将判负，必须交战！`,
     resign: '认输',
     redeploy: '重新布阵',
     sayingTag: '军争箴言',
@@ -389,10 +395,10 @@ const zh = {
   optionsPage: {
     eyebrow: '对局偏好',
     title: '选项',
-    subtitle: '调整对局与战报的呈现方式。设置保存在本机，并用于接下来的对局。',
+    subtitle: '调整对局规则选项与战报的呈现方式。设置保存在本机，并用于接下来的对局。',
     back: '返回',
     gameplayTitle: '对局',
-    revealNote: '当前对局已开始，交战亮子设置在本局固定；修改将在下一局生效。',
+    revealNote: '当前对局已开始：交战亮子与无战斗步数上限在本局固定；修改将在下一局生效。',
     reportTitle: '战场纪要',
     reportLabel: '战报详细程度',
     reportHelp: '控制战报显示多少信息；修改后仅对之后新增的条目生效。',
@@ -406,6 +412,15 @@ const zh = {
     reportMinimal: '极简',
     reportMinimalKicker: 'MINIMAL',
     reportMinimalHint: '省略普通走子与普通交战条目，只保留关键系统消息。',
+    quietLabel: '无战斗步数上限',
+    quietAria: '调整无战斗步数上限',
+    quietUnit: '步',
+    quietDecrease: '减少一步无战斗步数上限',
+    quietIncrease: '增加一步无战斗步数上限',
+    quietValueAria: (n: number) => `无战斗步数上限：${n} 步`,
+    quietRange: (min: number, max: number) => `可调 ${min}–${max} · 默认 20`,
+    quietHelp:
+      '同一方连续走满该步数仍未发生任何战斗，该方立即判负。有效战斗只清零发起方自己的计数，防守方计数不变。现代规则下，攻击须使任一方生命值减少才算有效战斗，无生命损失的攻击按无战斗处理；上限在本局开始时固定。',
     more: '更多选项将陆续加入。',
     busy: '请等待当前落子完成。',
   },
@@ -516,7 +531,7 @@ const zh = {
       '红方先行，双方轮流各走一步。认输即判负。',
       '<strong>夺旗</strong>：夺取对方军旗立即获胜。',
       '<strong>困毙</strong>：轮到一方时若没有任何合法步，则该方判负。',
-      '<strong>和棋</strong>：连续 160 个半回合（双方各 80 步）没有发生战斗，判为和棋。',
+      '<strong>无战斗步数上限</strong>：可在选项页的「对局」卡片中设置（默认 20 步，范围 5–50 步，本局开始时固定）。同一方连续走满该步数仍未发生任何战斗，该方立即判负。双方分别计数：有效战斗只清零发起方自己的计数，防守方计数不变。现代规则下，攻击须使任一方生命值减少才算有效战斗；未造成生命损失的攻击按无战斗处理，攻击方计数增加。',
     ],
     section05Left: [
       '<strong>适用与不变项</strong>：选择「现代规则」时启用。布阵、走法、工兵铁路拐弯与排雷、炸弹/地雷/军旗的特殊规则、司令阵亡亮旗、交战亮子选项、夺旗与困毙等均与经典相同。',
@@ -528,14 +543,14 @@ const zh = {
       '<strong>防守方结算</strong>：生命≤0%阵亡，胜方进入其格（攻方胜时）；生命1–29%时自动退往最近的己方半场行营，攻方进占退出的战斗格；生命≥30%时留在原地，攻方也留在原位。',
       '<strong>攻击方结算</strong>：攻击方落败只扣生命，不撤退；即使低于50%仍可继续移动与攻击（战斗值按当前生命计算），生命≤0%才阵亡。胜方在防守方阵亡或退守行营时进占其位置；平局时按上面的特殊约定处理。',
       '<strong>行营（现代）</strong>：只有己方半场的5个行营可以进入。<strong>玩家主动走子进入行营时，该行营必须为空</strong>；只有防守方生命降到1–29%触发的<strong>自动退守</strong>可以进入已有己方棋子的行营，因此行营内可以叠放多枚己方棋子。营中棋子不能被攻击、不参加战斗。常规棋子生命值高于50%才能离开行营或从行营发动攻击；恰好50%或更低时只能留营疗伤。炸弹等特殊棋子按原规则可正常行动。',
-      '<strong>疗伤</strong>：每完成一个完整回合（红方、蓝方各行动一次，即蓝方走完后），所有停在行营中的常规棋子恢复5%生命，上限100%，在无子可动/和棋判定前结算。行营中的棋子每被点击一次可循环切换同营其他可出战棋子。',
+      '<strong>疗伤</strong>：每完成一个完整回合（红方、蓝方各行动一次，即蓝方走完后），所有停在行营中的常规棋子恢复5%生命，上限100%，在无战斗步数上限/困毙判定前结算。行营中的棋子每被点击一次可循环切换同营其他可出战棋子。',
     ],
     insigniaTitle:
       '<strong>棋子徽章与符号对照</strong> — 所有明子使用军种徽章皮肤：中文模式的大标签为棋名（司令…军旗），English 模式为参考代码（FM、GEN、MG、BG、COL、MAJ、CPT、LT、ENG、B、M、FLG）；下方符号徽记为 <b>9</b> 司令（最强）… <b>1</b> 工兵（最弱）· <b>B</b> 炸弹 · <b>M</b> 地雷 · <b>F</b> 军旗。',
     insigniaAria: '棋子徽章与符号对照',
     legendSummary: '棋子图鉴',
     legendSub: '12 种棋子，每方 25 枚',
-    note: '各地军棋细则略有差异，本作采用常见网络军棋规则。人机对战中，AI 依据已公开信息进行概率推演，不会读取隐藏棋子的真实身份；名将模式还会运用师长/旅长前锋、炸弹优先追高阶目标、优先夺旗、抢占受威胁的己方行营堵截对手等作战原则。',
+    note: '各地军棋细则略有差异，本作采用常见网络军棋规则。人机对战中，AI 依据已公开信息进行概率推演，不会读取隐藏棋子的真实身份，并会按双方的无战斗步数上限调整求战紧迫性；名将模式还会运用师长/旅长前锋、炸弹优先追高阶目标、优先夺旗、抢占受威胁的己方行营堵截对手等作战原则。',
     closeButton: '读完手册 · 奔赴沙场',
   },
   gameover: {
@@ -552,7 +567,9 @@ const zh = {
     localVictoryDesc: (side: string) => `${side}棋高一着，成功夺取对方军旗。`,
     resignDesc: (side: string) => `${side}获胜 · 对方认输`,
     noMovesDesc: (side: string) => `${side}获胜 · 对方无子可动`,
-    drawByRuleDesc: '双方 160 个半回合无吃子，依规则判和。',
+    passivityDesc: (side: string, limit: number) =>
+      `${side}获胜 · 对方连续 ${limit} 步未发生战斗`,
+    drawByRuleDesc: '双方连续 100 个半回合未发生战斗，依旧规则判和。',
     labelYouRed: '我方 · 红方',
     labelRed: '红方',
     labelEnemyBlue: '敌方 · 蓝方',
@@ -778,6 +795,12 @@ const en: UiCopy = {
     abilityTitle: (level: number, ability: number, health: number) =>
       `Level ${level} · Ability ${ability} · Health ${health}%`,
     moveLabel: (n: number) => `Move ${n}`,
+    quietLabel: 'No-combat count',
+    quietRule: (n: number) => `${n} in a row loses`,
+    quietTooltip: (n: number) =>
+      `A side that makes ${n} consecutive moves without any battle loses immediately. A valid battle resets only the initiator's own counter; the defender's count is unchanged. In Modern Rules a battle is valid only if it reduces either participant's health; otherwise the attack counts as a non-combat move.`,
+    quietWarning: (side: string, remaining: number) =>
+      `Warning: ${side} — ${remaining} more quiet move${remaining === 1 ? '' : 's'} without a valid battle and the game is lost. Engage!`,
     resign: 'Resign',
     redeploy: 'Redeploy',
     sayingTag: 'Battle maxim',
@@ -859,10 +882,10 @@ const en: UiCopy = {
   optionsPage: {
     eyebrow: 'GAME PREFERENCES',
     title: 'Options',
-    subtitle: 'Adjust how games and the Battle Report are presented. Settings are saved on this device and used for upcoming games.',
+    subtitle: 'Adjust gameplay options and how the Battle Report is presented. Settings are saved on this device and used for upcoming games.',
     back: 'Back',
     gameplayTitle: 'Gameplay',
-    revealNote: 'A game is in progress: its Reveal after combat setting is fixed. Changes apply to the next game.',
+    revealNote: 'A game is in progress: its Reveal after combat and no-combat move limit are fixed. Changes apply to the next game.',
     reportTitle: 'Battle Report',
     reportLabel: 'Report detail',
     reportHelp: 'Controls how much the battle report shows. Changes apply to new entries only.',
@@ -876,6 +899,15 @@ const en: UiCopy = {
     reportMinimal: 'Minimal',
     reportMinimalKicker: 'MINIMAL',
     reportMinimalHint: 'Omits ordinary moves and routine clashes; keeps only key system events.',
+    quietLabel: 'No-combat move limit',
+    quietAria: 'Adjust the no-combat move limit',
+    quietUnit: 'moves',
+    quietDecrease: 'Decrease the no-combat move limit by one',
+    quietIncrease: 'Increase the no-combat move limit by one',
+    quietValueAria: (n: number) => `No-combat move limit: ${n} moves`,
+    quietRange: (min: number, max: number) => `Range ${min}–${max} · default 20`,
+    quietHelp:
+      'When one side makes this many consecutive moves without any battle, that side loses immediately. A valid battle resets only the initiator\'s own counter; the defender keeps its count. In Modern Rules an attack is valid only if it reduces either participant\'s health; an attack without health loss counts as a non-combat move. The limit is fixed when the game starts.',
     more: 'More options will be added here.',
     busy: 'Wait for the current move to finish.',
   },
@@ -987,7 +1019,7 @@ const en: UiCopy = {
       'Red moves first; players alternate one move each. Resigning loses the game.',
       '<strong>Flag capture</strong>: capture the enemy flag to win immediately.',
       '<strong>No legal moves</strong>: if the side to move has no legal move, that side loses.',
-      '<strong>Draw</strong>: 160 consecutive plies (80 moves per side) without a battle end in a draw.',
+      '<strong>No-combat move limit</strong>: set it in the Gameplay card on the Options page (default 20 moves, range 5–50, fixed when the game starts). A side that reaches its own limit by making consecutive moves without any battle loses immediately. Counters are separate: only a valid battle resets the initiator’s own counter; the defender’s counter is unchanged. In Modern Rules a battle is valid only when it reduces either participant’s health; an attack with no health loss counts as a non-combat move for the attacker.',
     ],
     section05Left: [
       '<strong>Scope & unchanged rules</strong>: applies when Modern Rules is selected. Deployment, movement, Engineer rail turns and mine clearing, Bomb/Landmine/Flag special rules, Field Marshal-death flag reveal, the Combat reveal setting, flag capture, no-moves loss and the rest match Classic Rules except as noted here.',
@@ -999,14 +1031,14 @@ const en: UiCopy = {
       '<strong>Defender resolution</strong>: at ≤0% health the defender dies and the winning attacker enters its cell. At 1–29% it retreats automatically to its nearest own-half camp and the winning attacker advances into the vacated cell. At ≥30% it stays in place and so does the attacker.',
       '<strong>Attacker resolution</strong>: a losing attacker loses health but never retreats; even below 50% it can keep moving or attacking (battle power uses current health). It dies only at ≤0% health. A winning attacker advances when the defender dies or retreats to a camp; the rare exact-tie case follows the tie convention above.',
       "<strong>Camps (Modern)</strong>: only your own half's 5 camps may be entered. <strong>A voluntary road move may enter an own camp only while it is empty</strong>; only an automatic retreat caused by a defender ending at <strong>1–29%</strong> health may enter an occupied own camp, which is why camps may hold multiple friendly pieces. Pieces in camps cannot be attacked or fight. A ranked piece needs health above 50% to leave a camp or attack from it; at exactly 50% or below it can only stay and heal. Special pieces such as Bombs keep their normal movement and are not health-gated.",
-      "<strong>Healing</strong>: after each full round (Red and Blue have each moved, i.e. after Blue's move), every ranked piece in a camp regains 5% health, capped at 100%, applied before the draw/no-move checks. Clicking a camp cycles through the pieces in that stack that can act.",
+      "<strong>Healing</strong>: after each full round (Red and Blue have each moved, i.e. after Blue's move), every ranked piece in a camp regains 5% health, capped at 100%, applied before the no-combat-limit / no-move checks. Clicking a camp cycles through the pieces in that stack that can act.",
     ],
     insigniaTitle:
       '<strong>Piece badge &amp; symbol key</strong> — every face-up piece uses the insignia skin: the large label is the Chinese name in 中文 mode or the reference code in English (FM, GEN, MG, BG, COL, MAJ, CPT, LT, ENG, B, M, FLG); the symbol chip below is <b>9</b> Field Marshal (strongest) … <b>1</b> Engineer (weakest) · <b>B</b> Bomb · <b>M</b> Landmine · <b>F</b> Flag.',
     insigniaAria: 'Piece badge and symbol key',
     legendSummary: 'Piece guide',
     legendSub: '12 kinds · 25 pieces per side',
-    note: 'Regional Luzhanqi rules vary; this game follows common online rules. In AI games, the AI reasons probabilistically from public information and never reads hidden piece identities; Master mode also applies principles such as a Major General/Brigadier General vanguard, Bomb target priorities, flag focus and occupying a threatened own camp before the opponent can enter it.',
+    note: 'Regional Luzhanqi rules vary; this game follows common online rules. In AI games, the AI reasons probabilistically from public information and never reads hidden piece identities; it also adjusts combat urgency from each side\'s no-combat move limit. Master mode additionally applies principles such as a Major General/Brigadier General vanguard, Bomb target priorities, flag focus and occupying a threatened own camp before the opponent can enter it.',
     closeButton: 'Done · To the battlefield',
   },
   gameover: {
@@ -1023,7 +1055,9 @@ const en: UiCopy = {
     localVictoryDesc: (side: string) => `${side} outplayed the opponent and captured the flag.`,
     resignDesc: (side: string) => `${side} wins · Opponent resigned`,
     noMovesDesc: (side: string) => `${side} wins · Opponent has no legal move`,
-    drawByRuleDesc: '160 plies without a battle — a draw by rule.',
+    passivityDesc: (side: string, limit: number) =>
+      `${side} wins · Opponent made ${limit} consecutive moves without a battle`,
+    drawByRuleDesc: '100 consecutive plies without a battle — a legacy draw by rule.',
     labelYouRed: 'You · Red',
     labelRed: 'Red',
     labelEnemyBlue: 'Opponent · Blue',
@@ -1088,6 +1122,8 @@ export const LOG_TEXT = {
     commanderLost: (side: string) => `${side} 司令阵亡，军旗位置暴露`,
     heal: (count: number, amount: number) => `行营休整 · ${count} 枚棋子恢复 ${amount}% 生命`,
     noMoves: (losingSide: string, winner: string) => `${losingSide}无子可动，${winner}获胜`,
+    passivity: (winner: string, loser: string, limit: number) =>
+      `${loser}连续 ${limit} 步未发生战斗，${winner}获胜`,
     draw: '久战无获，双方和棋',
   },
   en: {
@@ -1136,6 +1172,8 @@ export const LOG_TEXT = {
       `Camp rest · ${count} piece${count === 1 ? '' : 's'} regained ${amount}% health`,
     noMoves: (losingSide: string, winner: string) =>
       `${losingSide} has no legal move — ${winner} wins`,
+    passivity: (winner: string, loser: string, limit: number) =>
+      `${loser} made ${limit} consecutive moves without a battle — ${winner} wins`,
     draw: 'Long battle, no winner — the game is a draw',
   },
 } as const;

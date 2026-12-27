@@ -81,8 +81,12 @@ export interface Piece {
  */
 export type Phase = 'setup' | 'playing' | 'over';
 
-/** Why the game ended. `draw` has `winner === null`. */
-export type WinReason = 'flag' | 'no-moves' | 'resign' | 'draw';
+/**
+ * Why the game ended. `draw` has `winner === null`; every other reason names
+ * the winning side. `passivity` is the per-side quiet-move limit (a side that
+ * reaches the configured limit without a battle loses).
+ */
+export type WinReason = 'flag' | 'no-moves' | 'resign' | 'draw' | 'passivity';
 
 /**
  * A legal move as produced by `rules.ts`.
@@ -199,8 +203,25 @@ export interface GameState {
   reason: WinReason | null;
   /** Number of completed plies. */
   moveNo: number;
-  /** Plies since the last capture; used for the draw rule. */
+  /** Plies since the last battle; legacy 100-ply draw fallback and display. */
   idlePlies: number;
+  /**
+   * Per-side consecutive non-combat moves. A quiet move increments the mover's
+   * own count; when a side initiates a battle, only that attacker's count
+   * resets — the defender's count is unchanged. In Modern Rules only a battle
+   * that removed health from either participant qualifies; non-damaging
+   * special-piece fights are treated as non-combat for the attacker. Present
+   * when `quietMoveLimit` is active; missing fields default to zero. Public
+   * information.
+   */
+  quietMoves?: Record<Side, number>;
+  /**
+   * Per-game limit for `quietMoves`. When a side's own count reaches this
+   * number immediately after one of its quiet moves, that side loses
+   * (`reason: 'passivity'`). Undefined enables the legacy 100-quiet-ply draw
+   * rule instead (old records/test fixtures).
+   */
+  quietMoveLimit?: number;
   /** Most recent move, used for last-move markers and route remnants. */
   lastMove: Move | null;
   /** Removed pieces, exposed for post-game review and AI bookkeeping. */
