@@ -141,6 +141,8 @@ export interface RemoteStateMessage {
   state: GameState;
   redNick: string;
   blueNick: string;
+  /** Host's open-board HQ display option; absent = old host (HQ hidden). */
+  showHqInOpen?: boolean;
   /** Finished LZQ/AC2 record, attached only to the final state for saving. */
   record?: string;
 }
@@ -154,6 +156,7 @@ export interface WelcomeMessage {
   blueNick: string;
   gameId: string;
   hostId: string;
+  showHqInOpen?: boolean;
 }
 
 export interface RejectMessage {

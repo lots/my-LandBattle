@@ -203,6 +203,7 @@ type ReportDetail = 'full' | 'compact' | 'minimal';
 const REVEAL_STORAGE_KEY = 'luzhanqi-reveal';
 const REPORT_DETAIL_STORAGE_KEY = 'luzhanqi-report-detail';
 const QUIET_LIMIT_STORAGE_KEY = 'luzhanqi-quiet-limit';
+const SHOW_HQ_OPEN_STORAGE_KEY = 'luzhanqi-show-hq-open';
 const FORMATION_STORAGE_KEY = 'luzhanqi-formations';
 const FORMATION_OVERRIDES_STORAGE_KEY = 'luzhanqi-formation-overrides';
 
@@ -234,6 +235,14 @@ function loadQuietMoveLimitPreference(): number {
     /* storage unavailable: fall through to the default */
   }
   return DEFAULT_QUIET_MOVE_LIMIT;
+}
+
+function loadShowHqOpenPreference(): boolean {
+  try {
+    return localStorage.getItem(SHOW_HQ_OPEN_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 interface UserFormationRecord {
@@ -387,6 +396,8 @@ interface Session {
   replay?: ReplayState;
   /** Present only for a live online AI-vs-AI room hosted by this browser. */
   aiVsAi?: { red: Difficulty; blue: Difficulty };
+  /** Host's open-board HQ display option, copied to guests/spectators. */
+  showHqInOpen?: boolean;
   /** Move recorder for a live game (AI/local, or online host Red). */
   recorder?: LzqGameRecorder | Ac2GameRecorder;
   /** Finished record text, cached for local saving or received from an online host. */
@@ -502,6 +513,8 @@ export class App {
    * game keeps the value it started with.
    */
   private pendingQuietMoveLimit: number = loadQuietMoveLimitPreference();
+  /** Open-board display preference: show pieces inside Headquarters (default false). */
+  private showHqInOpen = loadShowHqOpenPreference();
   /** Choices for the next AI-vs-AI live room (the operator can change each game). */
   private aiLiveRed: Difficulty = 'veteran';
   private aiLiveBlue: Difficulty = 'veteran';
@@ -913,6 +926,19 @@ export class App {
         this.pendingRevealOnCombat = next;
         try {
           localStorage.setItem(REVEAL_STORAGE_KEY, next ? '1' : '0');
+        } catch {
+          /* storage unavailable — keep the in-memory preference */
+        }
+        this.sound.play('click');
+        this.render();
+        break;
+      }
+      case 'set-show-hq': {
+        const next = el.dataset.showHq === '1';
+        if (next === this.showHqInOpen) break;
+        this.showHqInOpen = next;
+        try {
+          localStorage.setItem(SHOW_HQ_OPEN_STORAGE_KEY, next ? '1' : '0');
         } catch {
           /* storage unavailable — keep the in-memory preference */
         }
@@ -1873,6 +1899,7 @@ export class App {
         flips: new Set(),
         online,
         aiVsAi: { red: this.aiLiveRed, blue: this.aiLiveBlue },
+        showHqInOpen: this.showHqInOpen,
       };
       this.session = session;
       this.modal = null;
@@ -2017,6 +2044,7 @@ export class App {
         enter: true,
         flips: new Set(),
         online,
+        showHqInOpen: this.showHqInOpen,
       };
       this.session = session;
       this.modal = null;
@@ -2177,6 +2205,7 @@ export class App {
         blueNick: o.blueNick,
         gameId,
         hostId: o.hostId,
+        showHqInOpen: !!s.showHqInOpen,
       } satisfies HostToGuestMessage);
       this.publishOnlineState();
       this.toast(this.copy.online.blueJoined(nick), 'success');
@@ -2282,6 +2311,7 @@ export class App {
         enter: true,
         flips: new Set(),
         online,
+        showHqInOpen: !!msg.showHqInOpen,
       };
       this.session = session;
       this.modal = null;
@@ -2372,6 +2402,7 @@ export class App {
       enter: true,
       flips: new Set(),
       online,
+      showHqInOpen: !!msg.showHqInOpen,
     };
     this.session = session;
     this.modal = null;
@@ -2381,7 +2412,10 @@ export class App {
     this.lobbyBusy = false;
     this.lobbyMessage = null;
     this.appendLog(
-      (lang) => localize(lang, '旁观模式 · 双方棋子明示（大本营除外）', 'Spectating · all pieces visible except HQ'),
+      (lang) =>
+        session.showHqInOpen
+          ? localize(lang, '旁观模式 · 双方棋子全部明示（含大本营）', 'Spectating · all pieces visible, including HQ')
+          : localize(lang, '旁观模式 · 双方棋子明示（大本营暗置）', 'Spectating · all pieces visible except HQ'),
       'system',
     );
     this.sound.play('click');
@@ -2399,6 +2433,7 @@ export class App {
     o.status = msg.status;
     o.redNick = msg.redNick;
     o.blueNick = msg.blueNick;
+    s.showHqInOpen = !!msg.showHqInOpen;
     s.state = msg.state;
     if (msg.record) s.recordText = msg.record;
     s.setupSide = null;
@@ -2519,18 +2554,21 @@ export class App {
         state: stateForBlue,
         redNick: o.redNick,
         blueNick: o.blueNick,
+        showHqInOpen: !!s.showHqInOpen,
         ...(record ? { record } : {}),
       } satisfies RemoteStateMessage);
     }
+    const publicState = s.showHqInOpen ? s.state : redactForSpectator(s.state);
     net.publishJson(
       spectateTopic(o.gameId),
       {
         kind: 'state',
         seq,
         status,
-        state: redactForSpectator(s.state),
+        state: publicState,
         redNick: o.redNick,
         blueNick: o.blueNick,
+        showHqInOpen: !!s.showHqInOpen,
         ...(record ? { record } : {}),
       } satisfies RemoteStateMessage,
       true,
@@ -2545,15 +2583,17 @@ export class App {
     const net = this.onlineNet;
     if (!s || s.mode !== 'online' || o?.role !== 'red' || !net || (!o.blueClientId && !s.aiVsAi)) return;
     const status: 'playing' | 'over' = s.state.phase === 'over' ? 'over' : 'playing';
+    const publicState = s.showHqInOpen ? s.state : redactForSpectator(s.state);
     net.publishJson(
       spectateTopic(o.gameId),
       {
         kind: 'state',
         seq: o.seq,
         status,
-        state: redactForSpectator(s.state),
+        state: publicState,
         redNick: o.redNick,
         blueNick: o.blueNick,
+        showHqInOpen: !!s.showHqInOpen,
       } satisfies RemoteStateMessage,
       true,
     );
@@ -4560,6 +4600,7 @@ export class App {
       state,
       viewSide: isSpectator ? null : s.viewSide,
       spectator: isSpectator,
+      showHqInOpen: s.mode === 'online' ? !!s.showHqInOpen : this.showHqInOpen,
       lang: this.lang,
       selected: isSpectator ? null : s.selected,
       selectedPieceId: isSpectator ? null : s.selectedPieceId,
@@ -5771,6 +5812,29 @@ export class App {
     `;
   }
 
+  private showHqPickerMarkup(): string {
+    const o = this.copy.optionsPage;
+    const show = this.showHqInOpen;
+    return `
+      <div class="reveal-picker show-hq-picker">
+        <p class="options-card__label">${o.showHqLabel}</p>
+        <div class="ruleset-picker" role="group" aria-label="${o.showHqAria}">
+          <button type="button" class="ruleset-option${show ? '' : ' is-active'}" data-action="set-show-hq" data-show-hq="0" aria-pressed="${!show}">
+            <span class="ruleset-option__kicker">${o.showHqDefault}</span>
+            <strong>${o.showHqHide}</strong>
+            <small>${o.showHqHideHint}</small>
+          </button>
+          <button type="button" class="ruleset-option${show ? ' is-active' : ''}" data-action="set-show-hq" data-show-hq="1" aria-pressed="${show}">
+            <span class="ruleset-option__kicker">${o.showHqOptional}</span>
+            <strong>${o.showHqShow}</strong>
+            <small>${o.showHqShowHint}</small>
+          </button>
+        </div>
+        <p class="options-note">${icon('info')} ${o.showHqHelp}</p>
+      </div>
+    `;
+  }
+
   /** Separate Options page (not a modal); more settings can be appended to its cards. */
   private optionsMarkup(): string {
     const c = this.copy;
@@ -5796,6 +5860,7 @@ export class App {
           <h2>${o.gameplayTitle}</h2>
           ${this.revealPickerMarkup()}
           ${this.quietPickerMarkup()}
+          ${this.showHqPickerMarkup()}
           ${live ? `<p class="options-note">${icon('info')} ${o.revealNote}</p>` : ''}
         </section>
         <section class="options-card">

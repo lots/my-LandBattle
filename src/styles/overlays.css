@@ -1046,6 +1046,10 @@
   margin: 0 0 1em;
 }
 
+.show-hq-picker {
+  margin-top: 1.25em;
+}
+
 .reveal-picker__title {
   margin: 0 0 0.42em;
   color: #c8b698;

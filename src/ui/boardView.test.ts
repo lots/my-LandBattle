@@ -15,7 +15,7 @@ describe('insignia piece skin in both UI languages', () => {
   const base = { state, selected: null, legalMoves: null };
 
   it('uses insignia badges, reference codes and symbol chips for an open English board', () => {
-    const html = renderBoardInner({ ...base, viewSide: null, lang: 'en' });
+    const html = renderBoardInner({ ...base, viewSide: null, lang: 'en', showHqInOpen: true });
     expect(countMatches(html, /class="[^"]*piece--insignia/g)).toBe(50);
     expect(countMatches(html, /class="piece__name"/g)).toBe(0);
     const codes = [...html.matchAll(/class="piece__insignia-code">([^<]+)<\/span>/g)].map(
@@ -26,10 +26,14 @@ describe('insignia piece skin in both UI languages', () => {
     expect(countMatches(html, /class="[^"]*piece__insignia-symbol/g)).toBe(50);
     expect(countMatches(html, /class="piece__insignia-icon"><img src="[^"]+\.png"/g)).toBe(50);
     expect(countMatches(html, /class="[^"]*piece--insignia-en/g)).toBe(50);
+    // Default open-board display hides the four pieces standing in HQ.
+    const defaultOpen = renderBoardInner({ ...base, viewSide: null, lang: 'en' });
+    expect(countMatches(defaultOpen, /class="[^"]*piece--back/g)).toBe(4);
+    expect(countMatches(defaultOpen, /class="[^"]*piece--insignia/g)).toBe(46);
   });
 
   it('uses Chinese names in the large label slot of the same skin', () => {
-    const html = renderBoardInner({ ...base, viewSide: null, lang: 'zh' });
+    const html = renderBoardInner({ ...base, viewSide: null, lang: 'zh', showHqInOpen: true });
     expect(countMatches(html, /class="[^"]*piece--insignia/g)).toBe(50);
     expect(countMatches(html, /class="[^"]*piece--insignia-zh/g)).toBe(50);
     expect(countMatches(html, /class="[^"]*piece--insignia-en/g)).toBe(0);
