@@ -93,6 +93,15 @@ import {
 } from '../engine/occupancy';
 import { KIND_INFO, KIND_ORDER, abilityOf, modernLevelOf } from '../engine/pieces';
 import {
+  FORMATION_PRESETS,
+  formatFormationGrid,
+  formationCellsFromState,
+  formationToLayout,
+  parseFormationGrid,
+  pickAILibraryFormation,
+  type FormationCell,
+} from '../engine/formations';
+import {
   Ac2GameRecorder,
   LzqGameRecorder,
   buildLzqReplay,
@@ -109,6 +118,7 @@ import {
 } from '../engine/rules';
 import {
   explainSwap,
+  layoutsToState,
   makePiece,
   randomGameState,
   randomLayout,
@@ -185,6 +195,7 @@ type ReportDetail = 'full' | 'compact' | 'minimal';
 
 const REVEAL_STORAGE_KEY = 'luzhanqi-reveal';
 const REPORT_DETAIL_STORAGE_KEY = 'luzhanqi-report-detail';
+const FORMATION_STORAGE_KEY = 'luzhanqi-formations';
 
 function loadRevealPreference(): boolean {
   try {
@@ -200,6 +211,47 @@ function loadReportDetailPreference(): ReportDetail {
     return value === 'full' || value === 'compact' || value === 'minimal' ? value : 'compact';
   } catch {
     return 'compact';
+  }
+}
+
+interface UserFormationRecord {
+  id: string;
+  name: string;
+  grid: string;
+  cells: FormationCell[];
+}
+
+interface DisplayFormation {
+  id: string;
+  name: string;
+  nameEn?: string;
+  grid: string;
+  cells: FormationCell[];
+  builtIn: boolean;
+}
+
+function loadUserFormations(): UserFormationRecord[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FORMATION_STORAGE_KEY) ?? '[]');
+    if (!Array.isArray(raw)) return [];
+    const out: UserFormationRecord[] = [];
+    for (const item of raw) {
+      if (!item || typeof item.name !== 'string' || typeof item.grid !== 'string') continue;
+      const parsed = parseFormationGrid(item.grid);
+      if (!parsed.ok || !parsed.cells) continue;
+      const name = item.name.trim().slice(0, 40);
+      if (!name) continue;
+      out.push({
+        id: typeof item.id === 'string' && item.id ? item.id : `user-${out.length + 1}`,
+        name,
+        grid: formatFormationGrid(parsed.cells),
+        cells: parsed.cells,
+      });
+      if (out.length >= 50) break;
+    }
+    return out;
+  } catch {
+    return [];
   }
 }
 /** Local two-player visibility. AI mode always forces `hidden`. */
@@ -315,6 +367,7 @@ type Modal =
   | { type: 'ai-options' }
   | { type: 'online-entry' }
   | { type: 'online-lobby' }
+  | { type: 'formations' }
   | {
       type: 'confirm';
       title: string;
@@ -379,6 +432,11 @@ export class App {
   private pendingRevealOnCombat = loadRevealPreference();
   /** Battle Report verbosity; default compact keeps piece identities out of the log. */
   private reportDetail: ReportDetail = loadReportDetailPreference();
+  /** User-entered formations (built-in presets are always added separately). */
+  private userFormations: UserFormationRecord[] = loadUserFormations();
+  private formationDraftName = '';
+  private formationDraftGrid = '';
+  private formationError: string | null = null;
   /** Where the separate Options screen returns when closed. */
   private optionsReturn: 'home' | 'game' = 'home';
   /**
@@ -547,6 +605,8 @@ export class App {
   private onOverlayInput = (event: Event): void => {
     const target = event.target as HTMLInputElement | null;
     if (target?.id === 'online-nickname') this.nicknameDraft = target.value;
+    else if (target?.id === 'formation-name') this.formationDraftName = target.value;
+    else if (target?.id === 'formation-grid') this.formationDraftGrid = target.value;
   };
 
   /** Hidden home-screen file picker for loading an LZQ replay record. */
@@ -668,6 +728,25 @@ export class App {
         this.screen = this.optionsReturn === 'game' && this.session ? 'game' : 'home';
         this.sound.play('click');
         this.render();
+        break;
+      case 'open-formations':
+        this.formationDraftName = '';
+        this.formationDraftGrid = '';
+        this.formationError = null;
+        this.sound.play('click');
+        this.openModal({ type: 'formations' });
+        break;
+      case 'fill-formation-current':
+        this.fillFormationFromCurrent();
+        break;
+      case 'save-formation':
+        this.saveFormationFromDraft();
+        break;
+      case 'delete-formation':
+        this.deleteFormationById(el.dataset.formationId ?? '');
+        break;
+      case 'apply-formation':
+        this.applyFormationToSetupById(el.dataset.formationId ?? '');
         break;
       case 'close-modal':
         this.closeModal();
@@ -896,6 +975,190 @@ export class App {
     }
     this.modal = null;
     this.renderModal();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Formation library                                                 */
+  /* ------------------------------------------------------------------ */
+
+  /** Built-in presets plus this device's user formations, localized for display. */
+  private allFormations(): DisplayFormation[] {
+    const presets: DisplayFormation[] = FORMATION_PRESETS.map((preset) => ({
+      id: preset.id,
+      name: preset.name,
+      nameEn: preset.nameEn,
+      grid: preset.grid,
+      cells: preset.cells,
+      builtIn: true,
+    }));
+    const user: DisplayFormation[] = this.userFormations.map((record) => ({
+      id: record.id,
+      name: record.name,
+      grid: record.grid,
+      cells: record.cells,
+      builtIn: false,
+    }));
+    return [...presets, ...user];
+  }
+
+  private formationDisplayName(entry: DisplayFormation): string {
+    return this.lang === 'en' ? entry.nameEn ?? entry.name : entry.name;
+  }
+
+  private persistUserFormations(): void {
+    try {
+      localStorage.setItem(
+        FORMATION_STORAGE_KEY,
+        JSON.stringify(
+          this.userFormations.map((record) => ({
+            id: record.id,
+            name: record.name,
+            grid: record.grid,
+          })),
+        ),
+      );
+    } catch {
+      /* storage unavailable — keep the in-memory library for this session */
+    }
+  }
+
+  private formationErrorText(result: { error?: string; detail?: string }): string {
+    const f = this.copy.formations;
+    switch (result.error) {
+      case 'empty':
+        return f.errEmpty;
+      case 'rows':
+        return f.errRows;
+      case 'columns':
+        return f.errColumns(result.detail ?? '?');
+      case 'unknown':
+        return f.errUnknown(result.detail ?? '?');
+      case 'counts':
+        return f.errCounts;
+      case 'placement':
+        return f.errPlacement;
+      default:
+        return f.errPlacement;
+    }
+  }
+
+  private fillFormationFromCurrent(): void {
+    const s = this.session;
+    const f = this.copy.formations;
+    if (!s || s.state.phase !== 'setup' || !s.setupSide) {
+      this.toast(f.fillUnavailable, 'warn');
+      return;
+    }
+    this.formationDraftGrid = formatFormationGrid(formationCellsFromState(s.state, s.setupSide));
+    this.formationError = null;
+    this.sound.play('click');
+    this.renderModal();
+    this.toast(f.fillToast, 'info');
+  }
+
+  private saveFormationFromDraft(): void {
+    const f = this.copy.formations;
+    // Read the DOM too in case an input event was not delivered (e.g. pasted
+    // text in unusual browser automation); the draft stays in sync otherwise.
+    const nameEl = document.getElementById('formation-name') as HTMLInputElement | null;
+    const gridEl = document.getElementById('formation-grid') as HTMLTextAreaElement | null;
+    if (nameEl) this.formationDraftName = nameEl.value;
+    if (gridEl) this.formationDraftGrid = gridEl.value;
+    const name = this.formationDraftName.trim();
+    if (!name) {
+      this.formationError = f.nameRequired;
+      this.renderModal();
+      return;
+    }
+    if (name.length > 40) {
+      this.formationError = f.nameTooLong;
+      this.renderModal();
+      return;
+    }
+    if (this.userFormations.length >= 50) {
+      this.formationError = f.tooMany;
+      this.renderModal();
+      return;
+    }
+    const parsed = parseFormationGrid(this.formationDraftGrid);
+    if (!parsed.ok || !parsed.cells) {
+      this.formationError = this.formationErrorText(parsed);
+      this.renderModal();
+      return;
+    }
+    const canonical = formatFormationGrid(parsed.cells);
+    const lowerName = name.toLowerCase();
+    const duplicate = this.allFormations().some((entry) => {
+      const names = [entry.name, entry.nameEn].filter(Boolean).map((value) => value!.toLowerCase());
+      return names.includes(lowerName) || formatFormationGrid(entry.cells) === canonical;
+    });
+    if (duplicate) {
+      this.formationError = f.duplicate;
+      this.renderModal();
+      return;
+    }
+    const record: UserFormationRecord = {
+      id: `user-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      grid: canonical,
+      cells: parsed.cells,
+    };
+    this.userFormations.push(record);
+    this.persistUserFormations();
+    this.formationDraftName = '';
+    this.formationDraftGrid = '';
+    this.formationError = null;
+    this.sound.play('click');
+    this.toast(f.savedToast, 'info');
+    this.renderModal();
+  }
+
+  private deleteFormationById(id: string): void {
+    const before = this.userFormations.length;
+    this.userFormations = this.userFormations.filter((record) => record.id !== id);
+    if (this.userFormations.length === before) return;
+    this.persistUserFormations();
+    this.sound.play('click');
+    this.toast(this.copy.formations.deletedToast, 'info');
+    this.renderModal();
+  }
+
+  private applyFormationToSetupById(id: string): void {
+    const f = this.copy.formations;
+    const entry = this.allFormations().find((candidate) => candidate.id === id);
+    const s = this.session;
+    if (!entry || !s || s.state.phase !== 'setup' || !s.setupSide) {
+      this.toast(f.applyUnavailable, 'warn');
+      return;
+    }
+    const side = s.setupSide;
+    const enemySide = other(side);
+    const ownLayout = formationToLayout(side, entry.cells);
+    const enemyLayout = formationToLayout(
+      enemySide,
+      formationCellsFromState(s.state, enemySide),
+    );
+    const redLayout = side === 'red' ? ownLayout : enemyLayout;
+    const blueLayout = side === 'blue' ? ownLayout : enemyLayout;
+    s.state = layoutsToState(
+      redLayout,
+      blueLayout,
+      'setup',
+      s.state.ruleset,
+      s.state.revealOnCombat,
+    );
+    s.selected = null;
+    s.selectedPieceId = null;
+    s.legalMoves = [];
+    s.swapTargets = new Set();
+    s.busy = false;
+    s.thinking = false;
+    this.focusCell = null;
+    this.modal = null;
+    this.renderModal();
+    this.sound.play('click');
+    this.render();
+    this.toast(f.appliedToast, 'info');
   }
 
   /**
@@ -2039,12 +2302,32 @@ export class App {
     this.pendingAI = null;
     this.modal = null;
     this.renderModal();
-    const state = randomGameState(
-      mulberry32(randomSeed()),
+    const rng = mulberry32(randomSeed());
+    const redLayout = randomLayout('red', rng);
+    let blueLayout = randomLayout(
+      'blue',
+      rng,
+      mode === 'ai' && difficulty === 'master' ? 'officer' : 'mine',
+    );
+    if (mode === 'ai') {
+      // AI may deploy from a library example instead of a random layout. The
+      // library includes built-in examples and user-saved formations; Master
+      // only draws officer-guard formations so its HQ rule is preserved.
+      const chosen = pickAILibraryFormation(
+        this.allFormations(),
+        difficulty === 'master',
+        rng,
+      );
+      if (chosen) {
+        blueLayout = formationToLayout('blue', chosen.cells);
+      }
+    }
+    const state = layoutsToState(
+      redLayout,
+      blueLayout,
       'setup',
       ruleset,
       revealOnCombat,
-      mode === 'ai' && difficulty === 'master' ? 'officer' : 'mine',
     );
     const session: Session = {
       mode,
@@ -4070,6 +4353,7 @@ export class App {
         <ol class="steps">${steps}</ol>
         <div class="setup-actions">
           <button type="button" class="btn btn--ghost" data-action="shuffle-setup">${icon('shuffle')}<span>${c.shuffle}</span></button>
+          <button type="button" class="btn btn--ghost" data-action="open-formations">${icon('grid')}<span>${this.copy.formations.title}</span></button>
           <button type="button" class="btn btn--primary" data-action="confirm-setup">${icon('flag')}<span>${c.confirm}</span></button>
         </div>
         <p class="setup-tip">${icon('info')} ${c.tip}</p>
@@ -4411,6 +4695,7 @@ export class App {
             ${this.languageButtonMarkup()}
             <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="${this.sound.enabled ? c.common.soundMute : c.common.soundUnmute}" aria-pressed="${this.sound.enabled}">${icon(this.sound.enabled ? 'sound' : 'mute')}</button>
             <button type="button" class="nav-link" data-action="open-options">${icon('sliders')}<span>${h.options}</span></button>
+            <button type="button" class="nav-link" data-action="open-formations">${icon('grid')}<span>${this.copy.formations.title}</span></button>
             <button type="button" class="nav-link" data-action="open-rules">${icon('book')}<span>${h.manual}</span></button>
             <button type="button" class="nav-link nav-link--accent" data-action="open-online"><span>${h.startGame}</span>${icon('arrowRight')}</button>
           </nav>
@@ -4550,6 +4835,9 @@ export class App {
     } else if (modal.type === 'online-lobby') {
       body = this.onlineLobbyMarkup();
       extraClass = 'modal--online modal--online-lobby';
+    } else if (modal.type === 'formations') {
+      body = this.formationsMarkup();
+      extraClass = 'modal--formations';
     } else if (modal.type === 'confirm') {
       body = `
         <div class="modal__confirm-icon">${icon(modal.danger ? 'info' : 'shield')}</div>
@@ -4907,6 +5195,76 @@ export class App {
         </section>
         <p class="options-more">${o.more}</p>
       </div>
+    `;
+  }
+
+  /** Modal for the local formation library: built-ins, user entries and a parser. */
+  private formationsMarkup(): string {
+    const f = this.copy.formations;
+    const entries = this.allFormations();
+    const canApply = !!(this.session && this.session.state.phase === 'setup' && this.session.setupSide);
+    const cards = (list: DisplayFormation[]): string =>
+      list
+        .map(
+          (entry) => `
+            <article class="formation-card${entry.builtIn ? ' formation-card--builtin' : ''}">
+              <div class="formation-card__head">
+                <div class="formation-card__identity">
+                  <span class="formation-card__badge">${entry.builtIn ? f.builtinBadge : f.userBadge}</span>
+                  <h4 class="formation-card__name">${escapeHtml(this.formationDisplayName(entry))}</h4>
+                </div>
+                <div class="formation-card__actions">
+                  ${
+                    entry.builtIn
+                      ? ''
+                      : `<button type="button" class="formation-action formation-action--danger" data-action="delete-formation" data-formation-id="${escapeHtml(entry.id)}">${icon('close')}<span>${f.delete}</span></button>`
+                  }
+                  <button type="button" class="formation-action" data-action="apply-formation" data-formation-id="${escapeHtml(entry.id)}"${canApply ? '' : ' disabled'}>${icon('flag')}<span>${f.apply}</span></button>
+                </div>
+              </div>
+              <pre class="formation-card__grid">${escapeHtml(formatFormationGrid(entry.cells))}</pre>
+            </article>
+          `,
+        )
+        .join('');
+    const builtIns = entries.filter((entry) => entry.builtIn);
+    const userEntries = entries.filter((entry) => !entry.builtIn);
+    return `
+      <button type="button" class="modal__close" data-action="close-modal" aria-label="${this.copy.common.close}">${icon('close')}</button>
+      <p class="modal__eyebrow"><span class="eyebrow-line"></span>${escapeHtml(f.eyebrow)}</p>
+      <h2 class="modal__title" id="modal-title">${f.title}</h2>
+      <p class="modal__desc">${f.desc}</p>
+      <p class="formations-ai-note">${icon('bot')} ${f.aiNote}</p>
+      <div class="formations-layout">
+        <section class="formations-list" aria-label="${escapeHtml(f.title)}">
+          <h3 class="formations-section-title">${f.builtinBadge}</h3>
+          <div class="formations-cards">${cards(builtIns)}</div>
+          <h3 class="formations-section-title">${f.userBadge}</h3>
+          ${
+            userEntries.length > 0
+              ? `<div class="formations-cards">${cards(userEntries)}</div>`
+              : `<p class="formations-empty">${icon('info')} ${f.empty}</p>`
+          }
+        </section>
+        <section class="formations-editor">
+          <h3 class="formations-section-title">${f.formatTitle}</h3>
+          <p class="formations-help">${f.formatHelp}</p>
+          <div class="formations-example">
+            <span>${f.exampleLabel}</span>
+            <pre>${escapeHtml(FORMATION_PRESETS[0]!.grid)}</pre>
+          </div>
+          <label class="formations-label" for="formation-name">${f.nameLabel}</label>
+          <input id="formation-name" class="formation-input" type="text" maxlength="40" autocomplete="off" value="${escapeHtml(this.formationDraftName)}" placeholder="${escapeHtml(f.namePlaceholder)}">
+          <label class="formations-label" for="formation-grid">${f.gridLabel}</label>
+          <textarea id="formation-grid" class="formation-textarea" rows="7" spellcheck="false" placeholder="${escapeHtml(f.gridPlaceholder)}">${escapeHtml(this.formationDraftGrid)}</textarea>
+          ${this.formationError ? `<p class="formations-error" role="alert">${icon('info')} ${escapeHtml(this.formationError)}</p>` : ''}
+          <div class="formations-editor-actions">
+            <button type="button" class="btn btn--ghost formation-editor-btn" data-action="fill-formation-current"${canApply ? '' : ' disabled'}>${icon('download')}<span>${f.fillCurrent}</span></button>
+            <button type="button" class="btn btn--primary formation-editor-btn" data-action="save-formation">${icon('shield')}<span>${f.save}</span></button>
+          </div>
+        </section>
+      </div>
+      <p class="formations-apply-hint">${icon('info')} ${canApply ? f.applyHint : f.applyUnavailable}</p>
     `;
   }
 

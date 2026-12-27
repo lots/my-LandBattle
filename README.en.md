@@ -5,7 +5,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 > 中文说明：[README.md](README.md). Maintainer guide (English): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 > Current AI principles, Master's implementation of the combat/action guidelines, and the original guidelines: [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md).
 
-**Current release: v1.8.6** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
+**Current release: v1.8.7** · [Play online](https://lots.github.io/my-LandBattle/) · [Sound audition page](https://lots.github.io/my-LandBattle/sound-test.html)
 
 ![English home screen](docs/screenshots/en-home.png)
 
@@ -24,6 +24,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
   - Three difficulties: **Recruit / Veteran / Master**.
   - Runs in a Web Worker so animations stay responsive.
   - **Fair hidden information**: AI samples plausible hidden armies from public facts only and does not peek at hidden kinds or health.
+  - **Formation Library**: open it from the home header or deployment page. Enter a classic formation as 6 rows × 5 cells from back to front (camps empty; short/full names and spaced or compact input accepted), validate counts/placement, and save to `localStorage["luzhanqi-formations"]`. Entries can be applied to your setup, filled from the current setup, or deleted; two built-in examples ship with the app. The AI chooses between a random deployment and a library example (50/50); Master only draws formations satisfying its HQ rule (non-flag HQ a platoon or company). See [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 - **Two rule sets, selectable before every game**
   - **Classic Rules**: original rank captures, single-occupant camps, special pieces.
   - **Modern Rules (军种2)**: health, random battle power, health damage, camp stacks/immunity, automatic retreats and full-round healing.
@@ -46,7 +47,7 @@ An online man-vs-man and AI **Luzhanqi (Land Battle Chess)** game built with **H
 - **Published sample-games folder**: the deployed site includes `samples/` with four complete AI-vs-AI games: the original **Classic, 75 plies** (Red wins) and **Modern, 325 plies** (Red wins), plus **Classic #2, 103 plies** (Red wins) and **Modern #2, 88 plies** (Blue wins). The home meta row has a visible **Sample games** link next to **Read the Field Manual**, and the replay page has **Browse sample games**; the gallery is also directly at `https://lots.github.io/my-LandBattle/samples/`. Choose **Auto-play / 自动播放** on any card to jump straight into the view-only replay (`?sample=classic`, `?sample=modern`, `?sample=classic-2`, `?sample=modern-2`, skipping the splash). All four `.lzq` files can also be downloaded and opened manually from **Record replay** on the home screen.
   - **Combat audio**: a layered `clash` (blast + machine-gun burst + whizzing bullets), result cues (`hit`, `block`, `retreat`, `mine-clear`, `mine-hit`, `capture`), bomb explosions, and UI/game-flow sounds. Ten effects use bundled CC0 clips (Kenney via tuff-stuff/game-sounds, see [public/sounds/README.md](public/sounds/README.md)); five are synthesized live with Web Audio and sampled effects keep synth fallbacks.
   - **Sound audition page**: `npm run test:sound` opens `sound-test.html` in a visible Chrome window and plays all 15 effects 3 seconds apart; the page is also deployed at `/sound-test.html`.
-- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.8.6`, injected from `package.json`).
+- **Launch splash & home screen**: the portrait splash artwork is shown before the app for about **5 seconds**; click/tap it (or press Enter/Space/Escape) to continue early. The same artwork stays behind the home screen as a dimmed, softly blurred static fallback (shown before a clip has loaded, on load failure, and for `prefers-reduced-motion`), whose footer shows the app version (`Ver. 1.8.7`, injected from `package.json`).
   - **Home field reel**: the home backdrop randomly plays one of five battle clips from `public/media/home-reel/`. When a clip ends its last frame is held for **2 seconds**, then another clip is picked at random from the other four (no immediate repeats). Only the current clip is fetched; playback is muted and control-free. Navigating to a game stops the video and cancels its timers, and reduced-motion visitors / failed loads fall back to the static poster. A small HUD at the top-left of the hero stage names the current clip and its `01/05` position (localized as `战地影像` / `Field reel`). Logic: `src/ui/homeReel.ts`; ten unit tests: `src/ui/homeReel.test.ts`.
   - **Other screens**: setup, battle and replay use the splash poster as their full-bleed backdrop (softly blurred, dimmed and darkened with a vertical gradient). It is defined by `body[data-screen]:not([data-screen="home"])::before` in `base.css`; the home screen is excluded and keeps its field reel.
   - Keyboard focus rings, semantic buttons, board-node `aria-label`s, Escape closes non-result modals, `prefers-reduced-motion` support and a sound toggle.
@@ -140,7 +141,8 @@ Implemented in `src/engine/belief.ts`, `src/engine/ai.ts` and `src/engine/aiWork
 2. **Candidate scoring**: for every legal AI move, simulate across shared sampled worlds and average the result. Modern randomized combat also uses the injected seeded RNG, never the real hidden state.
 3. **Search**: Recruit = top-3 weighted random after static scoring; Veteran = 1-ply opponent reply; Master = 1-ply screening then 2-ply search for the top 10 candidates.
 4. **Evaluation**: signed material value + positional value (advancement, camp, distance to enemy flag); Modern scales both by current health fraction. Zero-sum across colours.
-5. **Master guideline layer**: Master additionally applies the heuristic principles in [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md) — officer/platoon HQ guard, Bomb priority targets and avoiding low-ranked trades, revealed-flag priority, Major General/Brigadier General vanguard with Bombs/General/Field Marshal support, and caution after a higher rank is eliminated. Master's Blue deployment enforces the HQ rule; Recruit and Veteran keep their original evaluation.
+5. **AI deployment source**: each AI game chooses between random layout construction and a library example (50/50); the library contains built-in examples and user-saved formations. Master only draws formations whose non-flag HQ is a platoon or company; Recruit/Veteran may use any legal example. With no eligible example it falls back to random construction.
+6. **Master guideline layer**: Master additionally applies the heuristic principles in [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md) — officer/platoon HQ guard, Bomb priority targets and avoiding low-ranked trades, revealed-flag priority, Major General/Brigadier General vanguard with Bombs/General/Field Marshal support, and caution after a higher rank is eliminated. Master's Blue deployment enforces the HQ rule; Recruit and Veteran keep their original evaluation.
 
 | Level | Worlds | Reply plies | Selection |
 |---|---:|---|---|
@@ -193,7 +195,7 @@ scripts/play-ai-record.ts  AI-vs-AI record generator (`npm run record:ai`)
 npm run dev           # Vite dev server, normally 127.0.0.1:5173
 npm run build         # tsc --noEmit + vite build
 npm run preview       # preview dist
-npm test              # 113 Vitest tests
+npm test              # 119 Vitest tests
 npm run test:sound    # opens the sound audition page and plays all 15 effects 3 s apart
 npm run ai:bench      # AI latency and self-play
 npm run record:ai     # generate the classic/modern AI-vs-AI .lzq sample records
@@ -204,9 +206,9 @@ npm run verify:language # EN/中文 switching, English battle copy, persistence,
 
 All browser scripts use `playwright-core` with the locally installed Chrome; override `CHROME_PATH` if needed. They write process screenshots to ignored `shots/`; selected final images are kept in `docs/screenshots/`. `npm run test:sound` is the exception to the verification scripts' `--mute-audio`: it opens `sound-test.html` in a visible Chrome window, plays every effect through the real `SoundKit` at 3-second intervals, and closes after about 46 seconds. The same page is also built to the deployed site at `/sound-test.html`.
 
-The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (113 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
+The checked-in `npm run verify:ui` / `verify:modern` / `verify:language` scripts were written for the earlier **local hot-seat** entry (they click the old Local Duel card and the old options dialog) and have **not yet been updated for the online lobby/splash flow**; treat them as legacy regression references rather than the current release gate. The release gate is `npx tsc --noEmit`, `npm test` (119 tests) and `npm run build`, which run in the GitHub Pages deployment workflow. Online/spectator/splash flows are verified manually with three isolated browser profiles as described in the maintainer guide. Production preview verification (`node scripts/verify-prod.mjs`) also follows the legacy local-flow selectors.
 
-Latest verified results for **v1.8.6**: `npm test` **113/113 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
+Latest verified results for **v1.8.7**: `npm test` **119/119 passed**; `tsc --noEmit` passed; production build passed; the GitHub Pages deployment passed. The earlier Classic/Modern/bilingual browser suites passed on the pre-online snapshot; online lobby, nickname, spectator-HQ-hiding, and two-way move sync were verified in separate headless browser sessions. Home field-reel playback and the replay viewer (bundled `.lzq` upload, step, pause/play, live animation) were verified in headless Chrome.
 
 ## More screenshots
 
@@ -223,7 +225,7 @@ Latest verified results for **v1.8.6**: `npm test` **113/113 passed**; `tsc --no
 | ![English modern battle](docs/screenshots/en-battle.png) | ![English modern callout](docs/screenshots/en-modern-callout.png) |
 | English Modern battle UI | English Modern battle callout and log |
 
-More images (all in `docs/screenshots/`): `home.png`, `replay.png`, `save-record.png`, `samples.png`, `rules.png`, `options.png`, `setup.png`, `route-preview.png`, `battle-callout.png`, `modern-options.png`, `modern-battle.png`, `modern-callout.png`, `modern-camp-stack.png`, `modern-camp-select.png`, `modern-ai-callout.png`, `modern-ai-after-response.png`, `en-options.png`, `en-setup.png`, `en-battle.png`, `en-rules.png`, `en-ai-options.png`, `en-modern-callout.png`, `en-modern-thinking.png`, `en-mobile-home.png`, `en-insignia.png`, `zh-insignia.png` (bilingual insignia piece skin: English reference codes vs Chinese names).
+More images (all in `docs/screenshots/`): `home.png`, `replay.png`, `save-record.png`, `samples.png`, `rules.png`, `options.png`, `formations.png` (Formation Library), `setup.png`, `route-preview.png`, `battle-callout.png`, `modern-options.png`, `modern-battle.png`, `modern-callout.png`, `modern-camp-stack.png`, `modern-camp-select.png`, `modern-ai-callout.png`, `modern-ai-after-response.png`, `en-options.png`, `en-setup.png`, `en-battle.png`, `en-rules.png`, `en-ai-options.png`, `en-modern-callout.png`, `en-modern-thinking.png`, `en-mobile-home.png`, `en-insignia.png`, `zh-insignia.png` (bilingual insignia piece skin: English reference codes vs Chinese names).
 
 ## Scope & notes
 

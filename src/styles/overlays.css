@@ -1534,3 +1534,279 @@ html[lang="en"] .rule-piece__chip {
     font-size: 0.6rem;
   }
 }
+
+/* ---------- Formation library modal ---------- */
+
+.modal--formations {
+  width: min(1040px, 100%);
+}
+
+.formations-ai-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  margin: 0 0 1.2em;
+  padding: 0.7em 0.85em;
+  border: 1px solid rgba(232, 190, 120, 0.2);
+  border-radius: 10px;
+  color: #cdbfa8;
+  background: rgba(232, 190, 120, 0.055);
+  font-size: 0.74rem;
+  line-height: 1.65;
+}
+
+.formations-ai-note .icon {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin-top: 0.18em;
+  color: var(--gold);
+}
+
+.formations-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.formations-section-title {
+  margin: 0 0 0.6em;
+  color: #d5b47d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.formations-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 1em;
+}
+
+.formation-card {
+  padding: 10px 12px;
+  border: 1px solid rgba(232, 204, 156, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.formation-card--builtin {
+  border-color: rgba(232, 190, 120, 0.24);
+}
+
+.formation-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.formation-card__badge {
+  color: #9e8d75;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.formation-card__name {
+  margin: 0.16em 0 0;
+  color: #f0e3cc;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.formation-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.formation-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.4em 0.58em;
+  border: 1px solid rgba(232, 204, 156, 0.2);
+  border-radius: 8px;
+  color: var(--gold);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 0.65rem;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.formation-action:hover:not(:disabled) {
+  color: #211609;
+  background: #e6bd79;
+}
+
+.formation-action:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.formation-action--danger {
+  color: #d9958a;
+}
+
+.formation-action .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.formation-card__grid,
+.formations-example pre {
+  margin: 8px 0 0;
+  padding: 8px 9px;
+  border-radius: 8px;
+  color: #ccbda5;
+  background: rgba(0, 0, 0, 0.24);
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 0.69rem;
+  line-height: 1.55;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.formations-editor {
+  padding: 14px;
+  border: 1px solid rgba(232, 204, 156, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.formations-help {
+  margin: 0.35em 0 0.8em;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.75;
+}
+
+.formations-example {
+  margin-bottom: 0.9em;
+  color: #9e8d75;
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+}
+
+.formations-example pre {
+  margin-top: 0.4em;
+  color: #cdbfa8;
+}
+
+.formations-label {
+  display: block;
+  margin: 0.8em 0 0.35em;
+  color: #c8b79e;
+  font-size: 0.7rem;
+}
+
+.formation-input,
+.formation-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65em 0.75em;
+  border: 1px solid rgba(232, 204, 156, 0.2);
+  border-radius: 10px;
+  color: #f1e6d3;
+  background: rgba(0, 0, 0, 0.24);
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+.formation-input:focus,
+.formation-textarea:focus {
+  outline: 2px solid rgba(232, 190, 120, 0.55);
+  outline-offset: 1px;
+}
+
+.formation-textarea {
+  min-height: 170px;
+  resize: vertical;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  white-space: pre;
+}
+
+.formations-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4em;
+  margin: 0.65em 0 0;
+  color: #f1b5a8;
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+.formations-error .icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.18em;
+}
+
+.formations-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 1em;
+}
+
+.formation-editor-btn {
+  flex: 1 1 130px;
+  justify-content: center;
+  padding: 0.7em 0.7em;
+  font-size: 0.72rem;
+}
+
+.formations-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45em;
+  margin: 0.2em 0 1em;
+  color: var(--dim);
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+
+.formations-empty .icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.18em;
+}
+
+.formations-apply-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45em;
+  margin: 1em 0 0;
+  color: var(--dim);
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+
+.formations-apply-hint .icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.18em;
+}
+
+@media (max-width: 820px) {
+  .formations-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .formation-card__actions {
+    width: 100%;
+  }
+  .formation-action {
+    flex: 1;
+    justify-content: center;
+  }
+}
