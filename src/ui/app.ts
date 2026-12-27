@@ -1145,14 +1145,14 @@ export class App {
       this.formationDraftSelected = index;
       this.formationError = null;
       this.sound.play('click');
-      this.renderModal();
+      this.updateFormationEditorDom();
       return;
     }
     if (this.formationDraftSelected === index) {
       this.formationDraftSelected = null;
       this.formationError = null;
       this.sound.play('click');
-      this.renderModal();
+      this.updateFormationEditorDom();
       return;
     }
     const next = trySwapFormationCells(cells, this.formationDraftSelected, index);
@@ -1164,7 +1164,7 @@ export class App {
       this.formationError = this.copy.formations.errSwap;
     }
     this.sound.play('click');
-    this.renderModal();
+    this.updateFormationEditorDom();
   }
 
   private editFormationById(id: string): void {
@@ -5024,6 +5024,10 @@ export class App {
       document.body.classList.remove('has-modal');
       return;
     }
+    // Re-rendering the same dialog (e.g. editing formation cells, toggling a
+    // modal option) must not replay its entrance animation — that reads as a
+    // full-screen blink. Only a newly opened dialog type animates in.
+    const instant = !!this.overlayRoot.querySelector(`.modal-backdrop--${modal.type}`);
     document.body.classList.add('has-modal');
     let body = '';
     let extraClass = '';
@@ -5066,8 +5070,8 @@ export class App {
     // Every modal body uses id="modal-title" for its heading; labelId exists
     // as a single label point in case headings are renamed in one place later.
     this.overlayRoot.innerHTML = `
-      <div class="modal-backdrop modal-backdrop--${modal.type}">
-        <div class="modal ${extraClass}" role="dialog" aria-modal="true" aria-labelledby="${labelId}" tabindex="-1">
+      <div class="modal-backdrop modal-backdrop--${modal.type}${instant ? ' modal-backdrop--instant' : ''}">
+        <div class="modal ${extraClass}${instant ? ' modal--instant' : ''}" role="dialog" aria-modal="true" aria-labelledby="${labelId}" tabindex="-1">
           ${body}
         </div>
       </div>
@@ -5407,6 +5411,45 @@ export class App {
   }
 
   /** Modal for the local formation library: built-ins, user entries and a parser. */
+  private formationEditorCellsMarkup(): string {
+    const f = this.copy.formations;
+    return this.formationDraftCells
+      .map((kind, index) => {
+        if (!kind) {
+          return `<div class="formation-editor-cell formation-editor-cell--camp" aria-hidden="true"><span>${escapeHtml(f.campLabel)}</span></div>`;
+        }
+        const info = KIND_INFO[kind];
+        const selected = this.formationDraftSelected === index;
+        const label = kindName(kind, this.lang);
+        return `<button type="button" class="formation-editor-cell formation-editor-cell--piece${selected ? ' is-selected' : ''}" data-action="select-formation-cell" data-formation-cell="${index}" aria-pressed="${selected}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span class="formation-editor-cell__symbol">${info.symbol}</span><span class="formation-editor-cell__short">${info.short}</span></button>`;
+      })
+      .join('');
+  }
+
+  /** Update only the live editor while clicking/swapping, avoiding a modal re-render flicker. */
+  private updateFormationEditorDom(): void {
+    const grid = this.overlayRoot.querySelector<HTMLElement>('.formation-editor-grid');
+    if (!grid) {
+      this.renderModal();
+      return;
+    }
+    grid.innerHTML = this.formationEditorCellsMarkup();
+    const hint = this.overlayRoot.querySelector<HTMLElement>('.formations-swap-hint');
+    if (hint) {
+      hint.innerHTML = `${icon('hand')} ${
+        this.formationDraftSelected === null
+          ? this.copy.formations.selectHint
+          : this.copy.formations.swapHint
+      }`;
+    }
+    const slot = this.overlayRoot.querySelector<HTMLElement>('.formations-error-slot');
+    if (slot) {
+      slot.innerHTML = this.formationError
+        ? `<p class="formations-error" role="alert">${icon('info')} ${escapeHtml(this.formationError)}</p>`
+        : '';
+    }
+  }
+
   private formationsMarkup(): string {
     const f = this.copy.formations;
     const entries = this.allFormations();
@@ -5443,17 +5486,7 @@ export class App {
         .join('');
     const builtIns = entries.filter((entry) => entry.builtIn);
     const userEntries = entries.filter((entry) => !entry.builtIn);
-    const editorCells = this.formationDraftCells
-      .map((kind, index) => {
-        if (!kind) {
-          return `<div class="formation-editor-cell formation-editor-cell--camp" aria-hidden="true"><span>${escapeHtml(f.campLabel)}</span></div>`;
-        }
-        const info = KIND_INFO[kind];
-        const selected = this.formationDraftSelected === index;
-        const label = kindName(kind, this.lang);
-        return `<button type="button" class="formation-editor-cell formation-editor-cell--piece${selected ? ' is-selected' : ''}" data-action="select-formation-cell" data-formation-cell="${index}" aria-pressed="${selected}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"><span class="formation-editor-cell__symbol">${info.symbol}</span><span class="formation-editor-cell__short">${info.short}</span></button>`;
-      })
-      .join('');
+    const editorCells = this.formationEditorCellsMarkup();
     return `
       <button type="button" class="modal__close" data-action="close-modal" aria-label="${this.copy.common.close}">${icon('close')}</button>
       <p class="modal__eyebrow"><span class="eyebrow-line"></span>${escapeHtml(f.eyebrow)}</p>
@@ -5480,7 +5513,7 @@ export class App {
           <p class="formations-swap-hint">${icon('hand')} ${this.formationDraftSelected === null ? f.selectHint : f.swapHint}</p>
           <label class="formations-label" for="formation-name">${f.nameLabel}</label>
           <input id="formation-name" class="formation-input" type="text" maxlength="40" autocomplete="off" value="${escapeHtml(this.formationDraftName)}" placeholder="${escapeHtml(f.namePlaceholder)}">
-          ${this.formationError ? `<p class="formations-error" role="alert">${icon('info')} ${escapeHtml(this.formationError)}</p>` : ''}
+          <div class="formations-error-slot">${this.formationError ? `<p class="formations-error" role="alert">${icon('info')} ${escapeHtml(this.formationError)}</p>` : ''}</div>
           <div class="formations-editor-actions">
             <button type="button" class="btn btn--ghost formation-editor-btn" data-action="fill-formation-current"${canApply ? '' : ' disabled'}>${icon('download')}<span>${f.fillCurrent}</span></button>
             ${

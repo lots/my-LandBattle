@@ -295,6 +295,11 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.modal-backdrop--instant,
+.modal--instant {
+  animation: none;
+}
+
 .modal__close {
   position: absolute;
   right: 16px;
