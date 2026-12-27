@@ -268,16 +268,21 @@ function preset(id: string, name: string, nameEn: string, grid: string): Formati
 }
 
 /**
- * Built-in examples (not user-deletable). The first is Master-compatible
- * (platoon in the non-flag HQ); the second shows the traditional mine guard.
- * Both are legal under Classic and Modern placement rules; Modern health is
+ * Built-in examples (not user-deletable):
+ * - Balanced: officer HQ guard, mixed high/mid pieces on both wings.
+ * - Aggressive: Major General / Brigadier General vanguard on the front row,
+ *   with General / Field Marshal / Bombs directly behind it.
+ * - Defensive: low-cost front screen, divisions and commanders on the second
+ *   line, Bombs guarding the approach, officer guard beside the flag.
+ * - Traditional Guard: legacy mine-guard formation for comparison.
+ * All are legal under Classic and Modern placement rules; Modern health is
  * assigned when a formation is converted to a GameState.
  */
 export const FORMATION_PRESETS: readonly FormationPreset[] = [
   preset(
-    'preset-officer-guard',
-    '范例 · 中军固守',
-    'Example · Officer Guard',
+    'preset-balanced',
+    '范例 · 均衡阵',
+    'Example · Balanced',
     [
       '雷 旗 雷 排 雷',
       '司 军 师 旅 炸',
@@ -285,6 +290,32 @@ export const FORMATION_PRESETS: readonly FormationPreset[] = [
       '团 营 · 连 排',
       '连 · 营 · 工',
       '团 连 排 工 工',
+    ].join('\n'),
+  ),
+  preset(
+    'preset-aggressive',
+    '范例 · 进攻阵',
+    'Example · Aggressive',
+    [
+      '雷 旗 雷 排 雷',
+      '连 排 排 工 工',
+      '营 · 连 · 工',
+      '炸 团 · 营 连',
+      '炸 · 军 · 司',
+      '师 旅 师 旅 团',
+    ].join('\n'),
+  ),
+  preset(
+    'preset-defensive',
+    '范例 · 防守阵',
+    'Example · Defensive',
+    [
+      '雷 旗 雷 排 雷',
+      '连 排 工 工 团',
+      '旅 · 炸 · 连',
+      '旅 军 · 司 炸',
+      '师 · 师 · 营',
+      '团 营 连 排 工',
     ].join('\n'),
   ),
   preset(

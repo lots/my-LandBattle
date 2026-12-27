@@ -27,6 +27,11 @@ describe('formation library parser', () => {
     }
     expect(isMasterGuidelineFormation(FORMATION_PRESETS[0]!.cells)).toBe(true);
     expect(FORMATION_PRESETS.some((p) => !isMasterGuidelineFormation(p.cells))).toBe(true);
+    for (const id of ['preset-balanced', 'preset-aggressive', 'preset-defensive']) {
+      const entry = FORMATION_PRESETS.find((p) => p.id === id);
+      expect(entry, id).toBeDefined();
+      expect(isMasterGuidelineFormation(entry!.cells), id).toBe(true);
+    }
   });
 
   it('accepts spaced, compact and full-name input and round-trips the formatted grid', () => {
@@ -122,6 +127,7 @@ describe('formation library parser', () => {
     const masterChoice = pickAILibraryFormation(choices, true, () => 0.1);
     expect(masterChoice).not.toBeNull();
     expect(isMasterGuidelineFormation(masterChoice!.cells)).toBe(true);
-    expect(pickAILibraryFormation([choices[1]!], true, () => 0.1)).toBeNull();
+    const nonMaster = FORMATION_PRESETS.find((p) => !isMasterGuidelineFormation(p.cells))!;
+    expect(pickAILibraryFormation([nonMaster], true, () => 0.1)).toBeNull();
   });
 });
