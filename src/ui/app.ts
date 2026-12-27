@@ -198,6 +198,7 @@ type ReportDetail = 'full' | 'compact' | 'minimal';
 const REVEAL_STORAGE_KEY = 'luzhanqi-reveal';
 const REPORT_DETAIL_STORAGE_KEY = 'luzhanqi-report-detail';
 const FORMATION_STORAGE_KEY = 'luzhanqi-formations';
+const FORMATION_OVERRIDES_STORAGE_KEY = 'luzhanqi-formation-overrides';
 
 function loadRevealPreference(): boolean {
   try {
@@ -230,6 +231,14 @@ interface DisplayFormation {
   grid: string;
   cells: FormationCell[];
   builtIn: boolean;
+  overridden?: boolean;
+}
+
+interface FormationOverrideRecord {
+  name?: string;
+  nameEn?: string;
+  grid: string;
+  cells: FormationCell[];
 }
 
 function loadUserFormations(): UserFormationRecord[] {
@@ -254,6 +263,35 @@ function loadUserFormations(): UserFormationRecord[] {
     return out;
   } catch {
     return [];
+  }
+}
+
+function loadFormationOverrides(): Record<string, FormationOverrideRecord> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FORMATION_OVERRIDES_STORAGE_KEY) ?? '{}');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out: Record<string, FormationOverrideRecord> = {};
+    for (const [id, item] of Object.entries(raw as Record<string, unknown>)) {
+      if (!item || typeof item !== 'object') continue;
+      const candidate = item as { name?: unknown; nameEn?: unknown; grid?: unknown };
+      if (typeof candidate.grid !== 'string') continue;
+      const parsed = parseFormationGrid(candidate.grid);
+      if (!parsed.ok || !parsed.cells) continue;
+      const override: FormationOverrideRecord = {
+        grid: formatFormationGrid(parsed.cells),
+        cells: parsed.cells,
+      };
+      if (typeof candidate.name === 'string' && candidate.name.trim()) {
+        override.name = candidate.name.trim().slice(0, 40);
+      }
+      if (typeof candidate.nameEn === 'string' && candidate.nameEn.trim()) {
+        override.nameEn = candidate.nameEn.trim().slice(0, 40);
+      }
+      out[id] = override;
+    }
+    return out;
+  } catch {
+    return {};
   }
 }
 /** Local two-player visibility. AI mode always forces `hidden`. */
@@ -436,9 +474,13 @@ export class App {
   private reportDetail: ReportDetail = loadReportDetailPreference();
   /** User-entered formations (built-in presets are always added separately). */
   private userFormations: UserFormationRecord[] = loadUserFormations();
+  /** Local edits to built-in presets, keyed by preset id. */
+  private formationOverrides: Record<string, FormationOverrideRecord> = loadFormationOverrides();
   private formationDraftName = '';
   private formationDraftCells: FormationCell[] = FORMATION_PRESETS[0]!.cells.slice();
   private formationDraftSelected: number | null = null;
+  /** Preset id or user-record id currently being edited; null = new formation. */
+  private formationEditingId: string | null = null;
   private formationError: string | null = null;
   /** Where the separate Options screen returns when closed. */
   private optionsReturn: 'home' | 'game' = 'home';
@@ -735,10 +777,11 @@ export class App {
         this.formationDraftCells = (
           this.session && this.session.state.phase === 'setup' && this.session.setupSide
             ? formationCellsFromState(this.session.state, this.session.setupSide)
-            : FORMATION_PRESETS[0]!.cells
+            : this.defaultDraftCells()
         ).slice();
         this.formationDraftName = '';
         this.formationDraftSelected = null;
+        this.formationEditingId = null;
         this.formationError = null;
         this.sound.play('click');
         this.openModal({ type: 'formations' });
@@ -747,11 +790,26 @@ export class App {
         this.handleFormationCellClick(Number(el.dataset.formationCell));
         break;
       case 'reset-formation-draft':
-        this.formationDraftCells = FORMATION_PRESETS[0]!.cells.slice();
+        this.formationDraftCells = this.defaultDraftCells();
         this.formationDraftSelected = null;
         this.formationError = null;
         this.sound.play('click');
         this.renderModal();
+        break;
+      case 'edit-formation':
+        this.editFormationById(el.dataset.formationId ?? '');
+        break;
+      case 'cancel-edit-formation':
+        this.formationEditingId = null;
+        this.formationDraftCells = this.defaultDraftCells();
+        this.formationDraftName = '';
+        this.formationDraftSelected = null;
+        this.formationError = null;
+        this.sound.play('click');
+        this.renderModal();
+        break;
+      case 'reset-builtin-formation':
+        this.resetBuiltinFormation(el.dataset.formationId ?? '');
         break;
       case 'fill-formation-current':
         this.fillFormationFromCurrent();
@@ -1000,14 +1058,18 @@ export class App {
 
   /** Built-in presets plus this device's user formations, localized for display. */
   private allFormations(): DisplayFormation[] {
-    const presets: DisplayFormation[] = FORMATION_PRESETS.map((preset) => ({
-      id: preset.id,
-      name: preset.name,
-      nameEn: preset.nameEn,
-      grid: preset.grid,
-      cells: preset.cells,
-      builtIn: true,
-    }));
+    const presets: DisplayFormation[] = FORMATION_PRESETS.map((preset) => {
+      const override = this.formationOverrides[preset.id];
+      return {
+        id: preset.id,
+        name: override?.name ?? preset.name,
+        nameEn: override?.nameEn ?? preset.nameEn,
+        grid: override?.grid ?? preset.grid,
+        cells: override?.cells ?? preset.cells,
+        builtIn: true,
+        overridden: !!override,
+      };
+    });
     const user: DisplayFormation[] = this.userFormations.map((record) => ({
       id: record.id,
       name: record.name,
@@ -1016,6 +1078,27 @@ export class App {
       builtIn: false,
     }));
     return [...presets, ...user];
+  }
+
+  private persistFormationOverrides(): void {
+    try {
+      const payload: Record<string, { name?: string; nameEn?: string; grid: string }> = {};
+      for (const [id, override] of Object.entries(this.formationOverrides)) {
+        payload[id] = {
+          ...(override.name ? { name: override.name } : {}),
+          ...(override.nameEn ? { nameEn: override.nameEn } : {}),
+          grid: override.grid,
+        };
+      }
+      localStorage.setItem(FORMATION_OVERRIDES_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      /* storage unavailable — keep the in-memory overrides for this session */
+    }
+  }
+
+  /** Stock Balanced sample used to start a new formation (overrides stay library-only). */
+  private defaultDraftCells(): FormationCell[] {
+    return FORMATION_PRESETS[0]!.cells.slice();
   }
 
   private formationDisplayName(entry: DisplayFormation): string {
@@ -1084,6 +1167,46 @@ export class App {
     this.renderModal();
   }
 
+  private editFormationById(id: string): void {
+    const entry = this.allFormations().find((candidate) => candidate.id === id);
+    if (!entry) return;
+    this.formationEditingId = entry.id;
+    this.formationDraftCells = entry.cells.slice();
+    this.formationDraftName = this.formationDisplayName(entry);
+    this.formationDraftSelected = null;
+    this.formationError = null;
+    this.sound.play('click');
+    this.renderModal();
+  }
+
+  private finishFormationEdit(toastMessage: string): void {
+    this.formationEditingId = null;
+    this.formationDraftName = '';
+    this.formationDraftCells = this.defaultDraftCells();
+    this.formationDraftSelected = null;
+    this.formationError = null;
+    this.sound.play('click');
+    this.toast(toastMessage, 'info');
+    this.renderModal();
+  }
+
+  private resetBuiltinFormation(id: string): void {
+    if (!(id in this.formationOverrides)) return;
+    delete this.formationOverrides[id];
+    this.persistFormationOverrides();
+    if (this.formationEditingId === id) {
+      const preset = FORMATION_PRESETS.find((candidate) => candidate.id === id);
+      this.formationEditingId = null;
+      this.formationDraftName = '';
+      this.formationDraftCells = (preset?.cells ?? FORMATION_PRESETS[0]!.cells).slice();
+      this.formationDraftSelected = null;
+      this.formationError = null;
+    }
+    this.sound.play('click');
+    this.toast(this.copy.formations.resetBuiltinToast, 'info');
+    this.renderModal();
+  }
+
   private saveFormationFromDraft(): void {
     const f = this.copy.formations;
     // Read the DOM too in case an input event was not delivered; the draft
@@ -1101,7 +1224,8 @@ export class App {
       this.renderModal();
       return;
     }
-    if (this.userFormations.length >= 50) {
+    const editingId = this.formationEditingId;
+    if (!editingId && this.userFormations.length >= 50) {
       this.formationError = f.tooMany;
       this.renderModal();
       return;
@@ -1109,7 +1233,10 @@ export class App {
     const cells = this.formationDraftCells;
     const canonical = formatFormationGrid(cells);
     const lowerName = name.toLowerCase();
+    // Exclude the entry currently being edited so it does not collide with
+    // itself (a rename or layout tweak is allowed).
     const duplicate = this.allFormations().some((entry) => {
+      if (entry.id === editingId) return false;
       const names = [entry.name, entry.nameEn].filter(Boolean).map((value) => value!.toLowerCase());
       return names.includes(lowerName) || formatFormationGrid(entry.cells) === canonical;
     });
@@ -1117,6 +1244,38 @@ export class App {
       this.formationError = f.duplicate;
       this.renderModal();
       return;
+    }
+    if (editingId) {
+      const preset = FORMATION_PRESETS.find((candidate) => candidate.id === editingId);
+      const current = this.allFormations().find((entry) => entry.id === editingId);
+      if (preset && current) {
+        const previous = this.formationOverrides[editingId];
+        const override: FormationOverrideRecord = { grid: canonical, cells: cells.slice() };
+        if (name !== this.formationDisplayName(current)) {
+          // A single edited name is used for both UI languages.
+          override.name = name;
+          override.nameEn = name;
+        } else if (previous?.name) {
+          override.name = previous.name;
+          override.nameEn = previous.nameEn ?? previous.name;
+        }
+        this.formationOverrides[editingId] = override;
+        this.persistFormationOverrides();
+        this.finishFormationEdit(f.updatedToast);
+        return;
+      }
+      const userIndex = this.userFormations.findIndex((record) => record.id === editingId);
+      if (userIndex >= 0) {
+        this.userFormations[userIndex] = {
+          ...this.userFormations[userIndex]!,
+          name,
+          grid: canonical,
+          cells: cells.slice(),
+        };
+        this.persistUserFormations();
+        this.finishFormationEdit(f.updatedToast);
+        return;
+      }
     }
     const record: UserFormationRecord = {
       id: `user-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -1126,13 +1285,7 @@ export class App {
     };
     this.userFormations.push(record);
     this.persistUserFormations();
-    this.formationDraftName = '';
-    this.formationDraftCells = FORMATION_PRESETS[0]!.cells.slice();
-    this.formationDraftSelected = null;
-    this.formationError = null;
-    this.sound.play('click');
-    this.toast(f.savedToast, 'info');
-    this.renderModal();
+    this.finishFormationEdit(f.savedToast);
   }
 
   private deleteFormationById(id: string): void {
@@ -1140,6 +1293,13 @@ export class App {
     this.userFormations = this.userFormations.filter((record) => record.id !== id);
     if (this.userFormations.length === before) return;
     this.persistUserFormations();
+    if (this.formationEditingId === id) {
+      this.formationEditingId = null;
+      this.formationDraftCells = this.defaultDraftCells();
+      this.formationDraftName = '';
+      this.formationDraftSelected = null;
+      this.formationError = null;
+    }
     this.sound.play('click');
     this.toast(this.copy.formations.deletedToast, 'info');
     this.renderModal();
@@ -5258,10 +5418,16 @@ export class App {
             <article class="formation-card${entry.builtIn ? ' formation-card--builtin' : ''}">
               <div class="formation-card__head">
                 <div class="formation-card__identity">
-                  <span class="formation-card__badge">${entry.builtIn ? f.builtinBadge : f.userBadge}</span>
+                  <span class="formation-card__badge">${entry.builtIn ? f.builtinBadge : f.userBadge}${entry.overridden ? ` · ${f.editedBadge}` : ''}</span>
                   <h4 class="formation-card__name">${escapeHtml(this.formationDisplayName(entry))}</h4>
                 </div>
                 <div class="formation-card__actions">
+                  <button type="button" class="formation-action" data-action="edit-formation" data-formation-id="${escapeHtml(entry.id)}">${icon('sliders')}<span>${f.edit}</span></button>
+                  ${
+                    entry.builtIn && entry.overridden
+                      ? `<button type="button" class="formation-action" data-action="reset-builtin-formation" data-formation-id="${escapeHtml(entry.id)}">${icon('retry')}<span>${f.resetBuiltin}</span></button>`
+                      : ''
+                  }
                   ${
                     entry.builtIn
                       ? ''
@@ -5306,7 +5472,7 @@ export class App {
           }
         </section>
         <section class="formations-editor">
-          <h3 class="formations-section-title">${f.formatTitle}</h3>
+          <h3 class="formations-section-title">${this.formationEditingId === null ? f.formatTitle : f.editTitle}</h3>
           <p class="formations-help">${f.formatHelp}</p>
           <div class="formation-editor-grid" role="group" aria-label="${escapeHtml(f.gridAria)}">
             ${editorCells}
@@ -5317,8 +5483,12 @@ export class App {
           ${this.formationError ? `<p class="formations-error" role="alert">${icon('info')} ${escapeHtml(this.formationError)}</p>` : ''}
           <div class="formations-editor-actions">
             <button type="button" class="btn btn--ghost formation-editor-btn" data-action="fill-formation-current"${canApply ? '' : ' disabled'}>${icon('download')}<span>${f.fillCurrent}</span></button>
-            <button type="button" class="btn btn--ghost formation-editor-btn" data-action="reset-formation-draft">${icon('shuffle')}<span>${f.resetDraft}</span></button>
-            <button type="button" class="btn btn--primary formation-editor-btn" data-action="save-formation">${icon('shield')}<span>${f.save}</span></button>
+            ${
+              this.formationEditingId === null
+                ? `<button type="button" class="btn btn--ghost formation-editor-btn" data-action="reset-formation-draft">${icon('shuffle')}<span>${f.resetDraft}</span></button>`
+                : `<button type="button" class="btn btn--ghost formation-editor-btn" data-action="cancel-edit-formation">${icon('close')}<span>${f.cancelEdit}</span></button>`
+            }
+            <button type="button" class="btn btn--primary formation-editor-btn" data-action="save-formation">${icon('shield')}<span>${this.formationEditingId === null ? f.save : f.saveEdit}</span></button>
           </div>
         </section>
       </div>
