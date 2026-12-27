@@ -2,10 +2,11 @@
  * Public combat-power summary for one side.
  *
  * Only regular ranked pieces have a combat ability (司令 100 … 工兵 20);
- * Bomb / Landmine / Flag do not use health combat, so they contribute no
- * combat power and are excluded from the average denominator. Modern Rules
- * scale each ranked piece by its current health percentage. This helper uses
- * forEachBoardPiece so Modern camp stacks are included.
+ * Modern Rules scale each ranked piece by its current health percentage.
+ * Bomb and Landmine are tracked separately as special points (one point per
+ * surviving special piece; a fresh side has 2 Bombs + 3 Landmines = 5).
+ * Flag contributes to neither metric. This helper uses forEachBoardPiece so
+ * Modern camp stacks are included.
  */
 import { abilityOf } from './pieces';
 import { forEachBoardPiece } from './occupancy';
@@ -20,15 +21,19 @@ export interface SidePowerStats {
   combatants: number;
   /** Number of all surviving pieces (including Bomb / Landmine / Flag). */
   alive: number;
+  /** One point per surviving Bomb or Landmine (5 at the start of a game). */
+  specialPoints: number;
 }
 
 export function sidePowerStats(state: GameState, side: Side): SidePowerStats {
   let total = 0;
   let combatants = 0;
   let alive = 0;
+  let specialPoints = 0;
   forEachBoardPiece(state, (piece) => {
     if (piece.side !== side) return;
     alive++;
+    if (piece.kind === 'bomb' || piece.kind === 'mine') specialPoints++;
     const ability = abilityOf(piece.kind);
     if (ability <= 0) return;
     combatants++;
@@ -43,5 +48,6 @@ export function sidePowerStats(state: GameState, side: Side): SidePowerStats {
     average: combatants > 0 ? total / combatants : 0,
     combatants,
     alive,
+    specialPoints,
   };
 }

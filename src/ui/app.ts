@@ -4463,6 +4463,7 @@ export class App {
           <div class="player-card__power${powerVisible ? '' : ' is-hidden'}" title="${escapeHtml(powerVisible ? c.powerTitle : c.powerHidden)}">
             <div class="player-card__power-line"><span>${c.totalPower}</span><strong>${powerVisible ? this.formatPowerStat(power.total) : '—'}</strong></div>
             <div class="player-card__power-line"><span>${c.averagePower}</span><strong>${powerVisible ? this.formatPowerStat(power.average) : '—'}</strong></div>
+            <div class="player-card__power-line"><span>${c.specialPoints}</span><strong>${powerVisible ? this.formatPowerStat(power.specialPoints) : '—'}</strong></div>
           </div>
         </div>
         <div class="player-card__count" title="${c.aliveTitle}"><strong>${alive}</strong><span>/ 25</span></div>

@@ -289,7 +289,8 @@ const zh = {
     aliveTitle: '存活棋子',
     totalPower: '总体战斗力',
     averagePower: '平均战斗力',
-    powerTitle: '仅统计存活常规兵种的基础能力；现代规则按当前生命比例折算。平均 = 总体战斗力 ÷ 存活常规兵种数；炸弹、地雷与军旗不计入。',
+    powerTitle: '仅统计存活常规兵种的基础能力；现代规则按当前生命比例折算。平均 = 总体战斗力 ÷ 存活常规兵种数。炸弹与地雷另计为特殊点，每枚 1 点，开局 5 点。',
+    specialPoints: '特殊点',
     powerHidden: '暗棋模式：对方战力未公开',
   },
   battle: {
@@ -498,7 +499,7 @@ const zh = {
       '行营在布阵时必须留空。',
       '布阵时可点击两枚己方棋子交换，但交换后的阵型须依然合法。',
       '<strong>阵型库</strong>：首页或布阵页可打开「阵型库」。在其中点击一枚棋子、再点击另一枚棋子即可互换位置（须保持合法布阵，行营留空）；满意后命名并确认加入阵型库，也可应用到己方布阵。AI 也会在随机构建与阵型库范例之间选择。',
-      '<strong>战斗力统计</strong>：双方玩家卡片显示「总体战斗力」与「平均战斗力」。仅统计存活的常规兵种基础能力（司令100…工兵20）；现代规则按当前生命比例折算。平均战斗力 = 总体战斗力 ÷ 存活常规兵种数；炸弹、地雷与军旗不计入。暗棋模式下对方战力不公开。',
+      '<strong>战斗力统计</strong>：双方玩家卡片显示「总体战斗力」「平均战斗力」与「特殊点」。仅统计存活的常规兵种基础能力（司令100…工兵20）；现代规则按当前生命比例折算。平均战斗力 = 总体战斗力 ÷ 存活常规兵种数。炸弹与地雷另计为特殊点，每枚 1 点，开局 5 点。暗棋模式下对方战力不公开。',
     ],
     section04Bullets: [
       '暗棋模式下，对方未亮明的棋子只显示背面；己方棋子始终可见。',
@@ -749,7 +750,8 @@ const en: UiCopy = {
     aliveTitle: 'Living pieces',
     totalPower: 'Total combat power',
     averagePower: 'Average combat power',
-    powerTitle: 'Uses surviving ranked pieces only; Modern Rules scale by current health. Average = total combat power ÷ surviving ranked pieces. Bomb, Landmine and Flag are not counted.',
+    powerTitle: 'Uses surviving ranked pieces only; Modern Rules scale by current health. Average = total combat power ÷ surviving ranked pieces. Bombs and Landmines count separately as special points: 1 point each, 5 at the start.',
+    specialPoints: 'Special points',
     powerHidden: 'Hidden play: opponent power is not public',
   },
   battle: {
@@ -960,7 +962,7 @@ const en: UiCopy = {
       'Camps must be empty during deployment.',
       'During deployment you may click two friendly pieces to swap them, provided the formation remains legal.',
       '<strong>Formation Library</strong>: open it from the home header or deployment page. Click one piece, then click another piece to swap them (the formation must stay legal and camps empty); name and confirm to add it to the library, or apply an entry to your setup. The AI also chooses between building randomly and drawing library examples.',
-      '<strong>Combat power</strong>: both player cards show total and average combat power. Only surviving ranked pieces count (Field Marshal 100 … Engineer 20); Modern Rules scale each by current health. Average = total ÷ surviving ranked pieces; Bomb, Landmine and Flag are excluded. Opponent power stays hidden in dark play.',
+      '<strong>Combat power</strong>: both player cards show total combat power, average combat power and special points. Only surviving ranked pieces count (Field Marshal 100 … Engineer 20); Modern Rules scale each by current health. Average = total ÷ surviving ranked pieces. Bombs and Landmines count separately as special points: 1 point each, 5 at the start. Opponent power stays hidden in dark play.',
     ],
     section04Bullets: [
       'In Hidden mode, unrevealed enemy pieces show only their backs; your own pieces are always visible.',

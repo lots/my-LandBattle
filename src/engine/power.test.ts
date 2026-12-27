@@ -13,8 +13,10 @@ describe('side power summary', () => {
     expect(red.total).toBe(980);
     expect(red.combatants).toBe(19);
     expect(red.alive).toBe(25);
+    expect(red.specialPoints).toBe(5); // 2 Bombs + 3 Landmines
     expect(red.average).toBeCloseTo(980 / 19);
     expect(blue.total).toBe(red.total);
+    expect(blue.specialPoints).toBe(5);
   });
 
   it('scales regular pieces by current Modern health', () => {
@@ -26,6 +28,7 @@ describe('side power summary', () => {
     expect(before.total - after.total).toBe(50);
     expect(after.combatants).toBe(19);
     expect(after.average).toBeLessThan(before.average);
+    expect(after.specialPoints).toBe(5);
   });
 
   it('counts Modern camp-stacked ranked pieces in total and average', () => {
@@ -42,5 +45,17 @@ describe('side power summary', () => {
     expect(stats.combatants).toBe(19);
     expect(stats.alive).toBe(25);
     expect(stats.total).toBe(980);
+    expect(stats.specialPoints).toBe(5);
+  });
+
+  it('counts each surviving Bomb or Landmine as one special point', () => {
+    const state = randomGameState(mulberry32(10), 'playing', 'classic');
+    const bombCell = state.cells.findIndex((p) => p?.side === 'red' && p.kind === 'bomb');
+    const mineCell = state.cells.findIndex((p) => p?.side === 'red' && p.kind === 'mine');
+    state.cells[bombCell] = null;
+    state.cells[mineCell] = null;
+    const stats = sidePowerStats(state, 'red');
+    expect(stats.specialPoints).toBe(3);
+    expect(stats.total).toBe(980); // ranked combat power is unaffected
   });
 });
