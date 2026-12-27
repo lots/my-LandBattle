@@ -4581,6 +4581,9 @@ export class App {
     const control = (action: string, label: string, iconName: string, disabled: boolean): string =>
       `<button type="button" class="btn btn--ghost replay-btn" data-action="${action}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}"${disabled ? ' disabled' : ''}>${icon(iconName)}</button>`;
     return `
+      <div class="player-stack replay-player-stack replay-player-stack--blue">
+        ${this.playerCardMarkup('blue')}
+      </div>
       <section class="panel panel--turn panel--enter replay-panel">
         <p class="panel__eyebrow"><span class="eyebrow-line"></span>RECORD REPLAY</p>
         <h2 class="turn-title">${c.title}</h2>
@@ -4607,8 +4610,7 @@ export class App {
         <p class="turn-hint turn-hint--subtle replay-hint">${icon('eye')} ${c.viewOnly} · ${c.autoNote}</p>
         <a class="text-link replay-samples-link" href="samples/">${icon('flag')}<span>${c.sampleGallery}</span></a>
       </section>
-      <div class="player-stack">
-        ${this.playerCardMarkup('blue')}
+      <div class="player-stack replay-player-stack replay-player-stack--red">
         <div class="player-stack__vs">VS<span>${this.copy.battle.moveLabel(index)}</span></div>
         ${this.playerCardMarkup('red')}
       </div>
