@@ -64,6 +64,30 @@ import flagIcon from '../assets/insignia/flag.png';
 import mineIcon from '../assets/insignia/mine.png';
 import platoonIcon from '../assets/insignia/platoon.png';
 import regimentIcon from '../assets/insignia/regiment.png';
+import woodcutCommanderRed from '../assets/woodcut/commander-red.png';
+import woodcutCommanderBlue from '../assets/woodcut/commander-blue.png';
+import woodcutArmyRed from '../assets/woodcut/army-red.png';
+import woodcutArmyBlue from '../assets/woodcut/army-blue.png';
+import woodcutDivisionRed from '../assets/woodcut/division-red.png';
+import woodcutDivisionBlue from '../assets/woodcut/division-blue.png';
+import woodcutBrigadeRed from '../assets/woodcut/brigade-red.png';
+import woodcutBrigadeBlue from '../assets/woodcut/brigade-blue.png';
+import woodcutRegimentRed from '../assets/woodcut/regiment-red.png';
+import woodcutRegimentBlue from '../assets/woodcut/regiment-blue.png';
+import woodcutBattalionRed from '../assets/woodcut/battalion-red.png';
+import woodcutBattalionBlue from '../assets/woodcut/battalion-blue.png';
+import woodcutCompanyRed from '../assets/woodcut/company-red.png';
+import woodcutCompanyBlue from '../assets/woodcut/company-blue.png';
+import woodcutPlatoonRed from '../assets/woodcut/platoon-red.png';
+import woodcutPlatoonBlue from '../assets/woodcut/platoon-blue.png';
+import woodcutEngineerRed from '../assets/woodcut/engineer-red.png';
+import woodcutEngineerBlue from '../assets/woodcut/engineer-blue.png';
+import woodcutBombRed from '../assets/woodcut/bomb-red.png';
+import woodcutBombBlue from '../assets/woodcut/bomb-blue.png';
+import woodcutMineRed from '../assets/woodcut/mine-red.png';
+import woodcutMineBlue from '../assets/woodcut/mine-blue.png';
+import woodcutFlagRed from '../assets/woodcut/flag-red.png';
+import woodcutFlagBlue from '../assets/woodcut/flag-blue.png';
 
 /** English-mode face skin: reference insignia, code and symbol per piece kind. */
 export const INSIGNIA_ICONS: Record<Kind, string> = {
@@ -98,63 +122,20 @@ export const INSIGNIA_CODES: Record<Kind, string> = {
 
 export type PieceSkin = 'insignia' | 'woodcut';
 
-/** Traditional vertical labels for the woodcut skin (red and blue share them). */
-export const WOODCUT_NAMES: Record<Kind, string> = {
-  commander: '司令',
-  army: '軍長',
-  division: '師長',
-  brigade: '旅長',
-  regiment: '團長',
-  battalion: '營長',
-  company: '連長',
-  platoon: '排長',
-  engineer: '工兵',
-  bomb: '炸彈',
-  mine: '地雷',
-  flag: '軍旗',
-};
-
-const woodcutSvg = (body: string): string =>
-  `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
-
-/** Original woodblock-inspired line art (not copied from the reference booklet). */
-export const WOODCUT_ART: Record<Kind, string> = {
-  commander: woodcutSvg(
-    '<circle cx="32" cy="32" r="23"/><path d="M32 7l5.4 18.2L56 30l-15 8.4L44 57 32 45 20 57l3-18.6L8 30l18.6-4.8z"/><circle cx="32" cy="32" r="6"/>',
-  ),
-  army: woodcutSvg(
-    '<path d="M17 50L47 18M47 50L17 18"/><circle cx="49" cy="16" r="4"/><circle cx="15" cy="16" r="4"/><path d="M29 29l6 6M29 35l6-6"/><path d="M10 56h44"/>',
-  ),
-  division: woodcutSvg(
-    '<path d="M32 7l25 25-25 25L7 32z"/><path d="M32 19l3.7 8.4L44 31l-8.3 3.6L32 43l-3.7-8.4L20 31l8.3-3.6z"/>',
-  ),
-  brigade: woodcutSvg(
-    '<path d="M15 10h34v23c0 10-8 16-17 21-9-5-17-11-17-21z"/><path d="M22 23l10 8 10-8M22 35l10 8 10-8"/>',
-  ),
-  regiment: woodcutSvg(
-    '<path d="M16 9h32v25L32 53 16 34z"/><path d="M23 24l9 8 9-8M23 35l9 8 9-8"/>',
-  ),
-  battalion: woodcutSvg(
-    '<path d="M20 11v44M20 15h28l-7 9 7 9H20"/><path d="M11 56h28"/>',
-  ),
-  company: woodcutSvg(
-    '<circle cx="32" cy="31" r="20"/><path d="M22 29l10 8 10-8M22 40l10 8 10-8"/>',
-  ),
-  platoon: woodcutSvg(
-    '<path d="M13 23l19 15 19-15"/><path d="M13 41h38"/><circle cx="32" cy="13" r="3"/>',
-  ),
-  engineer: woodcutSvg(
-    '<circle cx="32" cy="32" r="11"/><circle cx="32" cy="32" r="4"/><path d="M32 8v10M32 46v10M8 32h10M46 32h10M15 15l7 7M42 42l7 7M49 15l-7 7M22 42l-7 7"/>',
-  ),
-  bomb: woodcutSvg(
-    '<circle cx="27" cy="39" r="15"/><path d="M37 27c2-8 9-12 17-9M44 14l-2 5M52 18l-4 3M49 10l1 6"/><path d="M21 35c1-4 4-7 8-8"/>',
-  ),
-  mine: woodcutSvg(
-    '<circle cx="32" cy="32" r="13"/><circle cx="32" cy="32" r="5"/><path d="M32 8v11M32 45v11M8 32h11M45 32h11M15 15l8 8M41 41l8 8M49 15l-8 8M23 41l-8 8"/>',
-  ),
-  flag: woodcutSvg(
-    '<path d="M20 10v46M20 14h29l-7 9 7 9H20"/><path d="M11 56h42"/><path d="M26 31c5-5 10-5 15 0"/>',
-  ),
+/** Exact traditional wooden-set artwork extracted from the credited booklet (Red), plus a hue-recoloured Blue version. */
+export const WOODCUT_ART: Record<Kind, { red: string; blue: string }> = {
+  commander: { red: woodcutCommanderRed, blue: woodcutCommanderBlue },
+  army: { red: woodcutArmyRed, blue: woodcutArmyBlue },
+  division: { red: woodcutDivisionRed, blue: woodcutDivisionBlue },
+  brigade: { red: woodcutBrigadeRed, blue: woodcutBrigadeBlue },
+  regiment: { red: woodcutRegimentRed, blue: woodcutRegimentBlue },
+  battalion: { red: woodcutBattalionRed, blue: woodcutBattalionBlue },
+  company: { red: woodcutCompanyRed, blue: woodcutCompanyBlue },
+  platoon: { red: woodcutPlatoonRed, blue: woodcutPlatoonBlue },
+  engineer: { red: woodcutEngineerRed, blue: woodcutEngineerBlue },
+  bomb: { red: woodcutBombRed, blue: woodcutBombBlue },
+  mine: { red: woodcutMineRed, blue: woodcutMineBlue },
+  flag: { red: woodcutFlagRed, blue: woodcutFlagBlue },
 };
 
 /** Inputs needed to render one board snapshot. Owned by `App.render()`. */
@@ -427,12 +408,9 @@ function pieceMarkup(
       ? `<span class="piece__hp-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, piece.health))}%"></i></span><span class="piece__hp-num" aria-hidden="true">${piece.health}</span>`
       : '';
   if (woodcut) {
-    const glyphs = [...WOODCUT_NAMES[piece.kind]].map((char) => `<b>${char}</b>`).join('');
+    const art = WOODCUT_ART[piece.kind][piece.side];
     return `<div ${attrs} data-kind="${piece.kind}" aria-hidden="true">
-    <span class="piece__woodcut-grain"></span>
-    <span class="piece__woodcut-name">${glyphs}</span>
-    <span class="piece__woodcut-art">${WOODCUT_ART[piece.kind]}</span>
-    <span class="piece__woodcut-code">${INSIGNIA_CODES[piece.kind]}</span>
+    <img class="piece__woodcut-image" src="${art}" alt="" draggable="false" />
     ${hpMarkup}
     ${piece.revealed ? '<span class="piece__reveal-mark"></span>' : ''}
   </div>`;
