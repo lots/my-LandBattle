@@ -377,6 +377,10 @@ const zh = {
     loadError: '无法读取棋谱：文件无效、已损坏，或不是受支持的 LZQ 棋谱。',
     playerBadge: '棋谱回放',
     players: (red: string, blue: string) => `红方：${red} · 蓝方：${blue}`,
+    audioTitle: '点击开始自动播放（开启音效）',
+    audioDesc: '手机浏览器要求先点击一次页面，才能播放声音。点击下方按钮后，示例棋谱会自动从头播放，并播放全部音效。',
+    audioStart: '开始自动播放',
+    audioNote: '也可以关闭此提示，再用回放面板里的「播放」按钮手动开始。',
   },
   options: {
     localTitle: '双人对弈',
@@ -907,6 +911,10 @@ const en: UiCopy = {
     loadError: 'Could not load record: invalid, damaged, or unsupported LZQ file.',
     playerBadge: 'Replay',
     players: (red: string, blue: string) => `Red: ${red} · Blue: ${blue}`,
+    audioTitle: 'Tap to start auto-play with sound',
+    audioDesc: 'Mobile browsers require a tap before playing audio. After you tap the button below, the sample replay starts automatically from the beginning with every sound effect.',
+    audioStart: 'Start auto-play with sound',
+    audioNote: 'You can also dismiss this prompt and start with the Play button in the replay panel.',
   },
   options: {
     localTitle: 'Local Duel',

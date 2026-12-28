@@ -447,6 +447,7 @@ type Modal =
   | { type: 'local-options' }
   | { type: 'ai-options' }
   | { type: 'ai-live-options' }
+  | { type: 'replay-audio' }
   | { type: 'online-entry' }
   | { type: 'online-lobby' }
   | { type: 'formations' }
@@ -829,6 +830,10 @@ export class App {
         break;
       case 'replay-start':
         this.replayJump(0);
+        break;
+      case 'replay-start-audio':
+        this.closeModal();
+        this.toggleReplayPlayback();
         break;
       case 'replay-end':
         this.replayJump(Number.MAX_SAFE_INTEGER);
@@ -2898,6 +2903,15 @@ export class App {
       const text = await response.text();
       const data = buildLzqReplay(text);
       this.startReplay(data, fileName);
+      // Sample deep links are navigations, not gestures on the landing page.
+      // Mobile browsers reject an unmuted AudioContext until the new page gets
+      // a tap, so gate the first move behind one explicit button. That makes
+      // every sample move (including the first clash) audible.
+      if (this.session?.mode !== 'replay') return;
+      if (this.sound.enabled) {
+        this.openModal({ type: 'replay-audio' });
+        return;
+      }
       this.toggleReplayPlayback();
     } catch {
       this.toast(this.copy.replay.loadError, 'warn');
@@ -5158,6 +5172,22 @@ export class App {
     `;
   }
 
+  /** Mobile-safe autoplay gate: browsers need a gesture before AudioContext can run. */
+  private replayAudioMarkup(): string {
+    const c = this.copy.replay;
+    return `
+      <button type="button" class="modal__close" data-action="close-modal" aria-label="${this.copy.common.close}">${icon('close')}</button>
+      <p class="modal__eyebrow"><span class="eyebrow-line"></span>REPLAY · AUDIO</p>
+      <h2 class="modal__title" id="modal-title">${c.audioTitle}</h2>
+      <p class="modal__desc">${c.audioDesc}</p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" data-action="close-modal">${this.copy.modal.cancel}</button>
+        <button type="button" class="btn btn--primary btn--gold" data-action="replay-start-audio">${icon('play')}<span>${c.audioStart}</span></button>
+      </div>
+      <p class="modal__footnote">${icon('info')} ${c.audioNote}</p>
+    `;
+  }
+
   /** Left sidebar for a view-only LZQ record replay: transport controls + player cards. */
   private replayLeftMarkup(s: Session): string {
     const replay = s.replay!;
@@ -5438,6 +5468,9 @@ export class App {
     } else if (modal.type === 'ai-live-options') {
       body = this.aiLiveOptionsMarkup();
       extraClass = 'modal--options';
+    } else if (modal.type === 'replay-audio') {
+      body = this.replayAudioMarkup();
+      extraClass = 'modal--confirm modal--replay-audio';
     } else if (modal.type === 'online-entry') {
       body = this.onlineEntryMarkup();
       extraClass = 'modal--online';
