@@ -161,7 +161,7 @@ import {
   type UserPresence,
 } from '../net/online';
 import { SoundKit, type SoundName } from './audio';
-import { INSIGNIA_CODES, INSIGNIA_ICONS, renderBoardInner, type PieceSkin } from './boardView';
+import { INSIGNIA_CODES, INSIGNIA_ICONS, WOODCUT_ART, renderBoardInner, type PieceSkin } from './boardView';
 import {
   animateClash,
   animatePieceMove,
@@ -5409,6 +5409,12 @@ export class App {
             </div>
             <div class="hero-tile hero-tile--back hero-tile--three">
               <span class="hero-tile__seal">${c.brandSeal}</span>
+            </div>
+            <div class="hero-tile hero-tile--woodcut-small hero-tile--small-red">
+              <img class="hero-tile__woodcut" src="${WOODCUT_ART.engineer.red}" alt="" draggable="false">
+            </div>
+            <div class="hero-tile hero-tile--woodcut-small hero-tile--small-blue">
+              <img class="hero-tile__woodcut" src="${WOODCUT_ART.commander.blue}" alt="" draggable="false">
             </div>
             <div class="stage-chip stage-chip--one"><span class="stage-chip__dot"></span>${h.stageChipOne}</div>
             <div class="stage-chip stage-chip--two"><span class="stage-chip__dot"></span>${h.stageChipTwo}</div>

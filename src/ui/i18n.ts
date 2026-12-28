@@ -466,7 +466,7 @@ const zh = {
     pieceSkinWoodcut: '传统木刻',
     pieceSkinWoodcutHint: 'Rick Knowlton / AncientChess.com（© 2007）的旧式木刻棋子原图：红方原色、蓝方深绿色复色。',
     pieceSkinHelp:
-      '仅改变棋子外观，不改变规则、战力或可读标签。旧式木刻棋子原图来自 Rick Knowlton, AncientChess.com《Luzhanqi Rules Booklet》（© 2007）参考册：由参考版 PDF 裁切并上下翻转提取（不做左右镜像），蓝方为同一原图的深绿色复色。版权归原作者所有，详见 Reference/CREDITS.md；再分发前请核对原册条款。',
+      '仅改变棋子外观，不改变规则、战力或可读标签。旧式木刻棋子原图来自 Rick Knowlton, AncientChess.com《Luzhanqi Rules Booklet》（© 2007）参考册：由参考版 PDF 裁切并上下翻转提取（不做左右镜像），蓝方为同一原图的深绿色复色。版权归原作者所有，详见 Reference/CREDITS.md；再分发前请核对原册条款。首页的三枚大棋子固定为徽章皮肤；另有两枚约 50% 大小的装饰棋子固定使用传统木刻皮肤（红方工兵、蓝方司令）。',
     more: '更多选项将陆续加入。',
     busy: '请等待当前落子完成。',
   },
@@ -580,7 +580,7 @@ const zh = {
       '<strong>无战斗步数上限</strong>：可在选项页的「对局」卡片中设置（默认 20 步，范围 5–50 步，本局开始时固定）。同一方连续走满该步数仍未发生任何战斗，该方立即判负。双方分别计数：有效战斗只清零发起方自己的计数，防守方计数不变。现代规则下，攻击须使任一方生命值减少才算有效战斗；未造成生命损失的攻击按无战斗处理，攻击方计数增加。',
       '<strong>AI 对战直播</strong>：首页点击「AI 对战直播」，选择红蓝 AI 难度与规则后即可创建公开房间。双方均由 AI 自动行棋，页面需保持打开；其他人在联机大厅会看到带有「AI 直播」标记的棋局，点击即可实时旁观。AI 直播房间不接受人类入座。',
       '<strong>明棋显示</strong>：选项页的「明棋显示大本营棋子」默认关闭。关闭时，本地明棋、棋谱回放、终局、AI 对战直播和联机旁观都会把大本营内的棋子保持暗置；开启后，这些明棋场景也会显示大本营内的棋子。联机房间与 AI 直播以房主创建房间时的设置为准，旁观者跟随房主；暗棋对局中己方棋子始终可见。',
-      '<strong>棋子皮肤</strong>：选项页可在「徽章」（默认）与「传统木刻」之间切换。传统木刻使用 Rick Knowlton, AncientChess.com《Luzhanqi Rules Booklet》（© 2007）的旧式木刻棋子原图：红方使用原色，蓝方为同一原图的深绿色复色；只改变外观，不影响规则、战力与无障碍标签。详见 Reference/CREDITS.md。',
+      '<strong>棋子皮肤</strong>：选项页可在「徽章」（默认）与「传统木刻」之间切换。传统木刻使用 Rick Knowlton, AncientChess.com《Luzhanqi Rules Booklet》（© 2007）的旧式木刻棋子原图：红方使用原色，蓝方为同一原图的深绿色复色；只改变外观，不影响规则、战力与无障碍标签。详见 Reference/CREDITS.md。首页的三枚大棋子固定为徽章皮肤；另有两枚约 50% 大小的传统木刻装饰棋子（红方工兵、蓝方司令）。',
       '<strong>示例棋谱自动播放</strong>：打开 `samples/` 中的四盘示例时，页面会跳过启动画面并进入只读回放。开启音效时会先显示「点击开始自动播放（开启音效）」提示，点一次后从头自动连续播放并启用全部音效（手机浏览器需要此用户手势）；关闭音效时则直接静音自动播放。',
     ],
     section05Left: [
@@ -1004,7 +1004,7 @@ const en: UiCopy = {
     pieceSkinWoodcut: 'Traditional woodcut',
     pieceSkinWoodcutHint: 'Exact old wooden-set artwork by Rick Knowlton / AncientChess.com (© 2007): Red original colour, Blue dark-green recolour.',
     pieceSkinHelp:
-      'Visual only — rules, combat values and accessible labels are unchanged. The old wooden-set images are from Rick Knowlton\'s AncientChess.com Luzhanqi Rules Booklet (© 2007), cropped and vertically flipped from the reference PDF (not horizontally mirrored); Blue is a dark-green recoloured copy of the same artwork. Rights remain with the author — see Reference/CREDITS.md; check the booklet\'s terms before redistribution.',
+      'Visual only — rules, combat values and accessible labels are unchanged. The old wooden-set images are from Rick Knowlton\'s AncientChess.com Luzhanqi Rules Booklet (© 2007), cropped and vertically flipped from the reference PDF (not horizontally mirrored); Blue is a dark-green recoloured copy of the same artwork. Rights remain with the author — see Reference/CREDITS.md; check the booklet\'s terms before redistribution. The three large home-hero tiles are fixed Insignia; two additional ~50% decorative tiles are fixed Traditional woodcut (Red Engineer, Blue commander).',
     more: 'More options will be added here.',
     busy: 'Wait for the current move to finish.',
   },
@@ -1119,7 +1119,7 @@ const en: UiCopy = {
       '<strong>No-combat move limit</strong>: set it in the Gameplay card on the Options page (default 20 moves, range 5–50, fixed when the game starts). A side that reaches its own limit by making consecutive moves without any battle loses immediately. Counters are separate: only a valid battle resets the initiator’s own counter; the defender’s counter is unchanged. In Modern Rules a battle is valid only when it reduces either participant’s health; an attack with no health loss counts as a non-combat move for the attacker.',
       '<strong>AI-vs-AI live room</strong>: click “AI vs AI live” on the home screen, choose the Red and Blue AI levels and the rule set, then create a public room. Both sides move automatically while this page stays open; others see an “AI LIVE” room in the online lobby and can click it to watch in real time. Human players cannot take a seat in an AI live room.',
       '<strong>Open-board HQ display</strong>: the Options page toggle “Show Headquarters pieces in open play” is off by default. When off, local open play, record replay, game over, AI-vs-AI live and online spectating keep Headquarters pieces face-down; when on, those open-board views also reveal Headquarters pieces. Online rooms and AI live rooms use the host’s setting when the room is created; spectators follow the host. In hidden play your own pieces always remain visible.',
-      '<strong>Piece skin</strong>: switch between the default “Insignia” and “Traditional woodcut” on the Options page. The woodcut skin uses the old wooden-set artwork from Rick Knowlton, AncientChess.com, <em>Luzhanqi Rules Booklet</em> (© 2007): Red keeps the original colour, Blue is a dark-green recoloured copy of the same artwork. It changes appearance only, not rules, combat values or accessible labels; see Reference/CREDITS.md.',
+      '<strong>Piece skin</strong>: switch between the default “Insignia” and “Traditional woodcut” on the Options page. The woodcut skin uses the old wooden-set artwork from Rick Knowlton, AncientChess.com, <em>Luzhanqi Rules Booklet</em> (© 2007): Red keeps the original colour, Blue is a dark-green recoloured copy of the same artwork. It changes appearance only, not rules, combat values or accessible labels; see Reference/CREDITS.md. The three large home-hero tiles are fixed Insignia; two additional ~50% decorative tiles are fixed Traditional woodcut (Red Engineer, Blue commander).',
       '<strong>Sample auto-play</strong>: opening any of the four games in `samples/` skips the splash and enters the view-only replay. With sound enabled, a “Tap to start auto-play with sound” prompt appears first; one tap starts playback from the beginning with every sound enabled (mobile browsers need this gesture). With sound disabled, muted auto-play starts directly.',
     ],
     section05Left: [
