@@ -886,8 +886,8 @@
   border-color: rgba(255, 214, 148, 0.5);
 }
 .piece--woodcut.piece--blue {
-  background: #173c58;
-  border-color: rgba(190, 224, 243, 0.5);
+  background: #1f6a2c;
+  border-color: rgba(213, 236, 196, 0.5);
 }
 .piece--woodcut::before {
   display: none;
