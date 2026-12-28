@@ -161,7 +161,7 @@ import {
   type UserPresence,
 } from '../net/online';
 import { SoundKit, type SoundName } from './audio';
-import { INSIGNIA_CODES, INSIGNIA_ICONS, WOODCUT_ART, renderBoardInner, type PieceSkin } from './boardView';
+import { INSIGNIA_CODES, INSIGNIA_ICONS, renderBoardInner } from './boardView';
 import {
   animateClash,
   animatePieceMove,
@@ -204,7 +204,6 @@ const REVEAL_STORAGE_KEY = 'luzhanqi-reveal';
 const REPORT_DETAIL_STORAGE_KEY = 'luzhanqi-report-detail';
 const QUIET_LIMIT_STORAGE_KEY = 'luzhanqi-quiet-limit';
 const SHOW_HQ_OPEN_STORAGE_KEY = 'luzhanqi-show-hq-open';
-const PIECE_SKIN_STORAGE_KEY = 'luzhanqi-piece-skin';
 const FORMATION_STORAGE_KEY = 'luzhanqi-formations';
 const FORMATION_OVERRIDES_STORAGE_KEY = 'luzhanqi-formation-overrides';
 
@@ -243,14 +242,6 @@ function loadShowHqOpenPreference(): boolean {
     return localStorage.getItem(SHOW_HQ_OPEN_STORAGE_KEY) === '1';
   } catch {
     return false;
-  }
-}
-
-function loadPieceSkinPreference(): PieceSkin {
-  try {
-    return localStorage.getItem(PIECE_SKIN_STORAGE_KEY) === 'woodcut' ? 'woodcut' : 'insignia';
-  } catch {
-    return 'insignia';
   }
 }
 
@@ -525,8 +516,6 @@ export class App {
   private pendingQuietMoveLimit: number = loadQuietMoveLimitPreference();
   /** Open-board display preference: show pieces inside Headquarters (default false). */
   private showHqInOpen = loadShowHqOpenPreference();
-  /** Face-up piece skin preference (default current insignia). */
-  private pieceSkin: PieceSkin = loadPieceSkinPreference();
   /** Choices for the next AI-vs-AI live room (the operator can change each game). */
   private aiLiveRed: Difficulty = 'veteran';
   private aiLiveBlue: Difficulty = 'veteran';
@@ -955,19 +944,6 @@ export class App {
         this.showHqInOpen = next;
         try {
           localStorage.setItem(SHOW_HQ_OPEN_STORAGE_KEY, next ? '1' : '0');
-        } catch {
-          /* storage unavailable — keep the in-memory preference */
-        }
-        this.sound.play('click');
-        this.render();
-        break;
-      }
-      case 'set-piece-skin': {
-        const next: PieceSkin = el.dataset.skin === 'woodcut' ? 'woodcut' : 'insignia';
-        if (next === this.pieceSkin) break;
-        this.pieceSkin = next;
-        try {
-          localStorage.setItem(PIECE_SKIN_STORAGE_KEY, next);
         } catch {
           /* storage unavailable — keep the in-memory preference */
         }
@@ -4639,7 +4615,6 @@ export class App {
       viewSide: isSpectator ? null : s.viewSide,
       spectator: isSpectator,
       showHqInOpen: s.mode === 'online' ? !!s.showHqInOpen : this.showHqInOpen,
-      pieceSkin: this.pieceSkin,
       lang: this.lang,
       selected: isSpectator ? null : s.selected,
       selectedPieceId: isSpectator ? null : s.selectedPieceId,
@@ -5230,7 +5205,7 @@ export class App {
             : ''
         }
         <p class="turn-hint turn-hint--subtle replay-hint">${icon('eye')} ${c.viewOnly} · ${c.autoNote}</p>
-        <a class="text-link replay-samples-link" href="samples/">${icon('flag')}<span>${c.sampleGallery}</span></a>
+        <a class="text-link replay-samples-link" href="samples/index.html">${icon('flag')}<span>${c.sampleGallery}</span></a>
       </section>
       <div class="player-stack replay-player-stack replay-player-stack--red">
         <div class="player-stack__vs">VS<span>${this.copy.battle.moveLabel(index)}</span></div>
@@ -5250,7 +5225,7 @@ export class App {
     const s = this.session!;
     const c = this.copy.battle;
     const modernHelp = c.modernHelp;
-    const badgeHelp = this.pieceSkin === 'woodcut' ? c.badgeHelpWoodcut : c.badgeHelp;
+    const badgeHelp = c.badgeHelp;
     const quickHint =
       s.mode === 'replay'
         ? this.copy.replay.hint
@@ -5370,7 +5345,7 @@ export class App {
             <div class="hero__meta">
               <button type="button" class="text-link" data-action="open-rules">${icon('book')}<span>${h.readManual}</span></button>
               <span class="hero__meta-dot"></span>
-              <a class="text-link" href="samples/">${icon('flag')}<span>${h.sampleGames}</span></a>
+              <a class="text-link" href="samples/index.html">${icon('flag')}<span>${h.sampleGames}</span></a>
               <span class="hero__meta-dot"></span>
               <span class="hero__meta-item">${h.noLogin}</span>
               <span class="hero__meta-dot"></span>
@@ -5409,12 +5384,6 @@ export class App {
             </div>
             <div class="hero-tile hero-tile--back hero-tile--three">
               <span class="hero-tile__seal">${c.brandSeal}</span>
-            </div>
-            <div class="hero-tile hero-tile--woodcut-small hero-tile--small-red">
-              <img class="hero-tile__woodcut" src="${WOODCUT_ART.engineer.red}" alt="" draggable="false">
-            </div>
-            <div class="hero-tile hero-tile--woodcut-small hero-tile--small-blue">
-              <img class="hero-tile__woodcut" src="${WOODCUT_ART.commander.blue}" alt="" draggable="false">
             </div>
             <div class="stage-chip stage-chip--one"><span class="stage-chip__dot"></span>${h.stageChipOne}</div>
             <div class="stage-chip stage-chip--two"><span class="stage-chip__dot"></span>${h.stageChipTwo}</div>
@@ -5899,29 +5868,6 @@ export class App {
     `;
   }
 
-  private pieceSkinPickerMarkup(): string {
-    const o = this.copy.optionsPage;
-    const woodcut = this.pieceSkin === 'woodcut';
-    return `
-      <div class="reveal-picker piece-skin-picker">
-        <p class="options-card__label">${o.pieceSkinLabel}</p>
-        <div class="ruleset-picker" role="group" aria-label="${o.pieceSkinAria}">
-          <button type="button" class="ruleset-option${woodcut ? '' : ' is-active'}" data-action="set-piece-skin" data-skin="insignia" aria-pressed="${!woodcut}">
-            <span class="ruleset-option__kicker">${o.pieceSkinDefault}</span>
-            <strong>${o.pieceSkinInsignia}</strong>
-            <small>${o.pieceSkinInsigniaHint}</small>
-          </button>
-          <button type="button" class="ruleset-option${woodcut ? ' is-active' : ''}" data-action="set-piece-skin" data-skin="woodcut" aria-pressed="${woodcut}">
-            <span class="ruleset-option__kicker">${o.pieceSkinOptional}</span>
-            <strong>${o.pieceSkinWoodcut}</strong>
-            <small>${o.pieceSkinWoodcutHint}</small>
-          </button>
-        </div>
-        <p class="options-note">${icon('info')} ${o.pieceSkinHelp}</p>
-      </div>
-    `;
-  }
-
   /** Separate Options page (not a modal); more settings can be appended to its cards. */
   private optionsMarkup(): string {
     const c = this.copy;
@@ -5948,7 +5894,6 @@ export class App {
           ${this.revealPickerMarkup()}
           ${this.quietPickerMarkup()}
           ${this.showHqPickerMarkup()}
-          ${this.pieceSkinPickerMarkup()}
           ${live ? `<p class="options-note">${icon('info')} ${o.revealNote}</p>` : ''}
         </section>
         <section class="options-card">

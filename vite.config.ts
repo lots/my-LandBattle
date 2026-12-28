@@ -122,8 +122,7 @@ function publicSampleGalleryIndex(): Plugin {
  *   from any subpath or opened by a static server. The AI Worker is emitted as
  *   a separate hashed asset automatically (Vite understands `new Worker(new
  *   URL(...), { type: 'module' })` in `src/ui/app.ts`).
- * - Two HTML entries are built: the game (`index.html`) and the sound audition
- *   page (`sound-test.html`, served at `/sound-test.html` in dev and on Pages).
+ * - One HTML entry is built: the game (`index.html`).
  * - Dev server is bound to 127.0.0.1:5173; `play.bat` relies on Vite's default
  *   port selection + `--open` if 5173 is busy. Preview runs on 4173.
  * - Vitest: node environment, co-located `*.test.ts` files under src. `pool: 'threads'`
@@ -144,7 +143,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
-        soundTest: fileURLToPath(new URL('sound-test.html', import.meta.url)),
       },
     },
   },

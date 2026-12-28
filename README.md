@@ -4,7 +4,7 @@
 
 > English README: [README.en.md](README.en.md)
 
-**当前版本：v1.8.35** · [在线试玩](https://lots.github.io/my-LandBattle/) · [音效试听页](https://lots.github.io/my-LandBattle/sound-test.html)
+**当前版本：v1.8.36** · [在线试玩](https://lots.github.io/my-LandBattle/)
 
 > **接手维护请先读 [docs/MAINTENANCE.md](docs/MAINTENANCE.md)**：包含架构总览、状态机与异步时序、规则实现对照表、AI 信息集说明、CSS 分层、常见修改配方、调试手册和测试指南。源码各模块顶部也有详细的维护注释。
 > AI 当前实现原则、Master 对战斗/行动指导原则的实现及原则原文见 [docs/AI-GUIDELINES.md](docs/AI-GUIDELINES.md)。
@@ -39,7 +39,6 @@
   - 布阵约束：军旗在大本营、地雷在最后两排、炸弹不可在第一排、行营留空。
   - **经典规则 / 现代规则** 开局前可选（默认为经典；双人明棋、双人暗棋、人机暗棋全部支持）。现代规则加入生命值、随机战力与伤害、己方行营叠子免疫、自动退守和每完整回合疗伤。
 - **独立选项页**：首页与对局顶栏都有「选项」入口，打开独立页面（不是弹窗），当前管理「交战亮子」「无战斗步数上限」「明棋显示大本营棋子」「棋子皮肤」与「战报详细程度」，以后可继续追加。设置保存到本机，用于接下来的对局；明棋显示默认关闭。
-- **棋子皮肤（v1.8.26）**：选项页可在「徽章」（默认）与「传统木刻」之间切换。传统木刻使用 **Rick Knowlton / AncientChess.com《Luzhanqi Rules Booklet》（© 2007）** 的旧式木刻棋子原图：红方保留原图红色配色，蓝方为同一原图的深绿色复色（由参考版 PDF 裁切并上下翻转提取，不做左右镜像）。仅改变棋子外观，不改变规则、战力、符号信息或无障碍标签。版权归原作者所有，详见 [Reference/CREDITS.md](Reference/CREDITS.md)；再分发前请核对原册条款。设置立即生效并保存在本机 `luzhanqi-piece-skin`。
   - **交战亮子选项**（在选项页）：可选「亮子」或「不亮子」，**默认不亮子**。选「不亮子」时，交战后双方身份保持暗置；司令阵亡仍会亮旗。选「亮子」时双方身份公开。重开 / 再战沿用当前对局的选择；选项页修改在下一局生效。
   - **战报详细程度**（在选项页）：可选「详细 / 简略 / 极简」，**默认简略**。简略只显示阵营、行动与结果，不显示棋子名称/生命/战力；极简省略普通走子与普通交战，仅保留关键系统消息。修改仅对之后新增的战报条目生效，不改变棋盘上实际公开的信息。
   - **无战斗步数上限**（在选项页）：默认 **20 步**，可用 −/+ 在 **5–50 步**间调整并保存在本机；从模式入口或「再战一局」开始的新局采用最新值，当前对局固定为本局开始时的值。**同一方**连续走满该步数而未发生任何战斗，该方立即判负，对手获胜。双方分别计数：只有**发起有效战斗的一方**（无论结果、是否阵亡）会清零自己的计数，**防守方计数不变**。现代规则下，攻击须使任一方生命值减少才算有效战斗；未造成生命损失的攻击按无战斗处理，并增加攻击方计数。对局左侧常驻显示红蓝双方计数；任一方接近上限（剩余 3 步内）时其计数会高亮，轮到的一方接近上限时还会提示必须交战。
@@ -49,23 +48,22 @@
   - 可落点金点、可攻击红环、悬停路线预览、上一手轨迹。
   - 战斗碰撞、棋盘震动、**原位的爆炸火光与翻滚烟雾叠加层**（炸弹更重）、炸弹/地雷/夺旗粒子特效、浮动伤亡数字与中景战报。
   - **战斗音效**：`clash` 为爆炸 + 机枪连射 + 飞弹呼啸的合成分层音效，另有进攻/防守/退守/排雷/触雷/夺旗结果提示、炸弹爆炸与界面音效。10 个音效使用随包附带的 CC0 采样（Kenney，经 tuff-stuff/game-sounds 整理，见 [public/sounds/README.md](public/sounds/README.md)）；其余 5 个由 Web Audio 实时合成，采样加载失败时自动回退到合成音。
-  - **音效试听页**：`npm run test:sound` 会在可见 Chrome 中打开 `sound-test.html`，每 3 秒播放一个、共 15 个音效；该页面也部署在 `/sound-test.html`。
-- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.8.35`，构建时从 `package.json` 注入）。
+- **启动画面与首页**：进入游戏前约 **5 秒**展示竖版启动画；点击 / 轻触画面（或按 Enter / Space / Escape）可提前进入。同一张画以调暗、轻微模糊的方式保留为首页静态底图（影像加载前、加载失败或「减少动态效果」时显示），首页页脚显示版本号（`Ver. 1.8.36`，构建时从 `package.json` 注入）。
   - **首页战地影像轮播**：首页背景从 5 段战地短片（`public/media/home-reel/`）中随机播放一段；播放结束后保留最后一帧 **2 秒**，再从其余 4 段中随机选下一段（不会连续重复）。一次只加载当前一段，静音、无控件；切换到对局页立即停止并清理计时器，`prefers-reduced-motion` 或加载失败时回退到静态海报。舞台左上角显示当前片段名与序号（中文「战地影像」/ 英文「Field reel」）。逻辑在 `src/ui/homeReel.ts`，含 10 项单测 `src/ui/homeReel.test.ts`。
   - **其他页面底图**：布阵 / 对局 / 棋谱回放等非首页界面统一使用启动海报作为全屏底图（调暗、轻微模糊与上下渐变压暗），定义在 `base.css` 的 `body[data-screen]:not([data-screen="home"])::before`；首页不使用它，继续播放战地影像。
   - 现代规则专属：棋子血条与生命数值、行营叠子扇形与数量角标、点击行营循环选子、战力/扣血/退守战报。
-- 语言友好徽记：默认的「徽章」皮肤中，每枚明子都有一个不依赖中文的兵种徽记（9 司令 … 1 工兵，B 炸弹、M 地雷、F 军旗），位于参考代码或中文棋名下方；作战手册附英文兵种名对照，暗子背面不显示徽记。可选的「传统木刻」皮肤直接显示旧式木刻原图，不叠加这套徽记。
+- 语言友好徽记：默认的「徽章」皮肤中，每枚明子都有一个不依赖中文的兵种徽记（9 司令 … 1 工兵，B 炸弹、M 地雷、F 军旗），位于参考代码或中文棋名下方；作战手册附英文兵种名对照，暗子背面不显示徽记。
 - 暗棋交接幕布、阵营印章入场、终局金色射线与彩带。
 - **终局统计墓碑图标**：结算弹窗中部的战斗标记已从交叉刀剑改为墓碑，随界面语言切换——中文模式是圆顶坟丘与立碑，English 模式是圆顶西式墓碑与十字；两侧继续显示双方存活数，中间显示手数与阵亡数。
   - **棋谱回放**：首页第三入口可读取 `.lzq` 记录（经典纯 AC2 / 现代 AC2+JSON），在双方明棋的只读棋盘上播放、暂停、步进与跳转；行棋使用放慢的移动动画，交战重播火球、冲击波与烟尘特效。
   - **保存对局棋谱**：对局结束（含认输、无子可动等）后，左侧栏和结算弹窗都会出现「保存棋谱」按钮，点击下载 `.lzq`；经典规则为纯 AC2（认输附加 LZQ 标记），现代规则为 AC2+JSON sidecar。下载后可在首页「棋谱回放」重新打开。联机由红方房主录制，终局快照把棋谱一并发送给蓝方和旁观者。
   - **发布版示例棋谱目录**：站点 `samples/` 目录随构建发布四盘完整 AI 对 AI 示例：经典 75 手（红方胜）与现代 325 手（红方胜）的原两盘，以及第二组经典 103 手（红方胜）与现代 88 手（蓝方胜）。首页操作区（「先读一遍作战手册」旁）有「示例棋谱」链接，回放页面也有「浏览示例棋谱」链接；也可直接打开 `https://lots.github.io/my-LandBattle/samples/`，点任意一盘的「自动播放 / Auto-play」进入只读回放（`?sample=classic`、`?sample=modern`、`?sample=classic-2`、`?sample=modern-2`，跳过启动画面）。**首次会显示「点击开始自动播放（开启音效）」提示**；点一次后从头自动连续播放并启用全部音效（手机浏览器需要此用户手势才允许播放声音）。也可以下载 `.lzq` 后在首页手动打开。
   - **三 AI 循环赛（`tournament/`）**：`npm run tournament` 运行新兵 / 老兵 / 名将的双循环赛（每对交手两局、红蓝互换，共 6 局，经典规则、默认不亮子、固定种子）。**Round 1**（旧纪录，保存在 `tournament/` 根目录）：三队均 2 胜 0 和 2 负、2 分并列第 1。**Round 2**（`tournament/round-2/`）：**AI-名将 3 分（3 胜 1 负）第 1**，AI-老兵 2 分第 2，AI-新兵 1 分第 3。**Round 3**（`tournament/round-3/`，使用含六个内置范例与镜像的当前 AI）：**AI-名将 4 分（4 胜 0 负）第 1**，AI-老兵 2 分（2 胜 2 负）第 2，AI-新兵 0 分（0 胜 4 负）第 3；6 局均夺旗结束。每轮 6 份 `.lzq`、总成绩表 `README.md`、`standings.csv`、`results.json` 均在各自子目录；各轮档案入口见 [tournament/INDEX.md](tournament/INDEX.md)。参赛 AI 的布阵按应用逻辑 50% 随机构建 / 50% 内置阵型库范例，抽到范例再 50% 左右镜像；名将只抽守大本营原则的范例。脚本和复现说明见 `scripts/run-tournament.ts`。
-- 首页漂浮棋子主视觉：**三枚大棋子**——红方「司令」、蓝方「军长」两枚明子，以及一枚带「军」印章的暗子背面。两枚明子始终使用默认的军种徽章皮肤（参考徽章 + 大标签 + 下方符号徽记；中文显示司令/军长与 9/8，English 显示 FM/GEN 与 9/8），**不随选项页的棋子皮肤切换**；暗子背面保持原设计；另有两枚约 **50%** 大小的漂浮装饰棋子，固定使用**传统木刻**皮肤：红方工兵、蓝方司令（蓝方为深绿色配色）；此外有缓慢旋转轨道、背景火星与低透明度噪声。
+- 首页漂浮棋子主视觉：**三枚大棋子**——红方「司令」、蓝方「军长」两枚明子，以及一枚带「军」印章的暗子背面。两枚明子始终使用默认的军种徽章皮肤（参考徽章 + 大标签 + 下方符号徽记；中文显示司令/军长与 9/8，English 显示 FM/GEN 与 9/8）；暗子背面保持原设计；另有缓慢旋转轨道、背景火星与低透明度噪声。
   - 尊重 `prefers-reduced-motion`，并提供音效开关。
 - **响应式**：桌面三栏作战界面；≤1000px 切换为棋盘优先的纵向布局；390px 手机宽度无横向溢出。手机首页的中文主标题「陆战军棋」使用略小的字号排成一行，桌面仍保持原来的两行大字。
 - **可访问性细节**：按钮语义、可见的键盘焦点、棋盘节点的 `aria-label`、Escape 关闭普通弹窗、模态 dialog 语义。
-- **双语界面（简体中文 / English）**：首页与对局顶栏都有 `EN` / `中文` 按钮，一键即时切换全部界面文案（首页、选项、布阵、对局、战报、操作提示、弹窗、作战手册、终局）；选择保存在 `localStorage.luzhanqi-lang`，刷新后保持。两种语言下，默认的「徽章」皮肤使用同一套参考图军种徽章：深色徽章窗内为徽记，下方为符号徽记（9…1、B、M、F）；选项页的「传统木刻」皮肤则显示 Rick Knowlton / AncientChess.com 旧式木刻原图（不叠加徽章与符号）。大标签在中文模式为棋名（司令、军长 … 军旗），English 模式为按 `Piece Symbol (EN)` 表的参考代码（FM、GEN、MG、BG、COL、MAJ、CPT、LT、ENG、B、M、FLG）；English 模式不在棋子上印完整英文名，完整英文兵种名仍出现在英文 ARIA、战报与手册中。棋子尺寸不变；暗子背面不显示徽记，保持原设计；战报历史以双语存储，切换语言后旧战报也会重新本地化。
+- **双语界面（简体中文 / English）**：首页与对局顶栏都有 `EN` / `中文` 按钮，一键即时切换全部界面文案（首页、选项、布阵、对局、战报、操作提示、弹窗、作战手册、终局）；选择保存在 `localStorage.luzhanqi-lang`，刷新后保持。两种语言下，默认的「徽章」皮肤使用同一套参考图军种徽章：深色徽章窗内为徽记，下方为符号徽记（9…1、B、M、F）。大标签在中文模式为棋名（司令、军长 … 军旗），English 模式为按 `Piece Symbol (EN)` 表的参考代码（FM、GEN、MG、BG、COL、MAJ、CPT、LT、ENG、B、M、FLG）；English 模式不在棋子上印完整英文名，完整英文兵种名仍出现在英文 ARIA、战报与手册中。棋子尺寸不变；暗子背面不显示徽记，保持原设计；战报历史以双语存储，切换语言后旧战报也会重新本地化。
 
 ## 快速开始
 
@@ -110,7 +108,7 @@ npm run preview
 - 炸弹与任何非军旗敌子同归于尽；炸旗仍然算夺旗。工兵胜地雷，其余棋子攻地雷则败；炸弹遇地雷同归于尽。
 - 任意攻击（无论结果）都会公开双方参战棋子的身份。司令阵亡会暴露己方军旗。
 - 夺旗立即获胜；轮到一方无任何合法步时该方判负；同一方连续 N 步未发生战斗则该方判负（N 默认 20，可在选项页设为 5–50；有效战斗只清零发起方自己的计数，防守方计数不变；现代规则下须造成任一方生命值损失才算有效战斗，否则按无战斗处理）。旧规则/旧棋谱的 100 个半回合和棋仅作兼容保留。
-- **符号徽记（两套规则通用）**：默认「徽章」皮肤中，每枚明子有一个小徽记，常规棋子为 9（司令，最强）至 1（工兵，最弱）的可比数字，特殊棋子为 B（炸弹）、M（地雷）、F（军旗），位于中文棋名或 English 参考代码下方；可选「传统木刻」皮肤直接显示木刻原图，不叠加符号徽记。作战手册内附对应的英文兵种名（Field Marshal、General、Major General、Engineer、Bomb…）。暗子背面不显示徽记。
+- **符号徽记（两套规则通用）**：默认「徽章」皮肤中，每枚明子有一个小徽记，常规棋子为 9（司令，最强）至 1（工兵，最弱）的可比数字，特殊棋子为 B（炸弹）、M（地雷）、F（军旗），位于中文棋名或 English 参考代码下方。作战手册内附对应的英文兵种名（Field Marshal、General、Major General、Engineer、Bomb…）。暗子背面不显示徽记。
 - 联机暗棋通过界面与中继快照按视角隐藏未亮明的棋子；旁观者收到除大本营外全部明示的公开快照。公共 MQTT 中继 + 房主权威端属于轻量休闲方案，**不是加固的联网反作弊服务器**。
 
 ### 现代规则（军种2）
@@ -209,7 +207,6 @@ npm run dev          # Vite 开发服务器，默认 127.0.0.1:5173
 npm run build        # tsc --noEmit + vite build
 npm run preview      # 预览 dist
 npm test             # 137 个引擎 / 现代规则 / 信息集 / AI / 棋谱 / 首页轮播 / 双语文案单元测试
-npm run test:sound   # 打开音效试听页，逐个播放全部 15 个音效，每个 3 秒
 npm run ai:bench     # AI 单点耗时与自对弈
 npm run record:ai    # 生成 records/ai-vs-ai-classic.lzq / modern.lzq 自对弈样例
 npm run compare:formations # 新阵型 vs 均衡阵的等强度自对弈筛选
@@ -219,9 +216,8 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 ```
 
 - `verify:ui` 由 `playwright-core` 驱动系统 Chrome，不额外下载浏览器。默认查找 `C:/Program Files/Google/Chrome/Application/chrome.exe`；其他路径可用环境变量 `CHROME_PATH` 指定。
-- `npm run test:sound` 与其它验证脚本不同：它会保持声音开启，在可见的 Chrome 窗口中打开 `sound-test.html`，用真正的 `SoundKit` 每 3 秒播放一个配方，约 46 秒后自动关闭；同一页面也会随构建发布到 `/sound-test.html`，可直接在线试听全部音效。
 - **注意：** 仓库内的 `npm run verify:ui` / `verify:modern` / `verify:language` 脚本仍面向改造前的「本地双人对弈」入口（会点击旧的 Local Duel 卡片与旧选项框），**尚未适配新的联机大厅与启动画面**；请把它们当作历史回归参考，而不是当前发布门槛。当前发布门槛为 `npx tsc --noEmit`、`npm test`（137 项）与 `npm run build`，这些会在 GitHub Pages 部署工作流中自动执行。
-- 当前 **v1.8.35** 实测：`npm test` 137/137 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
+- 当前 **v1.8.36** 实测：`npm test` 137/137 通过；`tsc --noEmit` 通过；`npm run build` 通过；GitHub Pages 部署成功。联机开房 / 蓝方加入 / 旁观大本营隐藏 / 红蓝双方走子同步 / 昵称显示使用三个独立浏览器上下文验证通过；启动画面 5 秒自动消失、点击提前关闭、首页背景与版本号显示也通过无头浏览器验证；首页影像播放、棋谱文件上传、回放面板步进/暂停与浏览器内播放均通过无头 Chrome 验证。
 - 生产构建通过 `npm run build` 后再以 `npm run preview -- --port 4173` 启动，可用 `node scripts/verify-prod.mjs` 做旧版本地流程/Worker 资源的 smoke；该脚本同样尚未适配在线大厅与启动画面。
 - `scripts/verify*.mjs` 会把过程截图写入 `shots/`（已加入 `.gitignore`），`docs/screenshots/` 中保留的是精选终版截图。
 
@@ -252,11 +248,11 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 | ![English field manual](docs/screenshots/en-rules.png) | ![English modern callout](docs/screenshots/en-modern-callout.png) |
 | English field manual and piece guide | English Modern Rules battle callout and log |
 
-其它图片：`rules.png`（作战手册）、`options.png`（独立选项页）、`formations.png`（阵型库）、`ai-live-options.png`（AI 对战直播室）、`woodcut-skin.png`（传统木刻棋子皮肤）、`local-options.png`、`ai-options.png`、`open-battle.png`、`gameover.png`、`save-record.png`（结算弹窗的保存棋谱按钮）、`samples.png`（发布版示例棋谱目录），以及现代规则的 `modern-setup.png`、`modern-camp-select.png`、`modern-ai-callout.png`、`modern-ai-after-response.png`；英文界面的 `en-options.png`、`en-setup.png`、`en-ai-options.png`、`en-modern-thinking.png`、`en-mobile-home.png`，以及军种徽章棋子的 `en-insignia.png`、`zh-insignia.png`（两种语言的大标签分别为英文参考代码 / 中文棋名），联机 / 启动画面 / 回放的 `splash.png`、`online-lobby.png`、`online-battle.png`、`online-spectator.png`、`replay.png`，均位于 `docs/screenshots/`。
+其它图片：`rules.png`（作战手册）、`options.png`（独立选项页）、`formations.png`（阵型库）、`ai-live-options.png`（AI 对战直播室）、`local-options.png`、`ai-options.png`、`open-battle.png`、`gameover.png`、`save-record.png`（结算弹窗的保存棋谱按钮）、`samples.png`（发布版示例棋谱目录），以及现代规则的 `modern-setup.png`、`modern-camp-select.png`、`modern-ai-callout.png`、`modern-ai-after-response.png`；英文界面的 `en-options.png`、`en-setup.png`、`en-ai-options.png`、`en-modern-thinking.png`、`en-mobile-home.png`，以及军种徽章棋子的 `en-insignia.png`、`zh-insignia.png`（两种语言的大标签分别为英文参考代码 / 中文棋名），联机 / 启动画面 / 回放的 `splash.png`、`online-lobby.png`、`online-battle.png`、`online-spectator.png`、`replay.png`，均位于 `docs/screenshots/`。
 
 ## 当前范围与后续方向
 
-- 已覆盖：**在线人人对战**（Game01–Game99、昵称必填 / 55 位民国/二战名将建议 / 自定义输入、蓝方加入、旁观席大本营暗置）、AI 对战直播（红蓝 AI 自动对弈 + 联机旁观）、人机暗棋（三档）、经典规则与现代规则（军种2）切换、现代生命/随机战力/行营叠子疗伤、简体中文/English 即时切换、启动画面与首页战地影像轮播（及静态海报回退、非首页底图）、版本号显示、分层战斗音效与爆炸烟雾特效、音效试听页、**棋谱回放**（`.lzq` / AC2 读取、播放/暂停/步进/跳转与交战重播）、**对局结束后保存棋谱**（左侧栏与结算弹窗按钮，下载 `.lzq`）、**发布版示例棋谱目录**（`samples/` 两盘 AI 对局 + 自动播放直链）、响应式、静态构建、GitHub Pages 自动部署、`play.bat` 关闭页面自动退出。
+- 已覆盖：**在线人人对战**（Game01–Game99、昵称必填 / 55 位民国/二战名将建议 / 自定义输入、蓝方加入、旁观席大本营暗置）、AI 对战直播（红蓝 AI 自动对弈 + 联机旁观）、人机暗棋（三档）、经典规则与现代规则（军种2）切换、现代生命/随机战力/行营叠子疗伤、简体中文/English 即时切换、启动画面与首页战地影像轮播（及静态海报回退、非首页底图）、版本号显示、分层战斗音效与爆炸烟雾特效、**棋谱回放**（`.lzq` / AC2 读取、播放/暂停/步进/跳转与交战重播）、**对局结束后保存棋谱**（左侧栏与结算弹窗按钮，下载 `.lzq`）、**发布版示例棋谱目录**（`samples/` 两盘 AI 对局 + 自动播放直链）、响应式、静态构建、GitHub Pages 自动部署、`play.bat` 关闭页面自动退出。
 - 尚未包含：账号/身份验证、断线重连与存档、私有/自建游戏服务器、回合计时器、反作弊保证、翻棋模式、残局编辑器、棋谱编辑。名将建议列表可在 `src/net/online.ts` 的 `GENERAL_NAMES` 中调整。回放按当前规则重演记录文件；`v1.2.1` 之前的现代记录若含退守，可能因攻方进占规则变化而无法通过校验（记录尚未携带规则版本）。
 - 联机房间依赖公共 MQTT 中继 `broker.emqx.io`：双方都需要联网，红方房主必须保持页面打开，关闭页面房间即结束。发给蓝方与旁观者的快照按视角裁剪，但房主浏览器持有完整状态，没有认证服务端裁判。
 
@@ -268,4 +264,4 @@ npm run verify:language # 双语 UI：中英切换、英文动态战报、英文
 
 ## 许可
 
-除另有注明外，本项目的原创源代码与项目自制内容采用 [MIT 许可证](LICENSE)。MIT 许可不改变第三方素材的授权条件：`Reference/` 中注明为 CC BY-SA 或其他许可的参考资料、`Reference/PDF/` 的第三方规则/参考 PDF、其中文衍生说明，以及 `public/sounds/` 的 CC0 采样仍适用各自注明的条款；`src/assets/woodcut/` 的传统木刻棋子图案来自 Rick Knowlton / AncientChess.com（© 2007），版权归原作者所有、不属于 MIT 许可，详见 [Reference/CREDITS.md](Reference/CREDITS.md)；完整来源与许可见 [Reference/CREDITS.md](Reference/CREDITS.md)、[Reference/PDF/README.md](Reference/PDF/README.md) 和 [public/sounds/README.md](public/sounds/README.md)。
+除另有注明外，本项目的原创源代码与项目自制内容采用 [MIT 许可证](LICENSE)。MIT 许可不改变第三方素材的授权条件：`Reference/` 中注明为 CC BY-SA 或其他许可的参考资料、`Reference/PDF/` 的第三方规则/参考 PDF、其中文衍生说明，以及 `public/sounds/` 的 CC0 采样仍适用各自注明的条款；完整来源与许可见 [Reference/CREDITS.md](Reference/CREDITS.md)、[Reference/PDF/README.md](Reference/PDF/README.md) 和 [public/sounds/README.md](public/sounds/README.md)。

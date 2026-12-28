@@ -48,22 +48,6 @@ describe('insignia piece skin in both UI languages', () => {
     expect(countMatches(html, /class="[^"]*piece__name[^"]*"/g)).toBe(50);
     expect(html).toContain(KIND_INFO.commander.name);
 
-    const woodcut = renderBoardInner({
-      ...base,
-      viewSide: null,
-      lang: 'zh',
-      showHqInOpen: true,
-      pieceSkin: 'woodcut',
-    });
-    expect(countMatches(woodcut, /class="[^"]*piece--woodcut/g)).toBe(50);
-    expect(countMatches(woodcut, /piece--insignia/g)).toBe(0);
-    expect(countMatches(woodcut, /class="piece__woodcut-image"/g)).toBe(50);
-    const woodcutSources = [...woodcut.matchAll(/class="piece__woodcut-image" src="([^"]+)"/g)].map(
-      (match) => match[1],
-    );
-    expect(woodcutSources).toHaveLength(50);
-    expect(woodcutSources.some((src) => src.includes('-red'))).toBe(true);
-    expect(woodcutSources.some((src) => src.includes('-blue'))).toBe(true);
   });
 
   it('does not expose insignia codes on hidden enemy backs in English mode', () => {

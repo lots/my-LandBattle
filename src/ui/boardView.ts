@@ -64,30 +64,6 @@ import flagIcon from '../assets/insignia/flag.png';
 import mineIcon from '../assets/insignia/mine.png';
 import platoonIcon from '../assets/insignia/platoon.png';
 import regimentIcon from '../assets/insignia/regiment.png';
-import woodcutCommanderRed from '../assets/woodcut/commander-red.png';
-import woodcutCommanderBlue from '../assets/woodcut/commander-blue.png';
-import woodcutArmyRed from '../assets/woodcut/army-red.png';
-import woodcutArmyBlue from '../assets/woodcut/army-blue.png';
-import woodcutDivisionRed from '../assets/woodcut/division-red.png';
-import woodcutDivisionBlue from '../assets/woodcut/division-blue.png';
-import woodcutBrigadeRed from '../assets/woodcut/brigade-red.png';
-import woodcutBrigadeBlue from '../assets/woodcut/brigade-blue.png';
-import woodcutRegimentRed from '../assets/woodcut/regiment-red.png';
-import woodcutRegimentBlue from '../assets/woodcut/regiment-blue.png';
-import woodcutBattalionRed from '../assets/woodcut/battalion-red.png';
-import woodcutBattalionBlue from '../assets/woodcut/battalion-blue.png';
-import woodcutCompanyRed from '../assets/woodcut/company-red.png';
-import woodcutCompanyBlue from '../assets/woodcut/company-blue.png';
-import woodcutPlatoonRed from '../assets/woodcut/platoon-red.png';
-import woodcutPlatoonBlue from '../assets/woodcut/platoon-blue.png';
-import woodcutEngineerRed from '../assets/woodcut/engineer-red.png';
-import woodcutEngineerBlue from '../assets/woodcut/engineer-blue.png';
-import woodcutBombRed from '../assets/woodcut/bomb-red.png';
-import woodcutBombBlue from '../assets/woodcut/bomb-blue.png';
-import woodcutMineRed from '../assets/woodcut/mine-red.png';
-import woodcutMineBlue from '../assets/woodcut/mine-blue.png';
-import woodcutFlagRed from '../assets/woodcut/flag-red.png';
-import woodcutFlagBlue from '../assets/woodcut/flag-blue.png';
 
 /** English-mode face skin: reference insignia, code and symbol per piece kind. */
 export const INSIGNIA_ICONS: Record<Kind, string> = {
@@ -120,24 +96,6 @@ export const INSIGNIA_CODES: Record<Kind, string> = {
   flag: 'FLG',
 };
 
-export type PieceSkin = 'insignia' | 'woodcut';
-
-/** Exact traditional wooden-set artwork extracted from the credited booklet (Red), plus a hue-recoloured Blue version. */
-export const WOODCUT_ART: Record<Kind, { red: string; blue: string }> = {
-  commander: { red: woodcutCommanderRed, blue: woodcutCommanderBlue },
-  army: { red: woodcutArmyRed, blue: woodcutArmyBlue },
-  division: { red: woodcutDivisionRed, blue: woodcutDivisionBlue },
-  brigade: { red: woodcutBrigadeRed, blue: woodcutBrigadeBlue },
-  regiment: { red: woodcutRegimentRed, blue: woodcutRegimentBlue },
-  battalion: { red: woodcutBattalionRed, blue: woodcutBattalionBlue },
-  company: { red: woodcutCompanyRed, blue: woodcutCompanyBlue },
-  platoon: { red: woodcutPlatoonRed, blue: woodcutPlatoonBlue },
-  engineer: { red: woodcutEngineerRed, blue: woodcutEngineerBlue },
-  bomb: { red: woodcutBombRed, blue: woodcutBombBlue },
-  mine: { red: woodcutMineRed, blue: woodcutMineBlue },
-  flag: { red: woodcutFlagRed, blue: woodcutFlagBlue },
-};
-
 /** Inputs needed to render one board snapshot. Owned by `App.render()`. */
 export interface BoardRenderOptions {
   /** Authoritative game state (never mutate it from the view). */
@@ -160,8 +118,6 @@ export interface BoardRenderOptions {
    * false, so open play / replay / spectator / game-over hide HQ contents.
    */
   showHqInOpen?: boolean;
-  /** Face-up skin: current insignia (default) or traditional woodcut. */
-  pieceSkin?: PieceSkin;
   /** Cell index of the currently selected piece, or null. */
   selected: number | null;
   /**
@@ -365,7 +321,6 @@ function pieceMarkup(
     !hqHidden(cell, options.spectator, options.viewSide, options.showHqInOpen) &&
     isVisible(piece, options.viewSide);
   const english = options.lang === 'en';
-  const woodcut = options.pieceSkin === 'woodcut';
   const isSelected =
     options.selectedPieceId !== undefined && options.selectedPieceId !== null
       ? piece.id === options.selectedPieceId
@@ -373,10 +328,7 @@ function pieceMarkup(
   const classes = ['piece', `piece--${piece.side}`, faceUp ? 'piece--face' : 'piece--back'];
   if (isSelected) classes.push('piece--selected');
   if (faceUp) classes.push(`piece--${piece.kind}`);
-  if (faceUp) {
-    if (woodcut) classes.push('piece--woodcut');
-    else classes.push('piece--insignia', english ? 'piece--insignia-en' : 'piece--insignia-zh');
-  }
+  if (faceUp) classes.push('piece--insignia', english ? 'piece--insignia-en' : 'piece--insignia-zh');
   if (stackSize > 1) classes.push('piece--stacked');
   if (faceUp && options.state.ruleset === 'modern' && piece.health !== undefined) {
     classes.push('piece--has-hp');
@@ -407,14 +359,6 @@ function pieceMarkup(
     options.state.ruleset === 'modern' && piece.health !== undefined
       ? `<span class="piece__hp-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, piece.health))}%"></i></span><span class="piece__hp-num" aria-hidden="true">${piece.health}</span>`
       : '';
-  if (woodcut) {
-    const art = WOODCUT_ART[piece.kind][piece.side];
-    return `<div ${attrs} data-kind="${piece.kind}" aria-hidden="true">
-    <img class="piece__woodcut-image" src="${art}" alt="" draggable="false" />
-    ${hpMarkup}
-    ${piece.revealed ? '<span class="piece__reveal-mark"></span>' : ''}
-  </div>`;
-  }
   const label = english ? INSIGNIA_CODES[piece.kind] : info.name;
   // Keep `piece__name` on the Chinese label and the old badge hook classes on
   // the symbol chip so existing browser checks can still find them.

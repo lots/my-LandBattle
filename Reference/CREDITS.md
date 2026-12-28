@@ -55,7 +55,7 @@
 
 - 参考图：`军种EN4.jpeg` 是运行时徽章所依据的参考图，由项目于 2026-12-25 使用 Google Gemini Nano Banana 生成（完整生成链见 [AI-GENERATION.md](AI-GENERATION.md)）。`军种EN1.jpeg`–`军种EN3.jpeg` 仅作参考、不在运行时生成链中，来源尚未记录。自 v1.6.3 起游戏英文名已与参考图的西式军衔称呼一致（Field Marshal、General、Major General…），映射对照见 `Reference/军种2.md` 底部的 `Piece Symbol (EN)` 表。
 - 样张与图标：`Reference/insignia-piece-samples/` 中的 12 枚透明徽章图标（`icons/*.png`）是从项目生成的 `军种EN4.jpeg` 的 12 个格子裁切、去除深蓝底并轻度平滑而来；`samples/`、`blue/`、`contact-sheet*.png` 和 `preview.html` 是基于这些图标的项目衍生样张/预览。
-- 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的 12 个对应文件（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。自 **v1.6.0** 起，两种语言的明子默认都使用它们渲染的军种徽章皮肤：徽章窗下方的大标签在中文模式为中文棋名，English 模式为参考代码（FM…FLG），再下方为符号徽记（9…1 / B / M / F）；暗子背面在两语言都沿用原设计、不显示徽记。自 v1.8.26 起选项页可选的「传统木刻」皮肤改用本文件下文所列的旧式木刻原图；只有「徽章」皮肤显示上述徽章窗和大标签。
+- 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的 12 个对应文件（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。自 **v1.6.0** 起，两种语言的明子默认都使用它们渲染的军种徽章皮肤：徽章窗下方的大标签在中文模式为中文棋名，English 模式为参考代码（FM…FLG），再下方为符号徽记（9…1 / B / M / F）；暗子背面在两语言都沿用原设计、不显示徽记。
 
 ## 离线 PDF 参考资料（`Reference/PDF/`，2026-12-26）
 
@@ -66,12 +66,9 @@
 - `Luzhanqi_Reference_Packet_EN_ZH.pdf`（5 页）与 `Luzhanqi_Reference_Packet_Bilingual_EN_ZH.pdf`（10 页）— 项目自编的参考资料包（书目、合法访问链接、许可说明、规则对照与来源；双语版为扩充版），不复制任何受版权保护的整本书正文。
 - 完整说明、版本差异、完整性校验（`SHA256SUMS.txt`）与在线来源见 [PDF/README.md](PDF/README.md)。MIT 许可不覆盖这些第三方 PDF；再分发前请按各自条款核对权利。
 
-## 传统木刻棋子皮肤（v1.8.26，v1.8.28 改用原图）
+## 已归档：传统木刻棋子皮肤
 
-- 图案来源：**Rick Knowlton / AncientChess.com** 的 *Luzhanqi Rules Booklet*（© 2007），见本项目参考册 [PDF/AncientChess_Luzhanqi_Rules_Booklet_Bilingual_EN_ZH.pdf](PDF/AncientChess_Luzhanqi_Rules_Booklet_Bilingual_EN_ZH.pdf) 第 6 页（原英文页第 5 页的较高分辨率嵌入图 Img9–Img20）：每张照片左半为现代黑字棋子，右半为**旧式红色木质棋子**。
-- 本地文件：`src/assets/woodcut/{commander,army,division,brigade,regiment,battalion,company,platoon,engineer,bomb,mine,flag}-red.png` 共 12 张，是从上述嵌入图裁出右侧旧式红色棋子并**上下翻转**（仅垂直翻转，不做左右镜像）得的原图；v1.8.30 起修正了此前 180° 旋转造成的左右镜像；对应 `-blue.png` 是同一原图经**深绿色**复色后的蓝方版本（未重画图形或文字；v1.8.31 起由靛蓝色改为深绿色）。`docs/screenshots/woodcut-skin.png` 为运行截图。
-- 署名：**Rick Knowlton · AncientChess.com**（联系方式见原册 “contact” 页：www.AncientChess.com）；© 2007 Rick Knowlton。
-- 权利说明：原册第一页允许非营利地自由印刷/电子分发，但要求**小册子不得修改且保留全部版权/联系信息**；本项目的木刻皮肤是从参考册提取并用于应用的改作，不当然属于该许可范围。版权仍归原作者；本项目仅作署名来源记录，不主张对原图享有著作权，亦不将 `src/assets/woodcut/` 纳入 MIT 许可。再分发或商用前请核对原册条款并联系原作者/AncientChess.com 取得许可。
+The Traditional woodcut artwork experiment (v1.8.26–v1.8.35) has been archived due to pending copyright/permission review. It is not distributed with the app. Attribution and source notes are kept in [archive/traditional-woodcut/README.md](../archive/traditional-woodcut/README.md).
 
 ## 规则速查文字的参考来源
 

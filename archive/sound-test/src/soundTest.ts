@@ -78,7 +78,7 @@ const cardsMarkup = SOUND_NAMES.map((name, index) => {
 
 root.innerHTML = `
   <header class="sound-test__top">
-    <a class="text-link" href="./">← Back to the game</a>
+    <a class="text-link" href="./index.html">← Back to the game</a>
     <span class="chip">Web Audio API · CC0 samples + synth</span>
   </header>
 
