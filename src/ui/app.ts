@@ -161,7 +161,7 @@ import {
   type UserPresence,
 } from '../net/online';
 import { SoundKit, type SoundName } from './audio';
-import { INSIGNIA_CODES, INSIGNIA_ICONS, renderBoardInner, type PieceSkin } from './boardView';
+import { INSIGNIA_CODES, INSIGNIA_ICONS, WOODCUT_ART, renderBoardInner, type PieceSkin } from './boardView';
 import {
   animateClash,
   animatePieceMove,
@@ -5301,6 +5301,7 @@ export class App {
   private homeMarkup(): string {
     const c = this.copy;
     const h = c.home;
+    const woodcut = this.pieceSkin === 'woodcut';
     return `
       <div class="home${this.lang === 'en' ? ' home--en' : ''}">
         <div class="home__aurora home__aurora--one"></div>
@@ -5393,7 +5394,15 @@ export class App {
               <span></span><span></span><span></span><span></span><span></span>
             </div>
             <div class="stage-glow"></div>
-            <div class="hero-tile hero-tile--red hero-tile--one hero-tile--insignia">
+            ${
+              woodcut
+                ? `<div class="hero-tile hero-tile--red hero-tile--one hero-tile--woodcut">
+              <img class="hero-tile__woodcut" src="${WOODCUT_ART.commander.red}" alt="" draggable="false">
+            </div>
+            <div class="hero-tile hero-tile--blue hero-tile--two hero-tile--woodcut">
+              <img class="hero-tile__woodcut" src="${WOODCUT_ART.army.blue}" alt="" draggable="false">
+            </div>`
+                : `<div class="hero-tile hero-tile--red hero-tile--one hero-tile--insignia">
               <span class="hero-tile__badge"><img src="${INSIGNIA_ICONS.commander}" alt="" draggable="false"></span>
               <span class="hero-tile__body">
                 <span class="hero-tile__name">${this.lang === 'en' ? INSIGNIA_CODES.commander : KIND_INFO.commander.name}</span>
@@ -5406,7 +5415,8 @@ export class App {
                 <span class="hero-tile__name">${this.lang === 'en' ? INSIGNIA_CODES.army : KIND_INFO.army.name}</span>
                 <span class="hero-tile__symbol">${KIND_INFO.army.symbol}</span>
               </span>
-            </div>
+            </div>`
+            }
             <div class="hero-tile hero-tile--back hero-tile--three">
               <span class="hero-tile__seal">${c.brandSeal}</span>
             </div>
