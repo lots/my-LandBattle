@@ -864,6 +864,155 @@
   font-size: 1.36cqw;
 }
 
+/* Traditional woodcut skin: red vermilion / blue indigo lacquer tiles,
+   cream wood-block inset, vertical traditional calligraphy + original line art. */
+.piece--woodcut {
+  padding: 0;
+  overflow: hidden;
+  border: 0.16cqw solid #dcb36e;
+  border-radius: 0.9cqw;
+  color: #35200f;
+  letter-spacing: 0;
+  text-shadow: none;
+  background: linear-gradient(145deg, #a33628 0%, #68170f 45%, #3b0d09 100%);
+  box-shadow:
+    0 0.42cqw 0.62cqw rgba(24, 11, 2, 0.56),
+    0 0.08cqw 0.15cqw rgba(24, 11, 2, 0.42),
+    inset 0 0.18cqw 0 rgba(255, 228, 174, 0.22),
+    inset 0 -0.28cqw 0.42cqw rgba(0, 0, 0, 0.4);
+}
+
+.piece--woodcut.piece--red {
+  background: linear-gradient(145deg, #a33628 0%, #68170f 45%, #3b0d09 100%);
+  border-color: #dcb36e;
+}
+
+.piece--woodcut.piece--blue {
+  background: linear-gradient(145deg, #386c8e 0%, #1d405a 45%, #0b1e2d 100%);
+  border-color: #bad8e8;
+}
+
+.piece--woodcut::before {
+  content: "";
+  position: absolute;
+  inset: 8% 5%;
+  border: 0.08cqw solid rgba(82, 43, 15, 0.52);
+  border-radius: 0.38cqw;
+  background:
+    repeating-linear-gradient(0deg, rgba(88, 50, 22, 0.06) 0 1px, transparent 1px 4px),
+    radial-gradient(80% 100% at 25% 15%, #fbf0d7 0%, #e8d1a2 70%, #d2b37c 100%);
+  box-shadow: inset 0 0 0.5cqw rgba(87, 43, 15, 0.28);
+  pointer-events: none;
+}
+
+.piece__woodcut-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: repeating-linear-gradient(90deg, rgba(255, 231, 178, 0.06) 0 1px, transparent 1px 5px);
+  pointer-events: none;
+}
+
+.piece__woodcut-name {
+  position: absolute;
+  left: 8%;
+  top: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  color: #3a1d0d;
+  font-family: "KaiTi", "STKaiti", "DFKai-SB", "Noto Serif SC", var(--font-display), serif;
+  font-size: 2.55cqw;
+  font-weight: 700;
+  line-height: 1.04;
+  transform: translateY(-50%);
+}
+
+.piece__woodcut-name b {
+  font-weight: 700;
+}
+
+.piece--blue .piece__woodcut-name {
+  color: #112f45;
+}
+
+.piece__woodcut-art {
+  position: absolute;
+  right: 6%;
+  top: 11%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44%;
+  height: 72%;
+  color: #9b2a1c;
+  pointer-events: none;
+}
+
+.piece--blue .piece__woodcut-art {
+  color: #1a4f70;
+}
+
+.piece__woodcut-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.piece__woodcut-code {
+  position: absolute;
+  right: 7%;
+  bottom: 8%;
+  z-index: 3;
+  padding: 0 0.35cqw;
+  border: 0.08cqw solid currentColor;
+  border-radius: 0.25cqw;
+  color: #6d3417;
+  background: rgba(255, 243, 214, 0.58);
+  font-family: var(--font-num);
+  font-size: 0.9cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+}
+
+.piece--blue .piece__woodcut-code {
+  color: #173f57;
+}
+
+.piece--woodcut.piece--commander {
+  border-color: #f1d18b;
+  box-shadow:
+    0 0.42cqw 0.62cqw rgba(24, 11, 2, 0.56),
+    0 0 0 0.16cqw rgba(255, 222, 155, 0.3),
+    inset 0 0.18cqw 0 rgba(255, 228, 174, 0.22),
+    inset 0 -0.28cqw 0.42cqw rgba(0, 0, 0, 0.4);
+}
+
+.piece--woodcut.piece--hp-low.piece--face {
+  border-color: #ffb27e;
+}
+
+.piece--woodcut .piece__hp-bar {
+  left: 8%;
+  right: 8%;
+  bottom: 5%;
+  height: 0.45cqw;
+  background: rgba(50, 25, 10, 0.38);
+}
+
+.piece--woodcut .piece__hp-num {
+  top: 4%;
+  right: 6%;
+  color: #f9e8c1;
+  font-size: 1.25cqw;
+  text-shadow: 0 1px 1px rgba(30, 10, 2, 0.8);
+}
+
 .pieces--enter .piece {
   animation: pieceDrop 0.5s cubic-bezier(0.2, 0.75, 0.25, 1.08) both;
   animation-delay: calc(var(--i, 0) * 16ms);

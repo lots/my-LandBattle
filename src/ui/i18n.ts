@@ -451,6 +451,16 @@ const zh = {
     showHqShowHint: '相同明棋场景下，大本营内的棋子也明示。',
     showHqHelp:
       '仅影响明棋显示，不改变规则或棋谱。默认不显示，本机设置立即生效。联机房间与 AI 对战直播采用房主创建房间时的设置，旁观者跟随房主；暗棋对局中己方棋子始终可见。',
+    pieceSkinLabel: '棋子皮肤',
+    pieceSkinAria: '选择棋子皮肤',
+    pieceSkinDefault: '默认',
+    pieceSkinOptional: '可选',
+    pieceSkinInsignia: '徽章',
+    pieceSkinInsigniaHint: '当前默认：军种徽章 + 大标签 + 符号。',
+    pieceSkinWoodcut: '传统木刻',
+    pieceSkinWoodcutHint: '红方朱漆、蓝方靛漆的竖排雕版棋子；两方各有独立配色。',
+    pieceSkinHelp:
+      '仅改变棋子外观，不改变规则、战力或可读标签。传统木刻使用本项目原创的雕版风格线稿（并非复制参考册图片），红方与蓝方各一套配色；设置立即生效并保存在本机。',
     more: '更多选项将陆续加入。',
     busy: '请等待当前落子完成。',
   },
@@ -564,6 +574,7 @@ const zh = {
       '<strong>无战斗步数上限</strong>：可在选项页的「对局」卡片中设置（默认 20 步，范围 5–50 步，本局开始时固定）。同一方连续走满该步数仍未发生任何战斗，该方立即判负。双方分别计数：有效战斗只清零发起方自己的计数，防守方计数不变。现代规则下，攻击须使任一方生命值减少才算有效战斗；未造成生命损失的攻击按无战斗处理，攻击方计数增加。',
       '<strong>AI 对战直播</strong>：首页点击「AI 对战直播」，选择红蓝 AI 难度与规则后即可创建公开房间。双方均由 AI 自动行棋，页面需保持打开；其他人在联机大厅会看到带有「AI 直播」标记的棋局，点击即可实时旁观。AI 直播房间不接受人类入座。',
       '<strong>明棋显示</strong>：选项页的「明棋显示大本营棋子」默认关闭。关闭时，本地明棋、棋谱回放、终局、AI 对战直播和联机旁观都会把大本营内的棋子保持暗置；开启后，这些明棋场景也会显示大本营内的棋子。联机房间与 AI 直播以房主创建房间时的设置为准，旁观者跟随房主；暗棋对局中己方棋子始终可见。',
+      '<strong>棋子皮肤</strong>：选项页可在「徽章」（默认）与「传统木刻」之间切换。传统木刻为红方朱漆、蓝方靛漆的竖排雕版棋子，配有本项目原创的军种线稿；只改变外观，不影响规则、战力与无障碍标签。',
     ],
     section05Left: [
       '<strong>适用与不变项</strong>：选择「现代规则」时启用。布阵、走法、工兵铁路拐弯与排雷、炸弹/地雷/军旗的特殊规则、司令阵亡亮旗、交战亮子选项、夺旗与困毙等均与经典相同。',
@@ -971,6 +982,16 @@ const en: UiCopy = {
     showHqShowHint: 'The same open-board views also reveal pieces inside Headquarters.',
     showHqHelp:
       'Display preference only; it does not change rules or records. Hidden by default. The local setting applies immediately. Online rooms and AI-vs-AI live rooms use the host\'s setting when the room is created; spectators follow the host. In hidden play your own pieces always remain visible.',
+    pieceSkinLabel: 'Piece skin',
+    pieceSkinAria: 'Choose piece skin',
+    pieceSkinDefault: 'DEFAULT',
+    pieceSkinOptional: 'OPTIONAL',
+    pieceSkinInsignia: 'Insignia',
+    pieceSkinInsigniaHint: 'Current default: insignia badge + large label + symbol.',
+    pieceSkinWoodcut: 'Traditional woodcut',
+    pieceSkinWoodcutHint: 'Vermilion Red and indigo Blue carved tiles with vertical calligraphy; one colourway per side.',
+    pieceSkinHelp:
+      'Visual only — rules, combat values and accessible labels are unchanged. The woodcut skin uses original woodblock-style line art made for this project (not copied from the reference booklet), with separate Red and Blue colourways. The setting applies immediately and is saved on this device.',
     more: 'More options will be added here.',
     busy: 'Wait for the current move to finish.',
   },
@@ -1085,6 +1106,7 @@ const en: UiCopy = {
       '<strong>No-combat move limit</strong>: set it in the Gameplay card on the Options page (default 20 moves, range 5–50, fixed when the game starts). A side that reaches its own limit by making consecutive moves without any battle loses immediately. Counters are separate: only a valid battle resets the initiator’s own counter; the defender’s counter is unchanged. In Modern Rules a battle is valid only when it reduces either participant’s health; an attack with no health loss counts as a non-combat move for the attacker.',
       '<strong>AI-vs-AI live room</strong>: click “AI vs AI live” on the home screen, choose the Red and Blue AI levels and the rule set, then create a public room. Both sides move automatically while this page stays open; others see an “AI LIVE” room in the online lobby and can click it to watch in real time. Human players cannot take a seat in an AI live room.',
       '<strong>Open-board HQ display</strong>: the Options page toggle “Show Headquarters pieces in open play” is off by default. When off, local open play, record replay, game over, AI-vs-AI live and online spectating keep Headquarters pieces face-down; when on, those open-board views also reveal Headquarters pieces. Online rooms and AI live rooms use the host’s setting when the room is created; spectators follow the host. In hidden play your own pieces always remain visible.',
+      '<strong>Piece skin</strong>: switch between the default “Insignia” and “Traditional woodcut” on the Options page. The woodcut skin gives Red vermilion and Blue indigo tiles with vertical calligraphy and original project-made line art; it changes appearance only, not rules, combat values or accessible labels.',
     ],
     section05Left: [
       '<strong>Scope & unchanged rules</strong>: applies when Modern Rules is selected. Deployment, movement, Engineer rail turns and mine clearing, Bomb/Landmine/Flag special rules, Field Marshal-death flag reveal, the Combat reveal setting, flag capture, no-moves loss and the rest match Classic Rules except as noted here.',

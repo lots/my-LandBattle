@@ -47,6 +47,20 @@ describe('insignia piece skin in both UI languages', () => {
     expect(new Set(labels)).toEqual(new Set(KIND_ORDER.map((kind) => KIND_INFO[kind].name)));
     expect(countMatches(html, /class="[^"]*piece__name[^"]*"/g)).toBe(50);
     expect(html).toContain(KIND_INFO.commander.name);
+
+    const woodcut = renderBoardInner({
+      ...base,
+      viewSide: null,
+      lang: 'zh',
+      showHqInOpen: true,
+      pieceSkin: 'woodcut',
+    });
+    expect(countMatches(woodcut, /class="[^"]*piece--woodcut/g)).toBe(50);
+    expect(countMatches(woodcut, /piece--insignia/g)).toBe(0);
+    expect(countMatches(woodcut, /class="piece__woodcut-art"/g)).toBe(50);
+    expect(countMatches(woodcut, /class="piece__woodcut-code"/g)).toBe(50);
+    expect(woodcut).toContain('<b>軍</b><b>長</b>');
+    expect(woodcut).toContain('<b>師</b><b>長</b>');
   });
 
   it('does not expose insignia codes on hidden enemy backs in English mode', () => {
