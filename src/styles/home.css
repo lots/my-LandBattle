@@ -920,34 +920,6 @@
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-.hero-tile.hero-tile--woodcut {
-  padding: 0;
-  overflow: hidden;
-  background: #175221;
-}
-
-.hero-tile.hero-tile--woodcut.hero-tile--red {
-  background: #b52a1c;
-}
-
-.hero-tile.hero-tile--woodcut::before,
-.hero-tile.hero-tile--woodcut::after {
-  display: none;
-}
-
-.hero-tile__woodcut {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: cover;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
 @keyframes heroTileFloat {
   from { transform: translate3d(0, 0, 30px) rotate(var(--rot, -7deg)); }
   to { transform: translate3d(0, -16px, 30px) rotate(calc(var(--rot, -7deg) + 1.6deg)); }
