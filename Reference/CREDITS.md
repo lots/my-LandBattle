@@ -69,7 +69,7 @@
 ## 传统木刻棋子皮肤（v1.8.26，v1.8.28 改用原图）
 
 - 图案来源：**Rick Knowlton / AncientChess.com** 的 *Luzhanqi Rules Booklet*（© 2007），见本项目参考册 [PDF/AncientChess_Luzhanqi_Rules_Booklet_Bilingual_EN_ZH.pdf](PDF/AncientChess_Luzhanqi_Rules_Booklet_Bilingual_EN_ZH.pdf) 第 6 页（原英文页第 5 页的较高分辨率嵌入图 Img9–Img20）：每张照片左半为现代黑字棋子，右半为**旧式红色木质棋子**。
-- 本地文件：`src/assets/woodcut/{commander,army,division,brigade,regiment,battalion,company,platoon,engineer,bomb,mine,flag}-red.png` 共 12 张，是从上述嵌入图裁出右侧旧式红色棋子并旋转 180° 得的原图；对应 `-blue.png` 是同一原图经靛色色相复色后的蓝方版本（未重画图形或文字）。`docs/screenshots/woodcut-skin.png` 为运行截图。
+- 本地文件：`src/assets/woodcut/{commander,army,division,brigade,regiment,battalion,company,platoon,engineer,bomb,mine,flag}-red.png` 共 12 张，是从上述嵌入图裁出右侧旧式红色棋子并**上下翻转**（仅垂直翻转，不做左右镜像）得的原图；v1.8.30 起修正了此前 180° 旋转造成的左右镜像；对应 `-blue.png` 是同一原图经靛色色相复色后的蓝方版本（未重画图形或文字）。`docs/screenshots/woodcut-skin.png` 为运行截图。
 - 署名：**Rick Knowlton · AncientChess.com**（联系方式见原册 “contact” 页：www.AncientChess.com）；© 2007 Rick Knowlton。
 - 权利说明：原册第一页允许非营利地自由印刷/电子分发，但要求**小册子不得修改且保留全部版权/联系信息**；本项目的木刻皮肤是从参考册提取并用于应用的改作，不当然属于该许可范围。版权仍归原作者；本项目仅作署名来源记录，不主张对原图享有著作权，亦不将 `src/assets/woodcut/` 纳入 MIT 许可。再分发或商用前请核对原册条款并联系原作者/AncientChess.com 取得许可。
 

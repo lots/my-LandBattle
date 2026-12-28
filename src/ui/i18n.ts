@@ -466,7 +466,7 @@ const zh = {
     pieceSkinWoodcut: '传统木刻',
     pieceSkinWoodcutHint: 'Rick Knowlton / AncientChess.com（© 2007）的旧式木刻棋子原图：红方原色、蓝方复色。',
     pieceSkinHelp:
-      '仅改变棋子外观，不改变规则、战力或可读标签。旧式木刻棋子原图来自 Rick Knowlton, AncientChess.com《Luzhanqi Rules Booklet》（© 2007）参考册：由参考版 PDF 旋转、裁切提取，蓝方为同一原图的靛色复色。版权归原作者所有，详见 Reference/CREDITS.md；再分发前请核对原册条款。',
+      '仅改变棋子外观，不改变规则、战力或可读标签。旧式木刻棋子原图来自 Rick Knowlton, AncientChess.com《Luzhanqi Rules Booklet》（© 2007）参考册：由参考版 PDF 裁切并上下翻转提取（不做左右镜像），蓝方为同一原图的靛色复色。版权归原作者所有，详见 Reference/CREDITS.md；再分发前请核对原册条款。',
     more: '更多选项将陆续加入。',
     busy: '请等待当前落子完成。',
   },
@@ -1004,7 +1004,7 @@ const en: UiCopy = {
     pieceSkinWoodcut: 'Traditional woodcut',
     pieceSkinWoodcutHint: 'Exact old wooden-set artwork by Rick Knowlton / AncientChess.com (© 2007): Red original colour, Blue recoloured.',
     pieceSkinHelp:
-      'Visual only — rules, combat values and accessible labels are unchanged. The old wooden-set images are from Rick Knowlton\'s AncientChess.com Luzhanqi Rules Booklet (© 2007), extracted/cropped and rotated from the reference PDF; Blue is a hue-recoloured copy of the same artwork. Rights remain with the author — see Reference/CREDITS.md; check the booklet\'s terms before redistribution.',
+      'Visual only — rules, combat values and accessible labels are unchanged. The old wooden-set images are from Rick Knowlton\'s AncientChess.com Luzhanqi Rules Booklet (© 2007), cropped and vertically flipped from the reference PDF (not horizontally mirrored); Blue is a hue-recoloured copy of the same artwork. Rights remain with the author — see Reference/CREDITS.md; check the booklet\'s terms before redistribution.',
     more: 'More options will be added here.',
     busy: 'Wait for the current move to finish.',
   },
