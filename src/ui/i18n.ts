@@ -353,6 +353,8 @@ const zh = {
     saveRecordFailed: '无法生成棋谱文件。',
     badgeHelp:
       '符号徽记位于大标签下方：9 司令（最强）… 1 工兵（最弱）· B 炸弹 · M 地雷 · F 军旗。',
+    badgeHelpWoodcut:
+      '传统木刻皮肤显示旧式木刻原图，不含额外的符号徽记；棋种以无障碍标签（aria-label）与作战手册为准。',
   },
   replay: {
     topbar: (rule: string, file: string) => `棋谱回放 · ${rule} · ${file}`,
@@ -579,6 +581,7 @@ const zh = {
       '<strong>AI 对战直播</strong>：首页点击「AI 对战直播」，选择红蓝 AI 难度与规则后即可创建公开房间。双方均由 AI 自动行棋，页面需保持打开；其他人在联机大厅会看到带有「AI 直播」标记的棋局，点击即可实时旁观。AI 直播房间不接受人类入座。',
       '<strong>明棋显示</strong>：选项页的「明棋显示大本营棋子」默认关闭。关闭时，本地明棋、棋谱回放、终局、AI 对战直播和联机旁观都会把大本营内的棋子保持暗置；开启后，这些明棋场景也会显示大本营内的棋子。联机房间与 AI 直播以房主创建房间时的设置为准，旁观者跟随房主；暗棋对局中己方棋子始终可见。',
       '<strong>棋子皮肤</strong>：选项页可在「徽章」（默认）与「传统木刻」之间切换。传统木刻使用 Rick Knowlton, AncientChess.com《Luzhanqi Rules Booklet》（© 2007）的旧式木刻棋子原图：红方使用原色，蓝方为同一原图的靛色复色；只改变外观，不影响规则、战力与无障碍标签。详见 Reference/CREDITS.md。',
+      '<strong>示例棋谱自动播放</strong>：打开 `samples/` 中的四盘示例时，页面会跳过启动画面并进入只读回放。开启音效时会先显示「点击开始自动播放（开启音效）」提示，点一次后从头自动连续播放并启用全部音效（手机浏览器需要此用户手势）；关闭音效时则直接静音自动播放。',
     ],
     section05Left: [
       '<strong>适用与不变项</strong>：选择「现代规则」时启用。布阵、走法、工兵铁路拐弯与排雷、炸弹/地雷/军旗的特殊规则、司令阵亡亮旗、交战亮子选项、夺旗与困毙等均与经典相同。',
@@ -593,7 +596,7 @@ const zh = {
       '<strong>疗伤</strong>：每完成一个完整回合（红方、蓝方各行动一次，即蓝方走完后），所有停在行营中的常规棋子恢复5%生命，上限100%，在无战斗步数上限/困毙判定前结算。行营中的棋子每被点击一次可循环切换同营其他可出战棋子。',
     ],
     insigniaTitle:
-      '<strong>棋子徽章与符号对照</strong> — 所有明子使用军种徽章皮肤：中文模式的大标签为棋名（司令…军旗），English 模式为参考代码（FM、GEN、MG、BG、COL、MAJ、CPT、LT、ENG、B、M、FLG）；下方符号徽记为 <b>9</b> 司令（最强）… <b>1</b> 工兵（最弱）· <b>B</b> 炸弹 · <b>M</b> 地雷 · <b>F</b> 军旗。',
+      '<strong>棋子徽章与符号对照</strong> — <b>默认的军种徽章皮肤</b>中，大标签在中文模式为棋名（司令…军旗），English 模式为参考代码（FM、GEN、MG、BG、COL、MAJ、CPT、LT、ENG、B、M、FLG）；下方符号徽记为 <b>9</b> 司令（最强）… <b>1</b> 工兵（最弱）· <b>B</b> 炸弹 · <b>M</b> 地雷 · <b>F</b> 军旗。选项页的<b>传统木刻</b>皮肤则直接显示 Rick Knowlton / AncientChess.com 旧式木刻原图（红方原色、蓝方复色），不叠加这些徽章与符号。',
     insigniaAria: '棋子徽章与符号对照',
     legendSummary: '棋子图鉴',
     legendSub: '12 种棋子，每方 25 枚',
@@ -887,6 +890,8 @@ const en: UiCopy = {
     saveRecordFailed: 'Could not generate the game record file.',
     badgeHelp:
       'Symbol chip below the large label: 9 Field Marshal (strongest) … 1 Engineer (weakest) · B Bomb · M Landmine · F Flag.',
+    badgeHelpWoodcut:
+      'The traditional woodcut skin shows the old wooden-set artwork without the extra symbol chip; use accessible labels (aria-label) and the Field Manual for the exact piece kind.',
   },
   replay: {
     topbar: (rule: string, file: string) => `Replay · ${rule} · ${file}`,
@@ -1115,6 +1120,7 @@ const en: UiCopy = {
       '<strong>AI-vs-AI live room</strong>: click “AI vs AI live” on the home screen, choose the Red and Blue AI levels and the rule set, then create a public room. Both sides move automatically while this page stays open; others see an “AI LIVE” room in the online lobby and can click it to watch in real time. Human players cannot take a seat in an AI live room.',
       '<strong>Open-board HQ display</strong>: the Options page toggle “Show Headquarters pieces in open play” is off by default. When off, local open play, record replay, game over, AI-vs-AI live and online spectating keep Headquarters pieces face-down; when on, those open-board views also reveal Headquarters pieces. Online rooms and AI live rooms use the host’s setting when the room is created; spectators follow the host. In hidden play your own pieces always remain visible.',
       '<strong>Piece skin</strong>: switch between the default “Insignia” and “Traditional woodcut” on the Options page. The woodcut skin uses the old wooden-set artwork from Rick Knowlton, AncientChess.com, <em>Luzhanqi Rules Booklet</em> (© 2007): Red keeps the original colour, Blue is a hue-recoloured copy of the same artwork. It changes appearance only, not rules, combat values or accessible labels; see Reference/CREDITS.md.',
+      '<strong>Sample auto-play</strong>: opening any of the four games in `samples/` skips the splash and enters the view-only replay. With sound enabled, a “Tap to start auto-play with sound” prompt appears first; one tap starts playback from the beginning with every sound enabled (mobile browsers need this gesture). With sound disabled, muted auto-play starts directly.',
     ],
     section05Left: [
       '<strong>Scope & unchanged rules</strong>: applies when Modern Rules is selected. Deployment, movement, Engineer rail turns and mine clearing, Bomb/Landmine/Flag special rules, Field Marshal-death flag reveal, the Combat reveal setting, flag capture, no-moves loss and the rest match Classic Rules except as noted here.',
@@ -1129,7 +1135,7 @@ const en: UiCopy = {
       "<strong>Healing</strong>: after each full round (Red and Blue have each moved, i.e. after Blue's move), every ranked piece in a camp regains 5% health, capped at 100%, applied before the no-combat-limit / no-move checks. Clicking a camp cycles through the pieces in that stack that can act.",
     ],
     insigniaTitle:
-      '<strong>Piece badge &amp; symbol key</strong> — every face-up piece uses the insignia skin: the large label is the Chinese name in 中文 mode or the reference code in English (FM, GEN, MG, BG, COL, MAJ, CPT, LT, ENG, B, M, FLG); the symbol chip below is <b>9</b> Field Marshal (strongest) … <b>1</b> Engineer (weakest) · <b>B</b> Bomb · <b>M</b> Landmine · <b>F</b> Flag.',
+      '<strong>Piece badge &amp; symbol key</strong> — in the <b>default Insignia skin</b>, the large label is the Chinese name in 中文 mode or the reference code in English (FM, GEN, MG, BG, COL, MAJ, CPT, LT, ENG, B, M, FLG); the symbol chip below is <b>9</b> Field Marshal (strongest) … <b>1</b> Engineer (weakest) · <b>B</b> Bomb · <b>M</b> Landmine · <b>F</b> Flag. The Options-page <b>Traditional woodcut</b> skin instead shows the exact old wooden-set artwork from Rick Knowlton / AncientChess.com (Red original, Blue recoloured) without these badge/symbol overlays.',
     insigniaAria: 'Piece badge and symbol key',
     legendSummary: 'Piece guide',
     legendSub: '12 kinds · 25 pieces per side',

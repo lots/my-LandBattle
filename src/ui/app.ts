@@ -5250,7 +5250,7 @@ export class App {
     const s = this.session!;
     const c = this.copy.battle;
     const modernHelp = c.modernHelp;
-    const badgeHelp = c.badgeHelp;
+    const badgeHelp = this.pieceSkin === 'woodcut' ? c.badgeHelpWoodcut : c.badgeHelp;
     const quickHint =
       s.mode === 'replay'
         ? this.copy.replay.hint

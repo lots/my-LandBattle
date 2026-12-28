@@ -55,7 +55,7 @@
 
 - 参考图：`军种EN4.jpeg` 是运行时徽章所依据的参考图，由项目于 2026-12-25 使用 Google Gemini Nano Banana 生成（完整生成链见 [AI-GENERATION.md](AI-GENERATION.md)）。`军种EN1.jpeg`–`军种EN3.jpeg` 仅作参考、不在运行时生成链中，来源尚未记录。自 v1.6.3 起游戏英文名已与参考图的西式军衔称呼一致（Field Marshal、General、Major General…），映射对照见 `Reference/军种2.md` 底部的 `Piece Symbol (EN)` 表。
 - 样张与图标：`Reference/insignia-piece-samples/` 中的 12 枚透明徽章图标（`icons/*.png`）是从项目生成的 `军种EN4.jpeg` 的 12 个格子裁切、去除深蓝底并轻度平滑而来；`samples/`、`blue/`、`contact-sheet*.png` 和 `preview.html` 是基于这些图标的项目衍生样张/预览。
-- 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的 12 个对应文件（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。自 **v1.6.0** 起，两种语言的**所有明子**都使用它们渲染的军种徽章皮肤：徽章窗下方的大标签在中文模式为中文棋名，English 模式为参考代码（FM…FLG），再下方为符号徽记（9…1 / B / M / F）；暗子背面在两语言都沿用原设计、不显示徽记。
+- 运行时资源：`src/assets/insignia/*.png` 是上述 `icons/*.png` 的 12 个对应文件（army、battalion、bomb、brigade、commander、company、division、engineer、flag、mine、platoon、regiment）。自 **v1.6.0** 起，两种语言的明子默认都使用它们渲染的军种徽章皮肤：徽章窗下方的大标签在中文模式为中文棋名，English 模式为参考代码（FM…FLG），再下方为符号徽记（9…1 / B / M / F）；暗子背面在两语言都沿用原设计、不显示徽记。自 v1.8.26 起选项页可选的「传统木刻」皮肤改用本文件下文所列的旧式木刻原图；只有「徽章」皮肤显示上述徽章窗和大标签。
 
 ## 离线 PDF 参考资料（`Reference/PDF/`，2026-12-26）
 
