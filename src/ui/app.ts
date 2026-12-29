@@ -4825,7 +4825,7 @@ export class App {
       <div class="game${is3d ? ' game--view3d' : ''}">
         ${this.topbarMarkup()}
         <main class="stage">
-          <aside class="sidebar sidebar--left" aria-label="${localize(this.lang, '对局信息', 'Game information')}">
+          <aside class="sidebar sidebar--left${s.mode === 'replay' ? ' sidebar--replay' : ''}" aria-label="${localize(this.lang, '对局信息', 'Game information')}">
             ${state.phase === 'setup' ? this.setupLeftMarkup() : this.battleLeftMarkup()}
           </aside>
           <section class="board-column${is3d ? ' board-column--3d' : ''}" aria-label="${localize(this.lang, '棋盘', 'Board')}">
