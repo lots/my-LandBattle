@@ -1,18 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AI_LEVELS } from '../engine/ai';
 import { KIND_INFO, KIND_ORDER } from '../engine/pieces';
 import {
   COPY,
+  DEFAULT_LANGUAGE,
+  LANG_STORAGE_KEY,
   LOG_TEXT,
   TIPS,
   aiCopy,
   kindBlurb,
   kindName,
+  loadLanguage,
   localize,
   sideChar,
   sideName,
   type Language,
 } from './i18n';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 /** Structural shape only (keys, leaf types, array lengths) — not translated text. */
 function shape(value: unknown): unknown {
@@ -67,5 +74,33 @@ describe('bilingual UI copy', () => {
     expect(COPY.en.common.languageButton).toBe('中文');
     expect(COPY.zh.common.switchLanguage).toContain('英文');
     expect(COPY.en.common.switchLanguage).toContain('Chinese');
+  });
+});
+
+describe('language preference', () => {
+  it('defaults a fresh session to English', () => {
+    const getItem = vi.fn(() => null);
+    vi.stubGlobal('localStorage', { getItem });
+    expect(DEFAULT_LANGUAGE).toBe('en');
+    expect(loadLanguage()).toBe('en');
+    expect(getItem).toHaveBeenCalledWith(LANG_STORAGE_KEY);
+  });
+
+  it('preserves a saved choice for either language', () => {
+    vi.stubGlobal('localStorage', { getItem: () => 'zh' });
+    expect(loadLanguage()).toBe('zh');
+    vi.stubGlobal('localStorage', { getItem: () => 'en' });
+    expect(loadLanguage()).toBe('en');
+  });
+
+  it('falls back to English for an unknown value or unavailable storage', () => {
+    vi.stubGlobal('localStorage', { getItem: () => 'fr' });
+    expect(loadLanguage()).toBe('en');
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('storage blocked');
+      },
+    });
+    expect(loadLanguage()).toBe('en');
   });
 });

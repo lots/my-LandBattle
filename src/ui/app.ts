@@ -162,6 +162,7 @@ import {
 } from '../net/online';
 import { SoundKit, type SoundName } from './audio';
 import { INSIGNIA_CODES, INSIGNIA_ICONS, renderBoardInner } from './boardView';
+import { pickBoard3dCell, preloadBoard3dImages, renderBoard3d, type Board3dOptions } from './board3d';
 import {
   animateClash,
   animatePieceMove,
@@ -204,6 +205,7 @@ const REVEAL_STORAGE_KEY = 'luzhanqi-reveal';
 const REPORT_DETAIL_STORAGE_KEY = 'luzhanqi-report-detail';
 const QUIET_LIMIT_STORAGE_KEY = 'luzhanqi-quiet-limit';
 const SHOW_HQ_OPEN_STORAGE_KEY = 'luzhanqi-show-hq-open';
+const BOARD_VIEW_STORAGE_KEY = 'luzhanqi-board-view';
 const FORMATION_STORAGE_KEY = 'luzhanqi-formations';
 const FORMATION_OVERRIDES_STORAGE_KEY = 'luzhanqi-formation-overrides';
 
@@ -242,6 +244,16 @@ function loadShowHqOpenPreference(): boolean {
     return localStorage.getItem(SHOW_HQ_OPEN_STORAGE_KEY) === '1';
   } catch {
     return false;
+  }
+}
+
+type BoardViewMode = '2d' | '3d';
+
+function loadBoardViewPreference(): BoardViewMode {
+  try {
+    return localStorage.getItem(BOARD_VIEW_STORAGE_KEY) === '3d' ? '3d' : '2d';
+  } catch {
+    return '2d';
   }
 }
 
@@ -516,6 +528,8 @@ export class App {
   private pendingQuietMoveLimit: number = loadQuietMoveLimitPreference();
   /** Open-board display preference: show pieces inside Headquarters (default false). */
   private showHqInOpen = loadShowHqOpenPreference();
+  /** Presentation preference: classic flat DOM board (2d) or perspective canvas (3d). */
+  private boardViewMode: BoardViewMode = loadBoardViewPreference();
   /** Choices for the next AI-vs-AI live room (the operator can change each game). */
   private aiLiveRed: Difficulty = 'veteran';
   private aiLiveBlue: Difficulty = 'veteran';
@@ -603,7 +617,11 @@ export class App {
     this.appRoot.addEventListener('change', this.onFileChange);
     this.overlayRoot.addEventListener('input', this.onOverlayInput);
     window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('resize', this.onWindowResize);
     window.addEventListener('beforeunload', () => this.leaveOnline());
+    void preloadBoard3dImages().then(() => {
+      if (this.boardViewMode === '3d') this.renderBoard3dCanvas();
+    });
     this.applyDocumentLanguage();
     this.render();
   }
@@ -667,6 +685,43 @@ export class App {
   /*  Events                                                             */
   /* ------------------------------------------------------------------ */
 
+  private onWindowResize = (): void => {
+    if (this.boardViewMode === '3d' && this.screen === 'game') this.renderBoard3dCanvas();
+  };
+
+  /** Options for the canvas 3D renderer (visibility mirrors the 2D boardView). */
+  private board3dOptions(): Board3dOptions {
+    const s = this.session!;
+    const state = s.state;
+    const isSpectator = s.mode === 'online' && s.online?.role === 'spectator';
+    const canControl =
+      state.phase === 'playing' &&
+      !s.busy &&
+      !s.curtain &&
+      !s.thinking &&
+      (s.mode === 'local' ||
+        (s.mode === 'ai' && state.turn === 'red') ||
+        (s.mode === 'online' && !isSpectator && s.online?.role === state.turn));
+    return {
+      state,
+      viewSide: isSpectator ? null : s.viewSide,
+      spectator: isSpectator,
+      showHqInOpen: s.mode === 'online' ? !!s.showHqInOpen : this.showHqInOpen,
+      lang: this.lang,
+      selected: isSpectator ? null : s.selected,
+      selectedPieceId: isSpectator ? null : s.selectedPieceId,
+      legalMoves: state.phase === 'playing' && !isSpectator ? s.legalMoves : null,
+      swapTargets: state.phase === 'setup' && !isSpectator ? s.swapTargets : null,
+      canControl,
+    };
+  }
+
+  private renderBoard3dCanvas(): void {
+    if (this.boardViewMode !== '3d' || this.screen !== 'game' || !this.session) return;
+    const canvas = document.getElementById('board3d') as HTMLCanvasElement | null;
+    if (canvas) renderBoard3d(canvas, this.board3dOptions());
+  }
+
   /**
    * Delegated click handler for #app and #overlay-root. Finds the nearest
    * `[data-action]` ancestor and forwards to `handleAction`. Also unlocks Web
@@ -677,6 +732,12 @@ export class App {
     const target = event.target as HTMLElement | null;
     if (!target) return;
     this.sound.unlock();
+    const canvas3d = target.closest<HTMLCanvasElement>('canvas[data-board-3d]');
+    if (canvas3d) {
+      const cell = pickBoard3dCell(canvas3d, event.clientX, event.clientY);
+      if (cell !== null) this.handleCellClick(cell);
+      return;
+    }
     const actionEl = target.closest<HTMLElement>('[data-action]');
     if (!actionEl) return;
     const action = actionEl.dataset.action ?? '';
@@ -797,6 +858,18 @@ export class App {
       case 'start-ai-live':
         void this.hostAiLiveGame();
         break;
+      case 'toggle-board-view': {
+        if (this.session && (this.session.busy || this.session.curtain)) break;
+        this.boardViewMode = this.boardViewMode === '2d' ? '3d' : '2d';
+        try {
+          localStorage.setItem(BOARD_VIEW_STORAGE_KEY, this.boardViewMode);
+        } catch {
+          /* storage unavailable — keep the in-memory preference */
+        }
+        this.sound.play('click');
+        this.render();
+        break;
+      }
       case 'new-ai-live':
         this.goHome();
         this.openModal({ type: 'ai-live-options' });
@@ -4624,15 +4697,24 @@ export class App {
       entering: enter,
       canControl,
     });
+    const is3d = this.boardViewMode === '3d';
     this.appRoot.innerHTML = `
-      <div class="game">
+      <div class="game${is3d ? ' game--view3d' : ''}">
         ${this.topbarMarkup()}
         <main class="stage">
           <aside class="sidebar sidebar--left" aria-label="${localize(this.lang, '对局信息', 'Game information')}">
             ${state.phase === 'setup' ? this.setupLeftMarkup() : this.battleLeftMarkup()}
           </aside>
-          <section class="board-column" aria-label="${localize(this.lang, '棋盘', 'Board')}">
-            <div class="board-frame">
+          <section class="board-column${is3d ? ' board-column--3d' : ''}" aria-label="${localize(this.lang, '棋盘', 'Board')}">
+            ${
+              is3d
+                ? `<div class="board3d-shell">
+              <canvas id="board3d" class="board3d-canvas" data-board-3d role="img" tabindex="0" aria-label="${this.copy.board3d.aria}"></canvas>
+              <p class="board3d-hint">${icon('info')} ${this.copy.board3d.hint}</p>
+            </div>`
+                : ''
+            }
+            <div class="board-frame${is3d ? ' board-frame--ghost' : ''}">
               <div class="board" id="board" data-phase="${state.phase}">
                 ${boardInner}
               </div>
@@ -4647,6 +4729,7 @@ export class App {
         ${s.curtain ? this.curtainMarkup(s) : ''}
       </div>
     `;
+    if (is3d) this.renderBoard3dCanvas();
     this.renderModal();
     this.afterRender();
   }
@@ -4722,6 +4805,7 @@ export class App {
           <span class="status-mode">${modeLabel}</span>
         </div>
         <div class="topbar__actions">
+          <button type="button" class="icon-btn topbar__view-toggle" data-action="toggle-board-view" aria-label="${this.boardViewMode === '3d' ? tb.view2dAria : tb.view3dAria}" aria-pressed="${this.boardViewMode === '3d'}"><span aria-hidden="true">${this.boardViewMode === '3d' ? '2D' : '3D'}</span></button>
           ${this.languageButtonMarkup()}
           <button type="button" class="icon-btn" data-action="toggle-sound" aria-label="${this.sound.enabled ? c.common.soundMute : c.common.soundUnmute}" aria-pressed="${this.sound.enabled}">${icon(this.sound.enabled ? 'sound' : 'mute')}</button>
           <button type="button" class="topbar__link" data-action="open-options"${s.busy ? ' disabled' : ''}>${icon('sliders')}<span>${tb.options}</span></button>

@@ -3,8 +3,8 @@
  *
  * - `Language` and the persistence helpers are shared by the controller and
  *   board renderer. The language preference is stored in localStorage under
- *   `luzhanqi-lang`; fresh sessions default to Chinese to preserve the
- *   original game's copy and all existing tests.
+ *   `luzhanqi-lang`; fresh sessions default to English, while a saved
+ *   preference for either language is preserved across visits.
  * - Static UI strings live in `COPY[language]`. Dynamic text that needs both
  *   languages at the same time (battle log history) uses functions or the
  *   `localize()` helper at its call site.
@@ -18,18 +18,19 @@ import type { Kind, Side } from '../engine/types';
 
 export type Language = 'zh' | 'en';
 export const LANG_STORAGE_KEY = 'luzhanqi-lang';
+export const DEFAULT_LANGUAGE: Language = 'en';
 
 export function isLanguage(value: unknown): value is Language {
   return value === 'zh' || value === 'en';
 }
 
-/** Reads the saved language preference; falls back to Chinese. */
+/** Reads the saved language preference; fresh sessions fall back to English. */
 export function loadLanguage(): Language {
   try {
     const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    return isLanguage(saved) ? saved : 'zh';
+    return isLanguage(saved) ? saved : DEFAULT_LANGUAGE;
   } catch {
-    return 'zh';
+    return DEFAULT_LANGUAGE;
   }
 }
 
@@ -240,6 +241,8 @@ const zh = {
     restart: '重开',
     exit: '退出',
     ariaHome: '返回首页',
+    view3dAria: '切换到 3D 透视视图',
+    view2dAria: '切换到 2D 平面视图',
   },
   underBoard: {
     setup: (side: string, rule: string) => `${side}布阵中 · ${rule}`,
@@ -248,6 +251,10 @@ const zh = {
     hidden: '暗棋对弈 · 轮流查看己方棋子，交战亮子可选（默认不亮子）',
     open: '明棋对弈 · 双方棋子全部明示',
     replay: '棋谱回放 · 双方明棋 · 仅限观看',
+  },
+  board3d: {
+    aria: '3D 透视棋盘',
+    hint: '线性透视 · 点击棋子或目标格落子',
   },
   curtain: {
     kickerTurn: '暗棋 · 轮流查看',
@@ -569,6 +576,7 @@ const zh = {
       '<strong>AI 对战直播</strong>：首页点击「AI 对战直播」，选择红蓝 AI 难度与规则后即可创建公开房间。双方均由 AI 自动行棋，页面需保持打开；其他人在联机大厅会看到带有「AI 直播」标记的棋局，点击即可实时旁观。AI 直播房间不接受人类入座。',
       '<strong>明棋显示</strong>：选项页的「明棋显示大本营棋子」默认关闭。关闭时，本地明棋、棋谱回放、终局、AI 对战直播和联机旁观都会把大本营内的棋子保持暗置；开启后，这些明棋场景也会显示大本营内的棋子。联机房间与 AI 直播以房主创建房间时的设置为准，旁观者跟随房主；暗棋对局中己方棋子始终可见。',
       '<strong>示例棋谱自动播放</strong>：打开 `samples/` 中的四盘示例时，页面会跳过启动画面并进入只读回放。开启音效时会先显示「点击开始自动播放（开启音效）」提示，点一次后从头自动连续播放并启用全部音效（手机浏览器需要此用户手势）；关闭音效时则直接静音自动播放。',
+      '<strong>3D 透视视图</strong>：对局顶栏的 3D/2D 按钮可在当前对局中随时切换平面棋盘与 3D 透视棋盘，状态不会丢失；3D 视图采用居中一点透视、木纹棋盘、立式块状棋子和贴合棋盘平面的底座。行棋、布阵、回放、联机与 AI 直播共用同一交互，点击棋子或目标格即可落子/选择。偏好保存在本机 `luzhanqi-board-view`。',
     ],
     section05Left: [
       '<strong>适用与不变项</strong>：选择「现代规则」时启用。布阵、走法、工兵铁路拐弯与排雷、炸弹/地雷/军旗的特殊规则、司令阵亡亮旗、交战亮子选项、夺旗与困毙等均与经典相同。',
@@ -762,6 +770,8 @@ const en: UiCopy = {
     restart: 'Restart',
     exit: 'Exit',
     ariaHome: 'Back to home',
+    view3dAria: 'Switch to 3D perspective view',
+    view2dAria: 'Switch to 2D flat view',
   },
   underBoard: {
     setup: (side: string, rule: string) => `${side} deployment · ${rule}`,
@@ -770,6 +780,10 @@ const en: UiCopy = {
     hidden: 'Hidden play · pass the device; combat reveal is optional (default: off)',
     open: 'Open play · every piece is visible',
     replay: 'Record replay · open board · watch only',
+  },
+  board3d: {
+    aria: '3D perspective board',
+    hint: 'Linear perspective · click a piece or destination cell',
   },
   curtain: {
     kickerTurn: 'Hidden play · pass and peek',
@@ -1095,6 +1109,7 @@ const en: UiCopy = {
       '<strong>AI-vs-AI live room</strong>: click “AI vs AI live” on the home screen, choose the Red and Blue AI levels and the rule set, then create a public room. Both sides move automatically while this page stays open; others see an “AI LIVE” room in the online lobby and can click it to watch in real time. Human players cannot take a seat in an AI live room.',
       '<strong>Open-board HQ display</strong>: the Options page toggle “Show Headquarters pieces in open play” is off by default. When off, local open play, record replay, game over, AI-vs-AI live and online spectating keep Headquarters pieces face-down; when on, those open-board views also reveal Headquarters pieces. Online rooms and AI live rooms use the host’s setting when the room is created; spectators follow the host. In hidden play your own pieces always remain visible.',
       '<strong>Sample auto-play</strong>: opening any of the four games in `samples/` skips the splash and enters the view-only replay. With sound enabled, a “Tap to start auto-play with sound” prompt appears first; one tap starts playback from the beginning with every sound enabled (mobile browsers need this gesture). With sound disabled, muted auto-play starts directly.',
+      '<strong>3D perspective view</strong>: the topbar 3D/2D button switches between the flat board and the 3D perspective board at any time without losing the current game state. The 3D view uses a centered one-point perspective, wooden board, upright block pieces and board-plane bases. Moves, deployment, replay, online play and AI live rooms share the same interaction — click a piece or destination cell to select/move. The preference is stored locally under `luzhanqi-board-view`.',
     ],
     section05Left: [
       '<strong>Scope & unchanged rules</strong>: applies when Modern Rules is selected. Deployment, movement, Engineer rail turns and mine clearing, Bomb/Landmine/Flag special rules, Field Marshal-death flag reveal, the Combat reveal setting, flag capture, no-moves loss and the rest match Classic Rules except as noted here.',
