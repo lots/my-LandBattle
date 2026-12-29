@@ -32,6 +32,31 @@ import { VIEW_H, VIEW_W, cellPoint } from '../engine/board';
 import type { Move } from '../engine/types';
 
 const NS = 'http://www.w3.org/2000/svg';
+type Point = { x: number; y: number };
+const fxProjection = new WeakMap<HTMLElement, (cell: number) => Point>();
+const fxRouteProjection = new WeakMap<
+  HTMLElement,
+  { point: (cell: number) => Point; width: number; height: number }
+>();
+
+/**
+ * Optional alternate coordinate source for a board-like effect host.
+ * Used by the 3-D view so the existing particle/blast/callout helpers can
+ * position their transient DOM effects at projected cell centres.
+ */
+export function setEffectCellPoint(boardEl: HTMLElement, mapper: (cell: number) => Point): void {
+  fxProjection.set(boardEl, mapper);
+}
+
+/** Optional alternate route projection for the 3-D route/trail SVG layer. */
+export function setEffectRouteProjection(
+  boardEl: HTMLElement,
+  point: (cell: number) => Point,
+  width: number,
+  height: number,
+): void {
+  fxRouteProjection.set(boardEl, { point, width, height });
+}
 
 /** Promise-based timeout used by App for animation-aware sequencing. */
 export function sleep(ms: number): Promise<void> {
@@ -51,6 +76,8 @@ function boardScale(boardEl: HTMLElement): { sx: number; sy: number } {
 
 /** Logical board point → CSS pixels relative to the top-left of `boardEl`. */
 function pxPoint(cell: number, boardEl: HTMLElement): { x: number; y: number } {
+  const custom = fxProjection.get(boardEl);
+  if (custom) return custom(cell);
   const p = cellPoint(cell);
   const { sx, sy } = boardScale(boardEl);
   return { x: p.x * sx, y: p.y * sy };
@@ -214,7 +241,7 @@ export function spawnBurst(
   options: { intensity?: number } = {},
 ): void {
   if (prefersReducedMotion()) return;
-  const layer = boardEl.querySelector<HTMLElement>('#fx-layer');
+  const layer = boardEl.querySelector<HTMLElement>('.fx-layer');
   if (!layer) return;
   const { x, y } = pxPoint(cell, boardEl);
   const cfg: Record<BurstVariant, { count: number; range: number; size: number; ring: number }> = {
@@ -323,7 +350,7 @@ export function spawnCombatBlast(
   variant: BurstVariant = 'clash',
 ): void {
   if (prefersReducedMotion() || variant === 'quiet') return;
-  const layer = boardEl.querySelector<HTMLElement>('#fx-layer');
+  const layer = boardEl.querySelector<HTMLElement>('.fx-layer');
   if (!layer) return;
   const { x, y } = pxPoint(cell, boardEl);
   const unit = boardEl.getBoundingClientRect().width / 100; // 1cqw in CSS px
@@ -440,7 +467,7 @@ export function spawnCombatBlast(
 /** A wide, soft shockwave across the board for a flag capture or game over. */
 export function spawnVictoryRays(boardEl: HTMLElement): void {
   if (prefersReducedMotion()) return;
-  const layer = boardEl.querySelector<HTMLElement>('#fx-layer');
+  const layer = boardEl.querySelector<HTMLElement>('.fx-layer');
   if (!layer) return;
   for (let i = 0; i < 4; i++) {
     const ring = document.createElement('span');
@@ -471,7 +498,7 @@ export function showCallout(
   tone: 'gold' | 'red' | 'blue' | 'steel',
   holdMs = 1500,
 ): void {
-  const layer = boardEl.querySelector<HTMLElement>('#callout-layer');
+  const layer = boardEl.querySelector<HTMLElement>('.callout-layer');
   if (!layer) return;
   const el = document.createElement('div');
   el.className = `battle-callout battle-callout--${tone}`;
@@ -504,24 +531,28 @@ export function showCallout(
  * pointer-out/focus-out by App. Attack routes turn red by reading the target
  * node's `.is-attack` class.
  */
-export function showRoutePreview(boardEl: HTMLElement, move: Move): void {
+export function showRoutePreview(boardEl: HTMLElement, move: Move, attackOverride?: boolean): void {
   const host = boardEl.querySelector<SVGGElement>('#route-preview');
   if (!host) return;
+  const custom = fxRouteProjection.get(boardEl);
+  if (custom) host.setAttribute('viewBox', `0 0 ${custom.width} ${custom.height}`);
+  const at = (c: number): { x: number; y: number } => (custom ? custom.point(c) : cellPoint(c));
   const points = move.path.map((c) => {
-    const p = cellPoint(c);
+    const p = at(c);
     return `${p.x},${p.y}`;
   });
-  const attack = boardEl.querySelector(`.node[data-cell="${move.to}"]`)?.classList.contains('is-attack');
+  const attack =
+    attackOverride ??
+    boardEl.querySelector(`.node[data-cell="${move.to}"]`)?.classList.contains('is-attack');
   const styleClass = attack ? 'route-preview route-preview--attack' : 'route-preview';
   const dots = move.path
     .map((c) => {
-      const p = cellPoint(c);
+      const p = at(c);
       return `<circle class="route-preview__dot" cx="${p.x}" cy="${p.y}" r="${move.path.length > 2 ? 6 : 4}"/>`;
     })
     .join('');
-  host.innerHTML = `<polyline class="${styleClass}" points="${points.join(' ')}"/>${dots}<circle class="route-preview__target" cx="${
-    cellPoint(move.to).x
-  }" cy="${cellPoint(move.to).y}" r="18"/>`;
+  const target = at(move.to);
+  host.innerHTML = `<polyline class="${styleClass}" points="${points.join(' ')}"/>${dots}<circle class="route-preview__target" cx="${target.x}" cy="${target.y}" r="18"/>`;
 }
 
 /** Clears the hover/focus preview without touching the persistent last-move trail. */
@@ -539,12 +570,16 @@ export function trailMove(boardEl: HTMLElement, move: Move): void {
   if (prefersReducedMotion()) return;
   const layer = boardEl.querySelector<SVGSVGElement>('.route-layer');
   if (!layer) return;
+  const custom = fxRouteProjection.get(boardEl);
+  if (custom) {
+    layer.setAttribute('viewBox', `0 0 ${custom.width} ${custom.height}`);
+  }
   const line = document.createElementNS(NS, 'polyline');
   line.setAttribute(
     'points',
     move.path
       .map((c) => {
-        const p = cellPoint(c);
+        const p = custom ? custom.point(c) : cellPoint(c);
         return `${p.x},${p.y}`;
       })
       .join(' '),
@@ -580,7 +615,7 @@ export function flyScore(
   tone: 'red' | 'blue' | 'gold',
 ): void {
   if (prefersReducedMotion()) return;
-  const layer = boardEl.querySelector<HTMLElement>('#fx-layer');
+  const layer = boardEl.querySelector<HTMLElement>('.fx-layer');
   if (!layer) return;
   const { x, y } = pxPoint(cell, boardEl);
   const el = document.createElement('span');

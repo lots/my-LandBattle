@@ -11,7 +11,7 @@
 import { CAMPS, HQ_SET } from '../engine/board';
 import { piecesAt } from '../engine/occupancy';
 import { KIND_INFO } from '../engine/pieces';
-import type { GameState, Kind, Piece, Side } from '../engine/types';
+import type { GameState, Kind, Move, Piece, Side } from '../engine/types';
 import { INSIGNIA_CODES, INSIGNIA_ICONS } from './boardView';
 import { localize, type Language } from './i18n';
 
@@ -26,6 +26,10 @@ export interface Board3dOptions {
   legalMoves: readonly { from: number; to: number }[] | null;
   swapTargets?: ReadonlySet<number> | null;
   canControl?: boolean;
+  /** One-shot scatter/drop animation on the next frame (new game). */
+  entering?: boolean;
+  /** Piece ids that should play a reveal flip on the next frame. */
+  flipIds?: ReadonlySet<string> | null;
 }
 
 /* Logical canvas size (10:7). A taller frame keeps the raised camera's board
@@ -103,6 +107,98 @@ function cellWorld(cell: number): { x: number; y: number; col: number; row: numb
 function cellP(cell: number): Pt {
   const c = cellWorld(cell);
   return project(c.x, c.y, 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Transient presentation state (never part of GameState)              */
+/* ------------------------------------------------------------------ */
+
+interface MoveAnim {
+  canvas: HTMLCanvasElement;
+  state: GameState;
+  piece: Piece;
+  pieceId: string;
+  move: Move;
+  start: number;
+  duration: number;
+  faceUp: boolean;
+}
+interface ClashAnim {
+  canvas: HTMLCanvasElement;
+  state: GameState;
+  cell: number;
+  start: number;
+  duration: number;
+  heavy: boolean;
+}
+interface EnterAnim {
+  canvas: HTMLCanvasElement;
+  state: GameState;
+  start: number;
+  duration: number;
+}
+
+let activeMove: MoveAnim | null = null;
+let activeClash: ClashAnim | null = null;
+let enterAnim: EnterAnim | null = null;
+let flipState: GameState | null = null;
+let activeFlips = new Map<string, { start: number; duration: number }>();
+let animHandle = 0;
+let animCanvas: HTMLCanvasElement | null = null;
+let animOptions: Board3dOptions | null = null;
+
+function reducedMotion3d(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+function clamp01(t: number): number {
+  return Math.max(0, Math.min(1, t));
+}
+function easeOutCubic(t: number): number {
+  const x = clamp01(t);
+  return 1 - Math.pow(1 - x, 3);
+}
+function pruneAnimations(now: number): void {
+  if (enterAnim && now - enterAnim.start >= enterAnim.duration) enterAnim = null;
+  if (activeClash && now - activeClash.start >= activeClash.duration) activeClash = null;
+  for (const [id, flip] of activeFlips) {
+    if (now - flip.start >= flip.duration) activeFlips.delete(id);
+  }
+}
+function hasLiveAnimation(now: number): boolean {
+  if (activeMove && now - activeMove.start < activeMove.duration) return true;
+  return Boolean(activeClash || enterAnim || activeFlips.size);
+}
+
+function movingWorld(anim: MoveAnim, now: number): { x: number; y: number } {
+  const path = anim.move.path.length ? anim.move.path : [anim.move.from, anim.move.to];
+  const from = cellWorld(path[0]!);
+  if (path.length < 2) return { x: from.x, y: from.y };
+  const progress = easeOutCubic((now - anim.start) / Math.max(1, anim.duration));
+  const pts = path.map((cell) => cellWorld(cell));
+  const lengths: number[] = [0];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    total += Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y);
+    lengths.push(total);
+  }
+  const target = progress * (total || 1);
+  let i = 1;
+  while (i < lengths.length - 1 && lengths[i]! < target) i++;
+  const a = pts[i - 1]!;
+  const b = pts[i]!;
+  const seg = (lengths[i]! - lengths[i - 1]!) || 1;
+  const u = clamp01((target - lengths[i - 1]!) / seg);
+  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+}
+
+function clashOffset(now: number, cell: number, state: GameState, canvas: HTMLCanvasElement): Pt {
+  if (!activeClash || activeClash.canvas !== canvas || activeClash.state !== state || activeClash.cell !== cell) {
+    return [0, 0];
+  }
+  const p = clamp01((now - activeClash.start) / Math.max(1, activeClash.duration));
+  if (p >= 1) return [0, 0];
+  const amp = (activeClash.heavy ? 4.2 : 2.4) * (1 - p);
+  return [Math.sin(p * Math.PI * 7) * amp, Math.sin(p * Math.PI * 5) * amp * 0.4];
 }
 
 const images: Partial<Record<Kind, HTMLImageElement>> = {};
@@ -618,8 +714,41 @@ function drawMarkers(ctx: CanvasRenderingContext2D, options: Board3dOptions): vo
   }
 }
 
+function animationTick(_time: number): void {
+  animHandle = 0;
+  const canvas = animCanvas;
+  const options = animOptions;
+  if (!canvas || !canvas.isConnected || !options) {
+    animCanvas = null;
+    animOptions = null;
+    return;
+  }
+  renderBoard3d(canvas, { ...options, entering: false, flipIds: null });
+}
+
 /** Paint the 3-D view. Safe to call after every render; no state is mutated. */
 export function renderBoard3d(canvas: HTMLCanvasElement, options: Board3dOptions): void {
+  const now = performance.now();
+  // A committed/new state ends all transient animations tied to the old state.
+  if (activeMove && (activeMove.canvas !== canvas || activeMove.state !== options.state)) activeMove = null;
+  if (activeClash && (activeClash.canvas !== canvas || activeClash.state !== options.state)) activeClash = null;
+  if (enterAnim && (enterAnim.canvas !== canvas || enterAnim.state !== options.state)) enterAnim = null;
+  if (flipState !== options.state) {
+    activeFlips.clear();
+    flipState = options.state;
+  }
+  pruneAnimations(now);
+  if (options.entering && !reducedMotion3d()) {
+    if (!enterAnim || enterAnim.canvas !== canvas || enterAnim.state !== options.state) {
+      enterAnim = { canvas, state: options.state, start: now, duration: 620 };
+    }
+  }
+  if (options.flipIds && options.flipIds.size && !reducedMotion3d()) {
+    for (const id of options.flipIds) {
+      if (!activeFlips.has(id)) activeFlips.set(id, { start: now, duration: 360 });
+    }
+  }
+
   const rect = canvas.getBoundingClientRect();
   const cssW = rect.width || 900;
   const cssH = rect.height || (cssW * H) / W;
@@ -643,6 +772,15 @@ export function renderBoard3d(canvas: HTMLCanvasElement, options: Board3dOptions
 
   drawBoardBase(ctx, options.lang ?? 'zh');
 
+  const enterT =
+    enterAnim && enterAnim.canvas === canvas && enterAnim.state === options.state
+      ? clamp01((now - enterAnim.start) / enterAnim.duration)
+      : null;
+  const movingId =
+    activeMove && activeMove.canvas === canvas && activeMove.state === options.state
+      ? activeMove.pieceId
+      : null;
+
   // Collect occupants and paint far-to-near (larger world y first).
   const cells: { cell: number; occupants: readonly Piece[] }[] = [];
   for (let cell = 0; cell < 60; cell++) {
@@ -651,19 +789,135 @@ export function renderBoard3d(canvas: HTMLCanvasElement, options: Board3dOptions
   }
   cells.sort((a, b) => cellWorld(b.cell).y - cellWorld(a.cell).y);
   for (const { cell, occupants } of cells) {
+    let drawn = occupants;
+    if (movingId !== null) {
+      const remaining = occupants.filter((piece) => piece.id !== movingId);
+      if (remaining.length !== occupants.length) drawn = remaining;
+    }
+    // The moving piece carries its own base in the transient layer. Keep the
+    // base here only when other stacked pieces remain on the source cell.
+    if (!drawn.length) continue;
     const c = cellWorld(cell);
-    drawBase(ctx, c.x, c.y, occupants[0]!.side);
-    occupants.forEach((piece, idx) => {
-      const n = occupants.length;
+    ctx.save();
+    if (enterT !== null) {
+      const delay = ((c.row * 5 + c.col) % 60) * 0.004;
+      const local = easeOutCubic(clamp01((enterT - delay) / 0.76));
+      ctx.translate(0, -24 * (1 - local));
+      ctx.globalAlpha = 0.15 + 0.85 * local;
+    }
+    const shake = clashOffset(now, cell, options.state, canvas);
+    if (shake[0] !== 0 || shake[1] !== 0) ctx.translate(shake[0], shake[1]);
+    drawBase(ctx, c.x, c.y, drawn[0]!.side);
+    drawn.forEach((piece, idx) => {
+      const n = drawn.length;
       const offset = n > 1 ? (idx - (n - 1) / 2) * 0.11 : 0;
       const isSelected =
         options.selectedPieceId != null
           ? piece.id === options.selectedPieceId
           : options.selected === cell;
-      drawBlock(ctx, c.x + offset, c.y, piece.side, piece, faceUpForCell(cell, piece, options), options, isSelected);
+      const flip = activeFlips.get(piece.id);
+      const flipScale = flip
+        ? 0.06 + 0.94 * easeOutCubic(clamp01((now - flip.start) / flip.duration))
+        : 1;
+      ctx.save();
+      if (flipScale < 0.999) {
+        const centerX = project(c.x + offset, c.y, 0)[0];
+        ctx.translate(centerX, 0);
+        ctx.scale(flipScale, 1);
+        ctx.translate(-centerX, 0);
+      }
+      drawBlock(
+        ctx,
+        c.x + offset,
+        c.y,
+        piece.side,
+        piece,
+        faceUpForCell(cell, piece, options),
+        options,
+        isSelected,
+      );
+      ctx.restore();
     });
+    ctx.restore();
   }
+
+  // The piece in flight (or held at the collision point until state commits).
+  if (activeMove && activeMove.canvas === canvas && activeMove.state === options.state) {
+    const pos = movingWorld(activeMove, now);
+    ctx.save();
+    const shake = clashOffset(now, activeMove.move.to, options.state, canvas);
+    if (shake[0] !== 0 || shake[1] !== 0) ctx.translate(shake[0], shake[1]);
+    drawBase(ctx, pos.x, pos.y, activeMove.piece.side);
+    drawBlock(ctx, pos.x, pos.y, activeMove.piece.side, activeMove.piece, activeMove.faceUp, options, false);
+    ctx.restore();
+  }
+
   drawMarkers(ctx, options);
+
+  if (hasLiveAnimation(now)) {
+    animCanvas = canvas;
+    animOptions = options;
+    if (!animHandle) animHandle = requestAnimationFrame(animationTick);
+  }
+}
+
+/** Start the 3-D equivalent of effects.animatePieceMove (same duration/waits). */
+export function startBoard3dMoveAnimation(
+  canvas: HTMLCanvasElement,
+  move: Move,
+  piece: Piece,
+  pieceId: string,
+  duration: number,
+  options: Board3dOptions,
+): void {
+  if (duration <= 0 || reducedMotion3d()) return;
+  activeMove = {
+    canvas,
+    state: options.state,
+    piece,
+    pieceId,
+    move,
+    start: performance.now(),
+    duration,
+    faceUp: faceUpForCell(move.from, piece, options),
+  };
+  renderBoard3d(canvas, options);
+}
+
+/** Brief target-piece wobble while the hidden 2-D clash animation runs. */
+export function startBoard3dClashAnimation(
+  canvas: HTMLCanvasElement,
+  cell: number,
+  heavy: boolean,
+  options: Board3dOptions,
+): void {
+  if (reducedMotion3d()) return;
+  activeClash = {
+    canvas,
+    state: options.state,
+    cell,
+    start: performance.now(),
+    duration: heavy ? 380 : 260,
+    heavy,
+  };
+  renderBoard3d(canvas, options);
+}
+
+/** Logical 1000x700 point of a cell (used by projected SVG trails). */
+export function board3dCellLogical(cell: number, z = 0.02): Pt {
+  const c = cellWorld(cell);
+  return project(c.x, c.y, z);
+}
+
+/** CSS-pixel point relative to the canvas/stage (used by DOM FX helpers). */
+export function board3dCellPixel(
+  canvas: HTMLCanvasElement,
+  cell: number,
+  z = 0.25,
+): { x: number; y: number } {
+  const p = board3dCellLogical(cell, z);
+  const rect = canvas.getBoundingClientRect();
+  return { x: (p[0] / W) * rect.width, y: (p[1] / H) * rect.height };
 }
 
 function pointInPoly(x: number, y: number, pts: Pt[]): boolean {

@@ -1501,8 +1501,22 @@
   max-width: 1120px;
 }
 
+.board3d-stage {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  container-type: inline-size;
+  overflow: hidden;
+  box-shadow:
+    0 26px 52px rgba(0, 0, 0, 0.55),
+    0 8px 18px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(237, 202, 139, 0.1);
+}
+
 .board3d-canvas {
   display: block;
+  position: relative;
+  z-index: 1;
   width: 100%;
   aspect-ratio: 1000 / 700;
   border: 1px solid rgba(226, 190, 132, 0.2);
@@ -1515,6 +1529,28 @@
   cursor: pointer;
   outline: none;
   touch-action: manipulation;
+}
+
+.board3d-fx-host {
+  position: absolute;
+  left: 19%;
+  top: 19%;
+  width: 62%;
+  height: 62%;
+  z-index: 8;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.board3d-stage .route-layer {
+  border-radius: inherit;
+}
+
+/* The inset host is the 2-D board's visual scale (~62% of the wide 3-D
+   stage). Effects/callouts keep their cqw sizing inside it; coordinates are
+   mapped into its local space by App so they still sit on the projected cell. */
+.board3d-fx-host > .fx-layer {
+  overflow: visible;
 }
 
 .board3d-canvas:focus-visible {
@@ -1566,6 +1602,10 @@
   }
 
   .board3d-canvas {
+    border-radius: 14px;
+  }
+
+  .board3d-stage {
     border-radius: 14px;
   }
 }

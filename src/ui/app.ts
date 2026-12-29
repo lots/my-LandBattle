@@ -162,7 +162,16 @@ import {
 } from '../net/online';
 import { SoundKit, type SoundName } from './audio';
 import { INSIGNIA_CODES, INSIGNIA_ICONS, renderBoardInner } from './boardView';
-import { pickBoard3dCell, preloadBoard3dImages, renderBoard3d, type Board3dOptions } from './board3d';
+import {
+  board3dCellLogical,
+  board3dCellPixel,
+  pickBoard3dCell,
+  preloadBoard3dImages,
+  renderBoard3d,
+  startBoard3dClashAnimation,
+  startBoard3dMoveAnimation,
+  type Board3dOptions,
+} from './board3d';
 import {
   animateClash,
   animatePieceMove,
@@ -170,6 +179,8 @@ import {
   flyScore,
   prefersReducedMotion,
   rebasePieceToCell,
+  setEffectCellPoint,
+  setEffectRouteProjection,
   showCallout,
   showRoutePreview,
   sleep,
@@ -611,6 +622,7 @@ export class App {
     this.appRoot.addEventListener('click', this.onClick);
     this.overlayRoot.addEventListener('click', this.onClick);
     this.appRoot.addEventListener('pointerover', this.onPointerOver);
+    this.appRoot.addEventListener('pointermove', this.onPointerMove);
     this.appRoot.addEventListener('pointerout', this.onPointerOut);
     this.appRoot.addEventListener('focusin', this.onFocusIn);
     this.appRoot.addEventListener('focusout', this.onFocusOut);
@@ -716,10 +728,74 @@ export class App {
     };
   }
 
-  private renderBoard3dCanvas(): void {
+  private renderBoard3dCanvas(entering = false, flips?: ReadonlySet<string> | null): void {
     if (this.boardViewMode !== '3d' || this.screen !== 'game' || !this.session) return;
     const canvas = document.getElementById('board3d') as HTMLCanvasElement | null;
-    if (canvas) renderBoard3d(canvas, this.board3dOptions());
+    if (!canvas) return;
+    renderBoard3d(canvas, { ...this.board3dOptions(), entering, flipIds: flips });
+    const stage = canvas.closest<HTMLElement>('.board3d-stage');
+    if (stage) {
+      setEffectRouteProjection(
+        stage,
+        (cell) => {
+          const [x, y] = board3dCellLogical(cell, 0.02);
+          return { x, y };
+        },
+        1000,
+        700,
+      );
+      const host = stage.querySelector<HTMLElement>('.board3d-fx-host');
+      if (host) {
+        setEffectCellPoint(host, (cell) => {
+          const p = board3dCellPixel(canvas, cell, 0.28);
+          const canvasRect = canvas.getBoundingClientRect();
+          const hostRect = host.getBoundingClientRect();
+          return { x: p.x - (hostRect.left - canvasRect.left), y: p.y - (hostRect.top - canvasRect.top) };
+        });
+      }
+    }
+  }
+
+  /** Transient DOM effects live on the stage in 3-D, or the real board in 2-D. */
+  private effectTarget(): HTMLElement | null {
+    if (this.boardViewMode === '3d') return document.querySelector<HTMLElement>('.board3d-fx-host');
+    return document.getElementById('board');
+  }
+
+  /** The route-trail SVG lives on the full 3-D stage (not the inset FX host). */
+  private trailTarget(): HTMLElement | null {
+    if (this.boardViewMode === '3d') return document.querySelector<HTMLElement>('.board3d-stage');
+    return document.getElementById('board');
+  }
+
+  /** Shake the visible board/canvas; the 3-D FX host is inset inside its stage. */
+  private shakeBoard(el: HTMLElement): void {
+    el.classList.add('board--shake-after');
+    if (this.boardViewMode === '3d') el.closest<HTMLElement>('.board3d-stage')?.classList.add('board--shake-after');
+  }
+
+  /** Mirror the 2-D travel animation on the 3-D canvas with the same duration. */
+  private play3dMoveAnimation(move: Move, piece: Piece, pieceId: string, duration: number): void {
+    if (this.boardViewMode !== '3d' || duration <= 0) return;
+    const canvas = document.getElementById('board3d') as HTMLCanvasElement | null;
+    if (canvas) startBoard3dMoveAnimation(canvas, move, piece, pieceId, duration, this.board3dOptions());
+  }
+
+  /** Mirror the brief pre-commit collision wobble on the 3-D blocks. */
+  private play3dClashAnimation(cell: number, heavy: boolean): void {
+    if (this.boardViewMode !== '3d') return;
+    const canvas = document.getElementById('board3d') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    startBoard3dClashAnimation(canvas, cell, heavy, this.board3dOptions());
+    if (heavy) {
+      const stage = canvas.closest<HTMLElement>('.board3d-stage');
+      if (stage) {
+        stage.classList.remove('board--shake');
+        void stage.offsetWidth;
+        stage.classList.add('board--shake');
+        window.setTimeout(() => stage.classList.remove('board--shake'), 650);
+      }
+    }
   }
 
   /**
@@ -774,19 +850,50 @@ export class App {
   private onPointerOver = (event: PointerEvent): void => {
     if (event.pointerType === 'touch') return;
     const target = event.target as HTMLElement | null;
+    const canvas3d = target?.closest<HTMLCanvasElement>('canvas[data-board-3d]');
+    if (canvas3d) {
+      this.preview3dBoardAt(canvas3d, event.clientX, event.clientY);
+      return;
+    }
     const node = target?.closest<HTMLButtonElement>('.node');
     if (!node) return;
     this.previewForNode(node);
   };
 
+  private onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') return;
+    const target = event.target as HTMLElement | null;
+    const canvas3d = target?.closest<HTMLCanvasElement>('canvas[data-board-3d]');
+    if (canvas3d) this.preview3dBoardAt(canvas3d, event.clientX, event.clientY);
+  };
+
+  /** Projected dashed route preview for a legal destination under the pointer. */
+  private preview3dBoardAt(canvas: HTMLCanvasElement, clientX: number, clientY: number): void {
+    const s = this.session;
+    const trail = this.trailTarget();
+    if (!s || !trail || s.state.phase !== 'playing' || !s.legalMoves.length) return;
+    const cell = pickBoard3dCell(canvas, clientX, clientY, this.board3dOptions());
+    const move = cell === null ? undefined : s.legalMoves.find((m) => m.to === cell);
+    if (!move) {
+      clearRoutePreview(trail);
+      return;
+    }
+    showRoutePreview(trail, move, Boolean(s.state.cells[cell!]));
+  }
+
   /** Hide the route preview when the pointer really leaves the node (not its label child). */
   private onPointerOut = (event: PointerEvent): void => {
     const target = event.target as HTMLElement | null;
+    if (target?.closest('canvas[data-board-3d]')) {
+      const trail = this.trailTarget();
+      if (trail) clearRoutePreview(trail);
+      return;
+    }
     const node = target?.closest<HTMLButtonElement>('.node');
     if (!node) return;
     const related = event.relatedTarget as Node | null;
     if (related && node.contains(related)) return;
-    const board = document.getElementById('board');
+    const board = this.trailTarget();
     if (board) clearRoutePreview(board);
   };
 
@@ -803,7 +910,7 @@ export class App {
     if (!target?.closest('.node')) return;
     const related = event.relatedTarget as Node | null;
     if (related && related instanceof HTMLElement && related.closest('.node')) return;
-    const board = document.getElementById('board');
+    const board = this.trailTarget();
     if (board) clearRoutePreview(board);
   };
 
@@ -3167,11 +3274,23 @@ export class App {
     const targetEl = this.findPieceEl(boardEl, event.defender?.pieceId);
     const isAttack = event.defender !== null;
     const blast = isAttack && (event.attacker.kind === 'bomb' || event.defender?.kind === 'bomb');
-    trailMove(boardEl, move);
+    const replayTrailEl = this.trailTarget();
+    if (replayTrailEl) trailMove(replayTrailEl, move);
     let animation: Animation | null = null;
     if (pieceEl) {
       const handle = animatePieceMove(pieceEl, move, boardEl, REPLAY_MOVE_SCALE);
       animation = handle.animation;
+      if (handle.duration > 0) {
+        const attackerSnapshot: Piece = {
+          id: event.pieceId,
+          side: event.side,
+          kind: event.attacker.kind,
+          revealed: true,
+          hasMoved: false,
+        };
+        if (event.attacker.healthBefore !== null) attackerSnapshot.health = event.attacker.healthBefore;
+        this.play3dMoveAnimation(move, attackerSnapshot, event.pieceId, handle.duration);
+      }
       if (animation) {
         try {
           await animation.finished;
@@ -3190,17 +3309,18 @@ export class App {
         animation?.cancel();
       }
       this.sound.play(blast ? 'explosion' : 'clash');
+      this.play3dClashAnimation(move.to, blast);
       await animateClash(pieceEl ?? null, targetEl, boardEl, blast);
       if (gen !== this.generation) return;
     }
     this.setReplayFrame(targetIndex);
     if (gen !== this.generation) return;
-    const boardAfter = document.getElementById('board');
+    const boardAfter = this.effectTarget();
     if (isAttack && boardAfter) {
       const variant = this.replayCombatVariant(event);
       spawnBurst(boardAfter, move.to, variant);
       spawnCombatBlast(boardAfter, move.to, variant);
-      if (variant === 'bomb') boardAfter.classList.add('board--shake-after');
+      if (variant === 'bomb') this.shakeBoard(boardAfter);
       if (variant === 'flag') {
         spawnVictoryRays(boardAfter);
         this.launchBoardConfetti(boardAfter);
@@ -3802,11 +3922,13 @@ export class App {
       !concealBattle &&
       outcome.defender !== null &&
       (outcome.attacker.kind === 'bomb' || outcome.defender.kind === 'bomb');
-    trailMove(boardEl, move);
+    const moveTrailEl = this.trailTarget();
+    if (moveTrailEl) trailMove(moveTrailEl, move);
     let animation: Animation | null = null;
     if (pieceEl) {
       const handle = animatePieceMove(pieceEl, move, boardEl);
       animation = handle.animation;
+      if (handle.duration > 0) this.play3dMoveAnimation(move, attacker, attacker.id, handle.duration);
       if (animation) {
         try {
           await animation.finished;
@@ -3826,6 +3948,7 @@ export class App {
         animation?.cancel();
       }
       this.sound.play(blast ? 'explosion' : 'clash');
+      this.play3dClashAnimation(move.to, blast);
       await animateClash(pieceEl ?? null, targetEl, boardEl, blast);
       if (gen !== this.generation) return;
     }
@@ -3873,8 +3996,8 @@ export class App {
     this.focusCell = outcome.state.lastMove?.to ?? null;
     this.render();
     if (gen !== this.generation) return;
-    const boardEl = document.getElementById('board');
-    if (boardEl) this.playOutcomeEffects(boardEl, outcome);
+    const effectEl = this.effectTarget();
+    if (effectEl) this.playOutcomeEffects(effectEl, outcome);
     const delay = this.outcomeDelay(outcome);
     await sleep(delay);
     if (gen !== this.generation) return;
@@ -3967,7 +4090,7 @@ export class App {
     spawnBurst(boardEl, target, variant);
     spawnCombatBlast(boardEl, target, variant);
     this.playCombatResultSound(outcome, variant);
-    if (variant === 'bomb') boardEl.classList.add('board--shake-after');
+    if (variant === 'bomb') this.shakeBoard(boardEl);
     if (variant === 'flag') {
       spawnVictoryRays(boardEl);
       this.launchBoardConfetti(boardEl);
@@ -4709,7 +4832,14 @@ export class App {
             ${
               is3d
                 ? `<div class="board3d-shell">
-              <canvas id="board3d" class="board3d-canvas" data-board-3d role="img" tabindex="0" aria-label="${this.copy.board3d.aria}"></canvas>
+              <div class="board3d-stage">
+                <canvas id="board3d" class="board3d-canvas" data-board-3d role="img" tabindex="0" aria-label="${this.copy.board3d.aria}"></canvas>
+                <svg class="route-layer" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true"><g id="route-preview"></g></svg>
+                <div class="board3d-fx-host" aria-hidden="true">
+                  <div class="fx-layer" aria-hidden="true"></div>
+                  <div class="callout-layer" aria-live="polite"></div>
+                </div>
+              </div>
               <p class="board3d-hint">${icon('info')} ${this.copy.board3d.hint}</p>
             </div>`
                 : ''
@@ -4729,7 +4859,7 @@ export class App {
         ${s.curtain ? this.curtainMarkup(s) : ''}
       </div>
     `;
-    if (is3d) this.renderBoard3dCanvas();
+    if (is3d) this.renderBoard3dCanvas(enter, flips);
     this.renderModal();
     this.afterRender();
   }
@@ -6323,7 +6453,7 @@ export class App {
    */
   private launchBoardConfetti(boardEl: HTMLElement): void {
     if (prefersReducedMotion()) return;
-    const layer = boardEl.querySelector<HTMLElement>('#fx-layer');
+    const layer = boardEl.querySelector<HTMLElement>('.fx-layer');
     if (!layer) return;
     const colors = ['#ffd27a', '#ffb347', '#fff0c8', '#e0543f', '#ffc94d'];
     for (let i = 0; i < 46; i++) {
