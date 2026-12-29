@@ -1,4 +1,4 @@
-"""Bake the 3-D view's Phase-1 wood atlas + printed ink decals.
+"""Bake the 3-D view's Phase-1 wood atlas.
 
 Run from the repository root with Pillow + numpy available:
     python scripts/generate-wood-assets.py
@@ -13,8 +13,6 @@ from PIL import Image, ImageEnhance, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/assets/wood"
-INK = OUT / "ink"
-INK.mkdir(parents=True, exist_ok=True)
 
 
 def wood_field(w: int, h: int, seed: int = 7) -> np.ndarray:
@@ -71,25 +69,5 @@ for name, lo, hi in [
     ("bluewood.png", (12, 28, 40), (61, 93, 111)),
 ]:
     colorize(tile_field, lo, hi).save(OUT / name, optimize=True)
-
-# Existing shield insignia -> transparent one-colour warm-ink block-print stamps.
-for src in sorted((ROOT / "src/assets/insignia").glob("*.png")):
-    arr = np.asarray(Image.open(src).convert("RGBA")).astype(float) / 255.0
-    alpha = arr[..., 3]
-    lum = 0.2126 * arr[..., 0] + 0.7152 * arr[..., 1] + 0.0722 * arr[..., 2]
-    detail = np.clip((lum - 0.06) / 0.72, 0, 1)
-    ink_alpha = np.clip(alpha * (0.52 + 0.48 * detail), 0, 1)
-    ink = np.concatenate(
-        [
-            (0.94 + 0.05 * detail)[..., None],
-            (0.85 + 0.08 * detail)[..., None],
-            (0.68 + 0.12 * detail)[..., None],
-            ink_alpha[..., None],
-        ],
-        axis=-1,
-    )
-    Image.fromarray(np.clip(ink * 255, 0, 255).astype("uint8"), "RGBA").save(
-        INK / src.name, optimize=True
-    )
 
 print("wood assets written to", OUT)

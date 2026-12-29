@@ -12,38 +12,11 @@ import { CAMPS, HQ_SET } from '../engine/board';
 import { piecesAt } from '../engine/occupancy';
 import { KIND_INFO } from '../engine/pieces';
 import type { GameState, Kind, Move, Piece, Side } from '../engine/types';
-import { INSIGNIA_CODES } from './boardView';
+import { INSIGNIA_CODES, INSIGNIA_ICONS } from './boardView';
 import { localize, type Language } from './i18n';
 import boardWoodUrl from '../assets/wood/boardwood.png';
 import redWoodUrl from '../assets/wood/redwood.png';
 import blueWoodUrl from '../assets/wood/bluewood.png';
-import inkCommander from '../assets/wood/ink/commander.png';
-import inkArmy from '../assets/wood/ink/army.png';
-import inkDivision from '../assets/wood/ink/division.png';
-import inkBrigade from '../assets/wood/ink/brigade.png';
-import inkRegiment from '../assets/wood/ink/regiment.png';
-import inkBattalion from '../assets/wood/ink/battalion.png';
-import inkCompany from '../assets/wood/ink/company.png';
-import inkPlatoon from '../assets/wood/ink/platoon.png';
-import inkEngineer from '../assets/wood/ink/engineer.png';
-import inkBomb from '../assets/wood/ink/bomb.png';
-import inkMine from '../assets/wood/ink/mine.png';
-import inkFlag from '../assets/wood/ink/flag.png';
-
-const INK_URLS: Record<Kind, string> = {
-  commander: inkCommander,
-  army: inkArmy,
-  division: inkDivision,
-  brigade: inkBrigade,
-  regiment: inkRegiment,
-  battalion: inkBattalion,
-  company: inkCompany,
-  platoon: inkPlatoon,
-  engineer: inkEngineer,
-  bomb: inkBomb,
-  mine: inkMine,
-  flag: inkFlag,
-};
 
 export interface Board3dOptions {
   state: GameState;
@@ -234,7 +207,7 @@ function clashOffset(now: number, cell: number, state: GameState, canvas: HTMLCa
 }
 
 const woodImages: { board?: HTMLImageElement; red?: HTMLImageElement; blue?: HTMLImageElement } = {};
-const inkImages: Partial<Record<Kind, HTMLImageElement>> = {};
+const iconImages: Partial<Record<Kind, HTMLImageElement>> = {};
 let imagesPromise: Promise<void> | null = null;
 let woodAssetsVersion = 0;
 let boardLayerCache: { key: string; canvas: HTMLCanvasElement } | null = null;
@@ -249,7 +222,7 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-/** Preload baked wood textures + printed-insignia ink stamps once from App startup. */
+/** Preload baked wood textures + full-colour insignia medallions once from App startup. */
 export function preloadBoard3dImages(): Promise<void> {
   if (imagesPromise) return imagesPromise;
   if (typeof Image === 'undefined') {
@@ -266,9 +239,9 @@ export function preloadBoard3dImages(): Promise<void> {
     loadImage(blueWoodUrl).then((img) => {
       if (img) woodImages.blue = img;
     }),
-    ...(Object.keys(INK_URLS) as Kind[]).map((kind) =>
-      loadImage(INK_URLS[kind]).then((img) => {
-        if (img) inkImages[kind] = img;
+    ...(Object.keys(INSIGNIA_ICONS) as Kind[]).map((kind) =>
+      loadImage(INSIGNIA_ICONS[kind]).then((img) => {
+        if (img) iconImages[kind] = img;
       }),
     ),
   ]).then(() => {
@@ -572,24 +545,25 @@ function drawBoardBase(ctx: CanvasRenderingContext2D, lang: Language): void {
     if (CAMPS.has(cell)) continue;
     const c = cellWorld(cell);
     if (HQ_SET.has(cell)) {
-      const outer = cellQuad(c, 0.50, 0.52);
+      const outer = cellQuad(c, BASE_W / 2 + 0.02, BASE_D / 2 + 0.02);
       poly(ctx, outer, 'rgba(55, 38, 23, 0.80)');
       strokePoly(ctx, outer, 'rgba(229, 198, 143, 0.95)', 1.7);
-      const inner = cellQuad(c, 0.42, 0.44);
+      const inner = cellQuad(c, BASE_W / 2 - 0.04, BASE_D / 2 - 0.04);
       strokePoly(ctx, inner, 'rgba(235, 207, 156, 0.38)', 0.8);
       const center = project(c.x, c.y, 0.013);
       ctx.save();
       ctx.fillStyle = 'rgba(239, 214, 168, 0.88)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '600 8px "KaiTi", "STKaiti", Georgia, serif';
+      ctx.font = '600 7.5px "KaiTi", "STKaiti", Georgia, serif';
       ctx.fillText(localize(lang, '大本营', 'HQ'), center[0], center[1]);
       ctx.restore();
     } else {
-      const q = cellQuad(c, 0.45, 0.47);
+      // Outposts follow the upright piece/base footprint rectangle (wide × shallow).
+      const q = cellQuad(c, BASE_W / 2, BASE_D / 2);
       poly(ctx, q, 'rgba(255, 246, 220, 0.10)');
       strokePoly(ctx, q, 'rgba(94, 67, 38, 0.58)', 1.0);
-      const inner = cellQuad(c, 0.365, 0.385, 0.013);
+      const inner = cellQuad(c, BASE_W / 2 - 0.055, BASE_D / 2 - 0.055, 0.013);
       strokePoly(ctx, inner, 'rgba(255, 245, 216, 0.24)', 0.7);
     }
   }
@@ -780,13 +754,13 @@ function drawFrontFace(
   ctx.restore();
 
   if (faceUp) {
-    const img = inkImages[piece.kind];
+    const img = iconImages[piece.kind];
     const iconSize = Math.min(h * 0.64, w * 0.32);
     const iconX = left + w * 0.115;
     const iconY = top + (h - iconSize) / 2;
     if (img?.complete && img.naturalWidth > 0) {
       ctx.save();
-      ctx.globalAlpha = 0.93;
+      ctx.globalAlpha = 1;
       ctx.drawImage(img, iconX, iconY, iconSize, iconSize);
       ctx.restore();
     }
