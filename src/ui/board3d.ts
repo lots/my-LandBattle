@@ -372,23 +372,67 @@ function drawBoardBase(ctx: CanvasRenderingContext2D, lang: Language): void {
     }
   }
 
+  // Cell markers are part of the board itself, so they are painted even when
+  // the board is empty. Ordinary cells are station/outpost squares; HQ cells
+  // get a darker, thicker square; camps get circles below.
+  const cellQuad = (c: { x: number; y: number }, hx: number, hy: number, z = 0.012): Pt[] => [
+    project(c.x - hx, c.y + hy, z),
+    project(c.x + hx, c.y + hy, z),
+    project(c.x + hx, c.y - hy, z),
+    project(c.x - hx, c.y - hy, z),
+  ];
+  for (let cell = 0; cell < 60; cell++) {
+    if (CAMPS.has(cell)) continue;
+    const c = cellWorld(cell);
+    if (HQ_SET.has(cell)) {
+      const outer = cellQuad(c, 0.50, 0.52);
+      poly(ctx, outer, 'rgba(55, 38, 23, 0.80)');
+      strokePoly(ctx, outer, 'rgba(229, 198, 143, 0.95)', 1.7);
+      const inner = cellQuad(c, 0.42, 0.44);
+      strokePoly(ctx, inner, 'rgba(235, 207, 156, 0.38)', 0.8);
+      const center = project(c.x, c.y, 0.013);
+      ctx.save();
+      ctx.fillStyle = 'rgba(239, 214, 168, 0.88)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '600 8px "KaiTi", "STKaiti", Georgia, serif';
+      ctx.fillText(localize(lang, '大本营', 'HQ'), center[0], center[1]);
+      ctx.restore();
+    } else {
+      const q = cellQuad(c, 0.45, 0.47);
+      poly(ctx, q, 'rgba(255, 246, 220, 0.10)');
+      strokePoly(ctx, q, 'rgba(94, 67, 38, 0.58)', 1.0);
+      const inner = cellQuad(c, 0.365, 0.385, 0.013);
+      strokePoly(ctx, inner, 'rgba(255, 245, 216, 0.24)', 0.7);
+    }
+  }
+
   // Camp circles + labels.
   for (const cell of CAMPS) {
     const c = cellWorld(cell);
     const center = project(c.x, c.y, 0);
-    const r = 0.46;
+    const r = 0.42;
     const pts: Pt[] = [];
     for (let k = 0; k < 28; k++) {
       const a = (Math.PI * 2 * k) / 28;
       pts.push(project(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, 0));
     }
-    poly(ctx, pts, 'rgba(211, 181, 131, 0.6)');
-    strokePoly(ctx, pts, 'rgba(99, 74, 43, 0.7)', 0.8);
+    poly(ctx, pts, 'rgba(231, 204, 158, 0.62)');
+    strokePoly(ctx, pts, 'rgba(94, 68, 39, 0.86)', 1.1);
+    const inner: Pt[] = [];
+    for (let k = 0; k < 24; k++) {
+      const a = (Math.PI * 2 * k) / 24;
+      inner.push(project(c.x + Math.cos(a) * r * 0.78, c.y + Math.sin(a) * r * 0.78, 0.011));
+    }
     ctx.save();
-    ctx.fillStyle = 'rgba(78, 57, 34, 0.75)';
+    ctx.setLineDash([2.5, 2.2]);
+    strokePoly(ctx, inner, 'rgba(108, 78, 43, 0.55)', 0.7);
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle = 'rgba(78, 57, 34, 0.82)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '600 8px Georgia, "Times New Roman", serif';
+    ctx.font = '600 8.5px Georgia, "Times New Roman", serif';
     ctx.fillText(localize(lang, '行营', 'Camp'), center[0], center[1]);
     ctx.restore();
   }
