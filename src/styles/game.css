@@ -1504,7 +1504,7 @@
 .board3d-canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 1500 / 844;
+  aspect-ratio: 1000 / 700;
   border: 1px solid rgba(226, 190, 132, 0.2);
   border-radius: 18px;
   background: #171411;

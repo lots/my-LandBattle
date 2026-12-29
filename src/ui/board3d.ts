@@ -28,9 +28,10 @@ export interface Board3dOptions {
   canControl?: boolean;
 }
 
-/* Logical canvas size (16:9-ish, same composition as the visual mockup). */
+/* Logical canvas size (10:7). A taller frame keeps the raised camera's board
+   large while leaving room above/below for the full perspective footprint. */
 const W = 1000;
-const H = (W * 844) / 1500;
+const H = 700;
 
 /* World dimensions: 5 columns x 12 rows with the Blender script's spacing. */
 const BX = 3.1;
@@ -49,10 +50,11 @@ const PIECE_W = 0.76;
 const PIECE_D = 0.34;
 const PIECE_H = 0.48;
 
-/* One-point camera. Same low view / centered board used by the concept render. */
-const PITCH = (25 * Math.PI) / 180;
-const CAM_DIST = 10;
-const TARGET = [0, -3.0, 0.15] as const;
+/* One-point camera. Raised above the original 25-degree concept view so the
+   closer rows overlap less and pieces/bases are easier to tap in live play. */
+const PITCH = (36 * Math.PI) / 180;
+const CAM_DIST = 9.5;
+const TARGET = [0, -3.5, 0.15] as const;
 const cam = [
   0,
   TARGET[1] - CAM_DIST * Math.cos(PITCH),
@@ -638,8 +640,53 @@ export function renderBoard3d(canvas: HTMLCanvasElement, options: Board3dOptions
   drawMarkers(ctx, options);
 }
 
+function pointInPoly(x: number, y: number, pts: Pt[]): boolean {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i]![0], yi = pts[i]![1];
+    const xj = pts[j]![0], yj = pts[j]![1];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** Does a point hit the visible front, top or near-side face of an upright block? */
+function hitsPiece(x: number, y: number, px: number, py: number): boolean {
+  const z0 = BASE_H;
+  const z1 = BASE_H + PIECE_H;
+  const xl = px - PIECE_W / 2, xr = px + PIECE_W / 2;
+  const yf = py - PIECE_D / 2, yb = py + PIECE_D / 2;
+  const front: Pt[] = [
+    project(xl, yf, z1),
+    project(xr, yf, z1),
+    project(xr, yf, z0),
+    project(xl, yf, z0),
+  ];
+  if (pointInPoly(x, y, front)) return true;
+  const top: Pt[] = [
+    project(xl, yb, z1),
+    project(xr, yb, z1),
+    project(xr, yf, z1),
+    project(xl, yf, z1),
+  ];
+  if (pointInPoly(x, y, top)) return true;
+  if (px > 0.01) {
+    const side = [project(xl, yf, z0), project(xl, yb, z0), project(xl, yb, z1), project(xl, yf, z1)];
+    if (pointInPoly(x, y, side)) return true;
+  } else if (px < -0.01) {
+    const side = [project(xr, yf, z0), project(xr, yb, z0), project(xr, yb, z1), project(xr, yf, z1)];
+    if (pointInPoly(x, y, side)) return true;
+  }
+  return false;
+}
+
 /** Convert a pointer event on the 3-D canvas into a board cell (or null). */
-export function pickBoard3dCell(canvas: HTMLCanvasElement, clientX: number, clientY: number): number | null {
+export function pickBoard3dCell(
+  canvas: HTMLCanvasElement,
+  clientX: number,
+  clientY: number,
+  options?: Board3dOptions,
+): number | null {
   const rect = canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return null;
   const x = ((clientX - rect.left) / rect.width) * W;
@@ -652,13 +699,51 @@ export function pickBoard3dCell(canvas: HTMLCanvasElement, clientX: number, clie
     project(BX, -BY, 0),
     project(-BX, -BY, 0),
   ];
-  let inside = false;
-  for (let i = 0, j = boardPoly.length - 1; i < boardPoly.length; j = i++) {
-    const xi = boardPoly[i]![0], yi = boardPoly[i]![1];
-    const xj = boardPoly[j]![0], yj = boardPoly[j]![1];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  if (!pointInPoly(x, y, boardPoly)) return null;
+
+  // A selected piece paints its legal destinations above the blocks so the
+  // marker stays visible even when a nearer row overlaps it. Give those
+  // explicitly offered destination markers priority over the block faces
+  // beneath them; otherwise a valid move/attack target behind a tall near
+  // piece would select that near piece instead.
+  if (options) {
+    const targets = new Set<number>();
+    options.legalMoves?.forEach((move) => targets.add(move.to));
+    options.swapTargets?.forEach((cell) => targets.add(cell));
+    let bestTarget: number | null = null;
+    let bestTargetD = Infinity;
+    for (const cell of targets) {
+      const c = cellWorld(cell);
+      const p = project(c.x, c.y, 0);
+      const scaleP = project(c.x + 0.55, c.y, 0);
+      const radius = Math.max(4, Math.abs(scaleP[0] - p[0]) * 0.68);
+      const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
+      if (d <= radius * radius && d < bestTargetD) {
+        bestTargetD = d;
+        bestTarget = cell;
+      }
+    }
+    if (bestTarget !== null) return bestTarget;
   }
-  if (!inside) return null;
+
+  // Pieces rise above their cell centres. Hit-test the visible cuboid faces
+  // first, nearest cell to farthest, so tapping a tall face/body selects that
+  // piece rather than the background cell whose centre is closest on screen.
+  if (options) {
+    const nearFirst: { cell: number; occupants: readonly Piece[] }[] = [];
+    for (let cell = 0; cell < 60; cell++) {
+      const occupants = piecesAt(options.state, cell);
+      if (occupants.length) nearFirst.push({ cell, occupants });
+    }
+    nearFirst.sort((a, b) => cellWorld(a.cell).y - cellWorld(b.cell).y);
+    for (const { cell, occupants } of nearFirst) {
+      const c = cellWorld(cell);
+      for (let i = occupants.length - 1; i >= 0; i--) {
+        const offset = occupants.length > 1 ? (i - (occupants.length - 1) / 2) * 0.11 : 0;
+        if (hitsPiece(x, y, c.x + offset, c.y)) return cell;
+      }
+    }
+  }
 
   let best: number | null = null;
   let bestD = Infinity;

@@ -734,7 +734,7 @@ export class App {
     this.sound.unlock();
     const canvas3d = target.closest<HTMLCanvasElement>('canvas[data-board-3d]');
     if (canvas3d) {
-      const cell = pickBoard3dCell(canvas3d, event.clientX, event.clientY);
+      const cell = pickBoard3dCell(canvas3d, event.clientX, event.clientY, this.board3dOptions());
       if (cell !== null) this.handleCellClick(cell);
       return;
     }
