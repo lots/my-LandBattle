@@ -12,8 +12,38 @@ import { CAMPS, HQ_SET } from '../engine/board';
 import { piecesAt } from '../engine/occupancy';
 import { KIND_INFO } from '../engine/pieces';
 import type { GameState, Kind, Move, Piece, Side } from '../engine/types';
-import { INSIGNIA_CODES, INSIGNIA_ICONS } from './boardView';
+import { INSIGNIA_CODES } from './boardView';
 import { localize, type Language } from './i18n';
+import boardWoodUrl from '../assets/wood/boardwood.png';
+import redWoodUrl from '../assets/wood/redwood.png';
+import blueWoodUrl from '../assets/wood/bluewood.png';
+import inkCommander from '../assets/wood/ink/commander.png';
+import inkArmy from '../assets/wood/ink/army.png';
+import inkDivision from '../assets/wood/ink/division.png';
+import inkBrigade from '../assets/wood/ink/brigade.png';
+import inkRegiment from '../assets/wood/ink/regiment.png';
+import inkBattalion from '../assets/wood/ink/battalion.png';
+import inkCompany from '../assets/wood/ink/company.png';
+import inkPlatoon from '../assets/wood/ink/platoon.png';
+import inkEngineer from '../assets/wood/ink/engineer.png';
+import inkBomb from '../assets/wood/ink/bomb.png';
+import inkMine from '../assets/wood/ink/mine.png';
+import inkFlag from '../assets/wood/ink/flag.png';
+
+const INK_URLS: Record<Kind, string> = {
+  commander: inkCommander,
+  army: inkArmy,
+  division: inkDivision,
+  brigade: inkBrigade,
+  regiment: inkRegiment,
+  battalion: inkBattalion,
+  company: inkCompany,
+  platoon: inkPlatoon,
+  engineer: inkEngineer,
+  bomb: inkBomb,
+  mine: inkMine,
+  flag: inkFlag,
+};
 
 export interface Board3dOptions {
   state: GameState;
@@ -203,28 +233,48 @@ function clashOffset(now: number, cell: number, state: GameState, canvas: HTMLCa
   return [Math.sin(p * Math.PI * 7) * amp, Math.sin(p * Math.PI * 5) * amp * 0.4];
 }
 
-const images: Partial<Record<Kind, HTMLImageElement>> = {};
+const woodImages: { board?: HTMLImageElement; red?: HTMLImageElement; blue?: HTMLImageElement } = {};
+const inkImages: Partial<Record<Kind, HTMLImageElement>> = {};
 let imagesPromise: Promise<void> | null = null;
+let woodAssetsVersion = 0;
+let boardLayerCache: { key: string; canvas: HTMLCanvasElement } | null = null;
 
-/** Preload the existing insignia PNGs; call once from App startup. */
+function loadImage(url: string): Promise<HTMLImageElement | null> {
+  if (typeof Image === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+/** Preload baked wood textures + printed-insignia ink stamps once from App startup. */
 export function preloadBoard3dImages(): Promise<void> {
   if (imagesPromise) return imagesPromise;
   if (typeof Image === 'undefined') {
     imagesPromise = Promise.resolve();
     return imagesPromise;
   }
-  imagesPromise = Promise.all(
-    (Object.keys(INSIGNIA_ICONS) as Kind[]).map(
-      (kind) =>
-        new Promise<void>((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-          img.src = INSIGNIA_ICONS[kind];
-          images[kind] = img;
-        }),
+  imagesPromise = Promise.all([
+    loadImage(boardWoodUrl).then((img) => {
+      if (img) woodImages.board = img;
+    }),
+    loadImage(redWoodUrl).then((img) => {
+      if (img) woodImages.red = img;
+    }),
+    loadImage(blueWoodUrl).then((img) => {
+      if (img) woodImages.blue = img;
+    }),
+    ...(Object.keys(INK_URLS) as Kind[]).map((kind) =>
+      loadImage(INK_URLS[kind]).then((img) => {
+        if (img) inkImages[kind] = img;
+      }),
     ),
-  ).then(() => undefined);
+  ]).then(() => {
+    woodAssetsVersion++;
+    boardLayerCache = null;
+  });
   return imagesPromise;
 }
 
@@ -273,7 +323,135 @@ function worldLine(ctx: CanvasRenderingContext2D, a: [number, number], b: [numbe
   ctx.stroke();
 }
 
+/* ------------------------------------------------------------------ */
+/* Shared wood materials (Phase 1)                                     */
+/* ------------------------------------------------------------------ */
+
+const woodPatternCache = new WeakMap<CanvasRenderingContext2D, Map<HTMLImageElement, CanvasPattern>>();
+
+function getWoodPattern(ctx: CanvasRenderingContext2D, img: HTMLImageElement): CanvasPattern | null {
+  let map = woodPatternCache.get(ctx);
+  if (!map) {
+    map = new Map();
+    woodPatternCache.set(ctx, map);
+  }
+  const cached = map.get(img);
+  if (cached) return cached;
+  const pattern = ctx.createPattern(img, 'repeat');
+  if (pattern) map.set(img, pattern);
+  return pattern;
+}
+
+function fillPolyWood(
+  ctx: CanvasRenderingContext2D,
+  pts: Pt[],
+  img: HTMLImageElement | undefined,
+  fallback: string,
+  scale = 0.30,
+  rotation = 0,
+  offX = 0,
+  offY = 0,
+): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0]![0], pts[0]![1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i]![0], pts[i]![1]);
+  ctx.closePath();
+  ctx.clip();
+  if (img?.complete && img.naturalWidth > 0) {
+    const pattern = getWoodPattern(ctx, img);
+    if (pattern) {
+      const m = new DOMMatrix();
+      m.translateSelf(offX, offY);
+      m.rotateSelf((rotation * 180) / Math.PI);
+      m.scaleSelf(scale, scale);
+      pattern.setTransform(m);
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = fallback;
+      ctx.fillRect(0, 0, W, H);
+    }
+  } else {
+    ctx.fillStyle = fallback;
+    ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
+}
+
+function shadePoly(
+  ctx: CanvasRenderingContext2D,
+  pts: Pt[],
+  topAlpha: number,
+  bottomAlpha: number,
+  topColor = '255, 238, 203',
+  bottomColor = '0, 0, 0',
+): void {
+  const ys = pts.map((p) => p[1]);
+  const y0 = Math.min(...ys), y1 = Math.max(...ys);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0]![0], pts[0]![1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i]![0], pts[i]![1]);
+  ctx.closePath();
+  ctx.clip();
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, `rgba(${topColor}, ${topAlpha})`);
+  g.addColorStop(1, `rgba(${bottomColor}, ${bottomAlpha})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, y0 - 2, W, y1 - y0 + 4);
+  ctx.restore();
+}
+
+function drawTriangleImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  s0: Pt, s1: Pt, s2: Pt,
+  d0: Pt, d1: Pt, d2: Pt,
+): void {
+  const denom = s0[0] * (s1[1] - s2[1]) + s1[0] * (s2[1] - s0[1]) + s2[0] * (s0[1] - s1[1]);
+  if (Math.abs(denom) < 1e-6) return;
+  const a = (d0[0] * (s1[1] - s2[1]) + d1[0] * (s2[1] - s0[1]) + d2[0] * (s0[1] - s1[1])) / denom;
+  const c = (d0[0] * (s2[0] - s1[0]) + d1[0] * (s0[0] - s2[0]) + d2[0] * (s1[0] - s0[0])) / denom;
+  const e = (d0[0] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[0] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[0] * (s0[0] * s1[1] - s1[0] * s0[1])) / denom;
+  const b = (d0[1] * (s1[1] - s2[1]) + d1[1] * (s2[1] - s0[1]) + d2[1] * (s0[1] - s1[1])) / denom;
+  const d = (d0[1] * (s2[0] - s1[0]) + d1[1] * (s0[0] - s2[0]) + d2[1] * (s1[0] - s0[0])) / denom;
+  const f = (d0[1] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[1] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[1] * (s0[0] * s1[1] - s1[0] * s0[1])) / denom;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(d0[0], d0[1]);
+  ctx.lineTo(d1[0], d1[1]);
+  ctx.lineTo(d2[0], d2[1]);
+  ctx.closePath();
+  ctx.clip();
+  ctx.transform(a, b, c, d, e, f);
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
+}
+
+function drawBoardWoodTexture(ctx: CanvasRenderingContext2D, img: HTMLImageElement, inset: number): void {
+  const x0 = -BX + inset, x1 = BX - inset;
+  const topY = BY - inset, botY = -BY + inset;
+  const cols = 8, rows = 18;
+  const sw = img.naturalWidth, sh = img.naturalHeight;
+  const worldPoint = (u: number, v: number): Pt =>
+    project(x0 + (x1 - x0) * u, topY + (botY - topY) * v, 0);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const u0 = i / cols, u1 = (i + 1) / cols;
+      const v0 = j / rows, v1 = (j + 1) / rows;
+      const d00 = worldPoint(u0, v0), d10 = worldPoint(u1, v0);
+      const d01 = worldPoint(u0, v1), d11 = worldPoint(u1, v1);
+      const s00: Pt = [u0 * sw, v0 * sh], s10: Pt = [u1 * sw, v0 * sh];
+      const s01: Pt = [u0 * sw, v1 * sh], s11: Pt = [u1 * sw, v1 * sh];
+      drawTriangleImage(ctx, img, s00, s10, s11, d00, d10, d11);
+      drawTriangleImage(ctx, img, s00, s11, s01, d00, d11, d01);
+    }
+  }
+}
+
 function drawBoardBase(ctx: CanvasRenderingContext2D, lang: Language): void {
+  const boardWood = woodImages.board?.complete && woodImages.board.naturalWidth > 0 ? woodImages.board : undefined;
   // Front wooden edge / thickness.
   const front: Pt[] = [
     project(-BX, -BY, -BZ),
@@ -281,7 +459,8 @@ function drawBoardBase(ctx: CanvasRenderingContext2D, lang: Language): void {
     project(BX, -BY, 0),
     project(-BX, -BY, 0),
   ];
-  poly(ctx, front, '#392516');
+  fillPolyWood(ctx, front, boardWood, '#392516', 0.34, 0, 0, 0);
+  shadePoly(ctx, front, 0.48, 0.76, '26, 16, 9', '14, 9, 5');
   worldLine(ctx, [-BX, -BY], [BX, -BY], '#8f6c43', 1.2);
 
   // Outer wooden rim.
@@ -291,7 +470,8 @@ function drawBoardBase(ctx: CanvasRenderingContext2D, lang: Language): void {
     project(BX, -BY, 0),
     project(-BX, -BY, 0),
   ];
-  poly(ctx, outer, '#67472b');
+  fillPolyWood(ctx, outer, boardWood, '#67472b', 0.30, 0, 0, 0);
+  shadePoly(ctx, outer, 0.18, 0.60, '40, 25, 14', '30, 19, 11');
 
   // Slightly inset warm wooden playing surface.
   const inset = 0.14;
@@ -306,22 +486,29 @@ function drawBoardBase(ctx: CanvasRenderingContext2D, lang: Language): void {
   grad.addColorStop(0.45, '#b89664');
   grad.addColorStop(1, '#c5a575');
   poly(ctx, inner, grad);
-
-  // Wood grain: faint, deterministic streaks.
-  ctx.save();
-  ctx.globalAlpha = 0.13;
-  for (let i = 0; i < 48; i++) {
-    const y = -BY + 0.25 + ((i * 0.37) % 13.2);
-    const a = project(-BX + 0.2 + ((i * 0.71) % 0.8), y, 0);
-    const b = project(BX - 0.2 - ((i * 0.29) % 0.8), y + 0.07, 0);
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.strokeStyle = i % 2 ? '#6e4e2d' : '#f3d7a5';
-    ctx.lineWidth = 0.6;
-    ctx.stroke();
+  if (boardWood) {
+    // Baked oak-grain wood maps across the whole inner playing surface.
+    drawBoardWoodTexture(ctx, boardWood, inset);
+    shadePoly(ctx, inner, 0.11, 0.03);
+  } else {
+    // Pre-load fallback: the previous subtle procedural streaks.
+    ctx.save();
+    ctx.globalAlpha = 0.13;
+    for (let i = 0; i < 48; i++) {
+      const y = -BY + 0.25 + ((i * 0.37) % 13.2);
+      const a = project(-BX + 0.2 + ((i * 0.71) % 0.8), y, 0);
+      const b = project(BX - 0.2 - ((i * 0.29) % 0.8), y + 0.07, 0);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.strokeStyle = i % 2 ? '#6e4e2d' : '#f3d7a5';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
-  ctx.restore();
+  strokePoly(ctx, inner, 'rgba(53, 34, 20, 0.62)', 1.4);
+  strokePoly(ctx, outer, 'rgba(42, 27, 16, 0.6)', 1.2);
 
   // Thin road/rail grid. Cell indexing is the same 5x12 board used by the engine.
   const road = 'rgba(77, 54, 31, 0.62)';
@@ -484,20 +671,39 @@ function drawBase(ctx: CanvasRenderingContext2D, x: number, y: number, side: Sid
   ];
   poly(ctx, shadowPts, 'rgba(20, 10, 5, 0.32)');
 
+  const wood = side === 'red' ? woodImages.red : woodImages.blue;
   const m = side === 'red'
-    ? { top: '#b34838', front: '#883024', side: '#592018', edge: '#dfa274' }
-    : { top: '#37637d', front: '#23475d', side: '#142d3d', edge: '#93b9cc' };
+    ? { top: '#b34838', front: '#883024', side: '#592018', edge: '#dfa274', dark: '#542018' }
+    : { top: '#37637d', front: '#23475d', side: '#142d3d', edge: '#93b9cc', dark: '#102633' };
   const xl = x - BASE_W / 2, xr = x + BASE_W / 2;
   const yf = y - BASE_D / 2, yb = y + BASE_D / 2;
   // Side face toward the centreline.
   if (x > 0.01) {
-    poly(ctx, [project(xl, yf, 0), project(xl, yb, 0), project(xl, yb, BASE_H), project(xl, yf, BASE_H)], m.side);
+    const q = [project(xl, yf, 0), project(xl, yb, 0), project(xl, yb, BASE_H), project(xl, yf, BASE_H)];
+    fillPolyWood(ctx, q, wood, m.side, 0.34, 0, x * 0.43, y * 0.37);
+    shadePoly(ctx, q, 0.02, 0.52, '255, 226, 186', '0, 0, 0');
+    strokePoly(ctx, q, 'rgba(255, 230, 190, 0.16)', 0.6);
   } else if (x < -0.01) {
-    poly(ctx, [project(xr, yf, 0), project(xr, yb, 0), project(xr, yb, BASE_H), project(xr, yf, BASE_H)], m.side);
+    const q = [project(xr, yf, 0), project(xr, yb, 0), project(xr, yb, BASE_H), project(xr, yf, BASE_H)];
+    fillPolyWood(ctx, q, wood, m.side, 0.34, 0, x * 0.43, y * 0.37);
+    shadePoly(ctx, q, 0.02, 0.52, '255, 226, 186', '0, 0, 0');
+    strokePoly(ctx, q, 'rgba(255, 230, 190, 0.16)', 0.6);
   }
-  poly(ctx, [project(xl, yf, 0), project(xr, yf, 0), project(xr, yf, BASE_H), project(xl, yf, BASE_H)], m.front);
+  const frontQ = [project(xl, yf, 0), project(xr, yf, 0), project(xr, yf, BASE_H), project(xl, yf, BASE_H)];
+  fillPolyWood(ctx, frontQ, wood, m.front, 0.34, 0, x * 0.3, y * 0.51);
+  shadePoly(ctx, frontQ, 0.04, 0.38, '255, 226, 186', '0, 0, 0');
+  strokePoly(ctx, frontQ, 'rgba(25, 12, 7, 0.55)', 0.5);
   const top = [project(xl, yb, BASE_H), project(xr, yb, BASE_H), project(xr, yf, BASE_H), project(xl, yf, BASE_H)];
-  poly(ctx, top, m.top);
+  fillPolyWood(ctx, top, wood, m.top, 0.30, Math.PI / 2, x * 0.31, y * 0.29);
+  shadePoly(ctx, top, 0.20, 0.06, '255, 238, 202', '0, 0, 0');
+  // A shallow recessed lip around the upright piece reads as a wooden tray.
+  const inner = [
+    project(xl + 0.06, yb - 0.07, BASE_H + 0.001),
+    project(xr - 0.06, yb - 0.07, BASE_H + 0.001),
+    project(xr - 0.06, yf + 0.07, BASE_H + 0.001),
+    project(xl + 0.06, yf + 0.07, BASE_H + 0.001),
+  ];
+  strokePoly(ctx, inner, 'rgba(35, 18, 10, 0.48)', 0.7);
   strokePoly(ctx, top, 'rgba(45, 25, 15, 0.55)', 0.8);
   const lip = project(xl, yf, BASE_H);
   const lip2 = project(xr, yf, BASE_H);
@@ -521,34 +727,68 @@ function drawFrontFace(
   options: Board3dOptions,
 ): void {
   const r = Math.min(w, h) * 0.12;
-  roundRect(ctx, left, top, w, h, r);
-  if (faceUp) {
-    const g = ctx.createLinearGradient(left, top, left + w, top + h);
-    if (side === 'red') {
-      g.addColorStop(0, '#bd3d2e');
-      g.addColorStop(0.48, '#982a21');
-      g.addColorStop(1, '#6e1c17');
-    } else {
-      g.addColorStop(0, '#3b6a88');
-      g.addColorStop(0.48, '#274b64');
-      g.addColorStop(1, '#112a3d');
-    }
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = side === 'red' ? 'rgba(255, 211, 162, 0.72)' : 'rgba(190, 226, 247, 0.68)';
-    ctx.lineWidth = Math.max(0.7, h * 0.018);
-    ctx.stroke();
-    roundRect(ctx, left + w * 0.055, top + h * 0.075, w * 0.89, h * 0.85, r * 0.65);
-    ctx.strokeStyle = 'rgba(255, 239, 211, 0.22)';
-    ctx.lineWidth = Math.max(0.35, h * 0.009);
-    ctx.stroke();
+  const wood = side === 'red' ? woodImages.red : woodImages.blue;
+  const fallback0 = side === 'red' ? '#a53b2e' : '#37637d';
+  const fallback1 = side === 'red' ? '#6b1e18' : '#112a3d';
 
-    const img = images[piece.kind];
+  // Stained wood substrate (shared atlas with board/bases), clipped to tile.
+  ctx.save();
+  roundRect(ctx, left, top, w, h, r);
+  ctx.clip();
+  if (wood?.complete && wood.naturalWidth > 0) {
+    const pattern = getWoodPattern(ctx, wood);
+    if (pattern) {
+      const m = new DOMMatrix();
+      m.translateSelf(left * 0.23, top * 0.31);
+      m.scaleSelf(0.33, 0.33);
+      pattern.setTransform(m);
+      ctx.fillStyle = pattern;
+      ctx.fillRect(left - 2, top - 2, w + 4, h + 4);
+    } else {
+      const g = ctx.createLinearGradient(left, top, left + w, top + h);
+      g.addColorStop(0, fallback0);
+      g.addColorStop(1, fallback1);
+      ctx.fillStyle = g;
+      ctx.fillRect(left - 2, top - 2, w + 4, h + 4);
+    }
+  } else {
+    const g = ctx.createLinearGradient(left, top, left + w, top + h);
+    g.addColorStop(0, fallback0);
+    g.addColorStop(1, fallback1);
+    ctx.fillStyle = g;
+    ctx.fillRect(left - 2, top - 2, w + 4, h + 4);
+  }
+  // Shared warm key-light / lower-right shade for every face.
+  const shade = ctx.createLinearGradient(left, top, left + w, top + h);
+  shade.addColorStop(0, side === 'red' ? 'rgba(255, 222, 170, 0.16)' : 'rgba(204, 229, 246, 0.13)');
+  shade.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+  shade.addColorStop(1, faceUp ? 'rgba(12, 6, 3, 0.30)' : 'rgba(0, 0, 0, 0.36)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(left, top, w, h);
+  ctx.restore();
+
+  // Soft wooden bevel + a faint printed inner frame.
+  ctx.save();
+  roundRect(ctx, left, top, w, h, r);
+  ctx.strokeStyle = side === 'red' ? 'rgba(245, 216, 168, 0.62)' : 'rgba(199, 224, 239, 0.55)';
+  ctx.lineWidth = Math.max(0.7, h * 0.018);
+  ctx.stroke();
+  roundRect(ctx, left + w * 0.055, top + h * 0.075, w * 0.89, h * 0.85, r * 0.65);
+  ctx.strokeStyle = 'rgba(244, 224, 184, 0.20)';
+  ctx.lineWidth = Math.max(0.35, h * 0.009);
+  ctx.stroke();
+  ctx.restore();
+
+  if (faceUp) {
+    const img = inkImages[piece.kind];
     const iconSize = Math.min(h * 0.64, w * 0.32);
     const iconX = left + w * 0.115;
     const iconY = top + (h - iconSize) / 2;
     if (img?.complete && img.naturalWidth > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.93;
       ctx.drawImage(img, iconX, iconY, iconSize, iconSize);
+      ctx.restore();
     }
     const english = (options.lang ?? 'zh') === 'en';
     const label = english ? INSIGNIA_CODES[piece.kind] : KIND_INFO[piece.kind].name;
@@ -561,14 +801,14 @@ function drawFrontFace(
     ctx.font = english
       ? `700 ${labelSize}px Georgia, "Times New Roman", serif`
       : `700 ${labelSize}px "KaiTi", "STKaiti", "Noto Serif SC", Georgia, serif`;
-    ctx.fillStyle = '#ffebc5';
-    ctx.shadowColor = 'rgba(45, 7, 3, 0.72)';
-    ctx.shadowBlur = Math.max(1, h * 0.025);
-    ctx.shadowOffsetY = Math.max(0.5, h * 0.018);
+    ctx.fillStyle = 'rgba(250, 233, 198, 0.95)';
+    ctx.shadowColor = 'rgba(18, 7, 3, 0.5)';
+    ctx.shadowBlur = Math.max(1, h * 0.022);
+    ctx.shadowOffsetY = Math.max(0.5, h * 0.015);
     ctx.fillText(label, left + w * 0.42, top + h * (english ? 0.39 : 0.37));
     ctx.restore();
 
-    // Symbol chip.
+    // Printed symbol stamp (outline only, no opaque UI chip).
     const sym = KIND_INFO[piece.kind].symbol;
     const symSize = Math.max(h * 0.125, 5);
     const chipW = Math.max(w * 0.085, symSize * 1.45);
@@ -576,12 +816,10 @@ function drawFrontFace(
     const chipX = left + w * 0.43;
     const chipY = top + h * 0.66;
     roundRect(ctx, chipX, chipY, chipW, chipH, chipH * 0.3);
-    ctx.fillStyle = 'rgba(30, 13, 7, 0.4)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 233, 188, 0.62)';
+    ctx.strokeStyle = 'rgba(243, 222, 180, 0.50)';
     ctx.lineWidth = Math.max(0.4, h * 0.011);
     ctx.stroke();
-    ctx.fillStyle = '#fff0cf';
+    ctx.fillStyle = 'rgba(249, 233, 198, 0.93)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `700 ${symSize}px Georgia, "Times New Roman", serif`;
@@ -609,24 +847,11 @@ function drawFrontFace(
       ctx.fillText(String(piece.health), left + w * 0.92, top + h * 0.07);
     }
   } else {
-    const g = ctx.createLinearGradient(left, top, left + w, top + h);
-    g.addColorStop(0, '#2b4254');
-    g.addColorStop(0.6, '#142432');
-    g.addColorStop(1, '#08111a');
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(207, 181, 125, 0.58)';
-    ctx.lineWidth = Math.max(0.7, h * 0.018);
-    ctx.stroke();
-    roundRect(ctx, left + w * 0.055, top + h * 0.075, w * 0.89, h * 0.85, r * 0.65);
-    ctx.strokeStyle = 'rgba(219, 194, 140, 0.24)';
-    ctx.lineWidth = Math.max(0.35, h * 0.009);
-    ctx.stroke();
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `700 ${Math.min(h * 0.42, w * 0.26)}px "KaiTi", "STKaiti", Georgia, serif`;
-    ctx.fillStyle = 'rgba(226, 198, 140, 0.82)';
+    ctx.fillStyle = 'rgba(236, 216, 178, 0.86)';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
     ctx.shadowBlur = 2;
     ctx.fillText('军', left + w / 2, top + h * 0.51);
@@ -648,26 +873,27 @@ function drawBlock(
   const z1 = BASE_H + PIECE_H;
   const xl = x - PIECE_W / 2, xr = x + PIECE_W / 2;
   const yf = y - PIECE_D / 2, yb = y + PIECE_D / 2;
+  const wood = side === 'red' ? woodImages.red : woodImages.blue;
   const sideColor = side === 'red' ? '#5e2619' : '#112535';
   const topColor = side === 'red' ? '#b08a5a' : '#3d5a6d';
 
   // Side face toward the centreline.
   if (x > 0.01) {
     const q = [project(xl, yf, z0), project(xl, yb, z0), project(xl, yb, z1), project(xl, yf, z1)];
-    poly(ctx, q, sideColor);
+    fillPolyWood(ctx, q, wood, sideColor, 0.36, 0, x * 0.37, y * 0.49);
+    shadePoly(ctx, q, 0.02, 0.56, '255, 230, 190', '0, 0, 0');
     strokePoly(ctx, q, 'rgba(255, 230, 190, 0.16)', 0.6);
   } else if (x < -0.01) {
     const q = [project(xr, yf, z0), project(xr, yb, z0), project(xr, yb, z1), project(xr, yf, z1)];
-    poly(ctx, q, sideColor);
+    fillPolyWood(ctx, q, wood, sideColor, 0.36, 0, x * 0.37, y * 0.49);
+    shadePoly(ctx, q, 0.02, 0.56, '255, 230, 190', '0, 0, 0');
     strokePoly(ctx, q, 'rgba(255, 230, 190, 0.16)', 0.6);
   }
 
   // Top face, slightly bevel-lit.
   const top = [project(xl, yb, z1), project(xr, yb, z1), project(xr, yf, z1), project(xl, yf, z1)];
-  const tg = ctx.createLinearGradient(top[0]![0], top[0]![1], top[3]![0], top[3]![1]);
-  tg.addColorStop(0, side === 'red' ? '#cda875' : '#577688');
-  tg.addColorStop(1, topColor);
-  poly(ctx, top, tg);
+  fillPolyWood(ctx, top, wood, topColor, 0.31, Math.PI / 2, x * 0.29, y * 0.33);
+  shadePoly(ctx, top, 0.22, 0.06, '255, 238, 202', '0, 0, 0');
   strokePoly(ctx, top, 'rgba(255, 235, 200, 0.28)', 0.7);
 
   // Front face is screen-axis-aligned in this centered one-point camera.
@@ -816,7 +1042,24 @@ export function renderBoard3d(canvas: HTMLCanvasElement, options: Board3dOptions
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  drawBoardBase(ctx, options.lang ?? 'zh');
+  // The board surface (wood texture + rails + cell marks) is state-independent;
+  // cache it at backing-store resolution so per-frame piece/effect animation
+  // does not re-map the wood atlas hundreds of times.
+  const lang = options.lang ?? 'zh';
+  const cacheKey = `${bw}x${bh}|${lang}|${woodAssetsVersion}`;
+  if (!boardLayerCache || boardLayerCache.key !== cacheKey) {
+    const layer = document.createElement('canvas');
+    layer.width = bw;
+    layer.height = bh;
+    const layerCtx = layer.getContext('2d');
+    if (layerCtx) {
+      layerCtx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
+      drawBoardBase(layerCtx, lang);
+      boardLayerCache = { key: cacheKey, canvas: layer };
+    }
+  }
+  if (boardLayerCache) ctx.drawImage(boardLayerCache.canvas, 0, 0, W, H);
+  else drawBoardBase(ctx, lang);
 
   const enterT =
     enterAnim && enterAnim.canvas === canvas && enterAnim.state === options.state
