@@ -500,6 +500,7 @@ function drawBlock(
   piece: Piece,
   faceUp: boolean,
   options: Board3dOptions,
+  selected = false,
 ): void {
   const z0 = BASE_H;
   const z1 = BASE_H + PIECE_H;
@@ -538,6 +539,21 @@ function drawBlock(
   if (w > 0.2 && h > 0.2) {
     drawFrontFace(ctx, left, topY, w, h, side, piece, faceUp, options);
   }
+  if (selected) {
+    // A selected piece is marked on the piece itself. Do not draw an extra
+    // "selected circle" in the marker layer — that layer is only for offered
+    // movement/combat destinations.
+    strokePoly(ctx, top, 'rgba(255, 211, 124, 0.98)', 1.5);
+    if (w > 0.2 && h > 0.2) {
+      const front: Pt[] = [
+        [left, topY],
+        [left + w, topY],
+        [left + w, topY + h],
+        [left, topY + h],
+      ];
+      strokePoly(ctx, front, 'rgba(255, 211, 124, 0.9)', 1.35);
+    }
+  }
 }
 
 function occupiedAt(state: GameState, cell: number): boolean {
@@ -545,39 +561,45 @@ function occupiedAt(state: GameState, cell: number): boolean {
 }
 
 function drawMarkers(ctx: CanvasRenderingContext2D, options: Board3dOptions): void {
-  const { state, selected, legalMoves, swapTargets } = options;
-  const drawRing = (cell: number, color: string, width: number, scale = 0.82) => {
+  const { state, legalMoves, swapTargets } = options;
+  const drawCellOutline = (cell: number, color: string, width: number, scale = 0.82) => {
     const c = cellWorld(cell);
-    const pts: Pt[] = [];
     const rx = 0.44 * scale, ry = 0.44 * scale;
-    for (let k = 0; k < 24; k++) {
-      const a = (Math.PI * 2 * k) / 24;
-      pts.push(project(c.x + Math.cos(a) * rx, c.y + Math.sin(a) * ry, 0.02));
-    }
+    const pts: Pt[] = [
+      project(c.x - rx, c.y + ry, 0.02),
+      project(c.x + rx, c.y + ry, 0.02),
+      project(c.x + rx, c.y - ry, 0.02),
+      project(c.x - rx, c.y - ry, 0.02),
+    ];
     strokePoly(ctx, pts, color, width);
   };
-  if (selected !== null) drawRing(selected, 'rgba(255, 213, 126, 0.95)', 2.2, 1.04);
   if (swapTargets) {
-    for (const cell of swapTargets) drawRing(cell, 'rgba(127, 224, 190, 0.95)', 1.8, 0.98);
+    for (const cell of swapTargets) drawCellOutline(cell, 'rgba(127, 224, 190, 0.95)', 1.6, 0.98);
   }
   if (legalMoves) {
+    const seen = new Set<number>();
     for (const move of legalMoves) {
       const cell = move.to;
+      if (seen.has(cell)) continue;
+      seen.add(cell);
       const c = cellWorld(cell);
       const p = project(c.x, c.y, 0.02);
       const rightP = project(c.x + 0.55, c.y, 0);
       const radius = Math.max(3.5, Math.abs(rightP[0] - p[0]) * 0.5);
       ctx.save();
       if (occupiedAt(state, cell)) {
+        // One perspective-correct frame per combat destination, plus a small
+        // X (matching the 2-D attack marker). Replaces the old double circles.
+        drawCellOutline(cell, 'rgba(255, 112, 88, 0.98)', 1.8, 0.98);
+        const crossR = radius * 0.42;
         ctx.beginPath();
-        ctx.arc(p[0], p[1], radius * 0.85, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 126, 104, 0.95)';
-        ctx.lineWidth = Math.max(1.5, radius * 0.18);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(p[0], p[1], radius * 0.38, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255, 210, 160, 0.6)';
-        ctx.lineWidth = 0.8;
+        ctx.moveTo(p[0] - crossR, p[1] - crossR * 0.65);
+        ctx.lineTo(p[0] + crossR, p[1] + crossR * 0.65);
+        ctx.moveTo(p[0] + crossR, p[1] - crossR * 0.65);
+        ctx.lineTo(p[0] - crossR, p[1] + crossR * 0.65);
+        ctx.strokeStyle = 'rgba(255, 196, 134, 0.95)';
+        ctx.lineWidth = Math.max(1.2, radius * 0.16);
+        ctx.lineCap = 'round';
         ctx.stroke();
       } else {
         ctx.beginPath();
@@ -634,7 +656,11 @@ export function renderBoard3d(canvas: HTMLCanvasElement, options: Board3dOptions
     occupants.forEach((piece, idx) => {
       const n = occupants.length;
       const offset = n > 1 ? (idx - (n - 1) / 2) * 0.11 : 0;
-      drawBlock(ctx, c.x + offset, c.y, piece.side, piece, faceUpForCell(cell, piece, options), options);
+      const isSelected =
+        options.selectedPieceId != null
+          ? piece.id === options.selectedPieceId
+          : options.selected === cell;
+      drawBlock(ctx, c.x + offset, c.y, piece.side, piece, faceUpForCell(cell, piece, options), options, isSelected);
     });
   }
   drawMarkers(ctx, options);
