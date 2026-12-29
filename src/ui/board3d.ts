@@ -38,27 +38,29 @@ const W = 1000;
 const H = 700;
 
 /* World dimensions: 5 columns x 12 rows with the Blender script's spacing. */
-const BX = 3.1;
+const BX = 3.6;
 const BY = 6.9;
 const BZ = 0.25;
-const CELL_X = 1.0;
-const CELL_Y = 1.05;
+const CELL_X = 1.25;
+const CELL_Y = 1.10;
 const START_X = -2 * CELL_X;
 const START_Y = -(11 * CELL_Y) / 2;
 
-/* Blender-script piece and base dimensions. */
-const BASE_W = 0.86;
-const BASE_D = 0.86;
-const BASE_H = 0.06;
+/* Reference-inspired proportions, tuned for the raised gameplay camera:
+   a wider 7.2-unit board, more air between cell centres, slimmer upright
+   blocks, and a tight rectangular mat around each piece footprint. */
+const BASE_W = 0.80;
+const BASE_D = 0.34;
+const BASE_H = 0.05;
 const PIECE_W = 0.76;
-const PIECE_D = 0.34;
-const PIECE_H = 0.48;
+const PIECE_D = 0.24;
+const PIECE_H = 0.40;
 
 /* One-point camera. Raised above the original 25-degree concept view so the
    closer rows overlap less and pieces/bases are easier to tap in live play. */
 const PITCH = (36 * Math.PI) / 180;
-const CAM_DIST = 9.5;
-const TARGET = [0, -3.5, 0.15] as const;
+const CAM_DIST = 10.5;
+const TARGET = [0, -3.0, 0.15] as const;
 const cam = [
   0,
   TARGET[1] - CAM_DIST * Math.cos(PITCH),
@@ -374,7 +376,7 @@ function drawBoardBase(ctx: CanvasRenderingContext2D, lang: Language): void {
   for (const cell of CAMPS) {
     const c = cellWorld(cell);
     const center = project(c.x, c.y, 0);
-    const r = 0.36;
+    const r = 0.46;
     const pts: Pt[] = [];
     for (let k = 0; k < 28; k++) {
       const a = (Math.PI * 2 * k) / 28;
@@ -660,7 +662,7 @@ function drawMarkers(ctx: CanvasRenderingContext2D, options: Board3dOptions): vo
   const { state, legalMoves, swapTargets } = options;
   const drawCellOutline = (cell: number, color: string, width: number, scale = 0.82) => {
     const c = cellWorld(cell);
-    const rx = 0.44 * scale, ry = 0.44 * scale;
+    const rx = 0.50 * scale, ry = 0.50 * scale;
     const pts: Pt[] = [
       project(c.x - rx, c.y + ry, 0.02),
       project(c.x + rx, c.y + ry, 0.02),
